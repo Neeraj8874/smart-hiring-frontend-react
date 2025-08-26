@@ -1,0 +1,1728 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { 
+  Box, 
+  Typography, 
+  Card, 
+  CardContent, 
+  Stack, 
+  Button, 
+  Chip,
+  Avatar,
+  IconButton,
+  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  OutlinedInput,
+  Checkbox,
+  ListItemText,
+  Switch,
+  FormControlLabel,
+  Divider,
+  Tabs,
+  Tab,
+  List,
+  ListItem,
+  ListItemAvatar,
+  ListItemText as MuiListItemText,
+  ListItemSecondaryAction,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  LinearProgress
+} from "@mui/material";
+import { 
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Visibility as ViewIcon,
+  People as PeopleIcon,
+  Security as SecurityIcon,
+  Settings as SettingsIcon,
+  AdminPanelSettings as AdminIcon,
+  Person as PersonIcon,
+  Group as GroupIcon,
+  Shield as ShieldIcon,
+  Build as BuildIcon,
+  Refresh as RefreshIcon
+} from "@mui/icons-material";
+import { adminAPI, type User, type Role, type Resource, type Permission } from "@/lib/api-services";
+
+interface TabPanelProps {
+  children?: React.ReactNode;
+  index: number;
+  value: number;
+}
+
+function TabPanel(props: TabPanelProps) {
+  const { children, value, index, ...other } = props;
+
+  return (
+    <div
+      role="tabpanel"
+      hidden={value !== index}
+      id={`admin-tabpanel-${index}`}
+      aria-labelledby={`admin-tab-${index}`}
+      {...other}
+    >
+      {value === index && <Box sx={{ py: 3 }}>{children}</Box>}
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  const queryClient = useQueryClient();
+  const [tabValue, setTabValue] = useState(0);
+  const [openUserDialog, setOpenUserDialog] = useState(false);
+  const [openRoleDialog, setOpenRoleDialog] = useState(false);
+  const [openResourceDialog, setOpenResourceDialog] = useState(false);
+  const [openPermissionDialog, setOpenPermissionDialog] = useState(false);
+  const [openRoleDetailsDialog, setOpenRoleDetailsDialog] = useState(false);
+  const [openAssignPermissionsDialog, setOpenAssignPermissionsDialog] = useState(false);
+  const [openUserDetailsDialog, setOpenUserDetailsDialog] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [selectedPermission, setSelectedPermission] = useState<Permission | null>(null);
+  const [userRoles, setUserRoles] = useState<Record<string, string[]>>({});
+  
+  // Form states
+  const [userForm, setUserForm] = useState({ name: '', email: '', password: '', roleIds: [] as string[], isActive: true });
+  const [roleForm, setRoleForm] = useState({ name: '', isActive: true });
+  const [resourceForm, setResourceForm] = useState({ name: '', description: '', isActive: true });
+  const [permissionForm, setPermissionForm] = useState({ name: '', key: '', resourceId: '', description: '' });
+
+  // Fetch admin data
+  const { data: usersResponse, isLoading: usersLoading, refetch: refetchUsers } = useQuery({
+    queryKey: ["admin", "users"],
+    queryFn: () => adminAPI.getAllUsers(),
+  });
+
+  const { data: rolesResponse, isLoading: rolesLoading, refetch: refetchRoles } = useQuery({
+    queryKey: ["admin", "roles"],
+    queryFn: () => adminAPI.getRoles(),
+  });
+
+
+
+  const { data: resourcesResponse, isLoading: resourcesLoading, refetch: refetchResources } = useQuery({
+    queryKey: ["admin", "resources"],
+    queryFn: () => adminAPI.getResources(),
+  });
+
+  const { data: permissionsResponse, isLoading: permissionsLoading } = useQuery({
+    queryKey: ["admin", "permissions"],
+    queryFn: () => adminAPI.getPermissions(),
+  });
+
+  // Extract data from nested responses
+  const users = Array.isArray(usersResponse) 
+    ? usersResponse 
+    : Array.isArray(usersResponse?.data?.users) 
+      ? usersResponse.data.users 
+      : Array.isArray(usersResponse?.data) 
+        ? usersResponse.data 
+        : [];
+  const roles = Array.isArray(rolesResponse) 
+    ? rolesResponse 
+    : Array.isArray(rolesResponse?.data?.roles) 
+      ? rolesResponse.data.roles 
+      : Array.isArray(rolesResponse?.data) 
+        ? rolesResponse.data 
+        : [];
+  
+  if (Array.isArray(roles)) {
+    console.log('Role IDs:', roles.map((r: any) => r.id));
+    console.log('Role names:', roles.map((r: any) => r.name));
+  }
+  console.log('=== End Roles Debug ===');
+  const resources = Array.isArray(resourcesResponse) 
+    ? resourcesResponse 
+    : Array.isArray(resourcesResponse?.data?.data) 
+      ? resourcesResponse.data.data 
+      : Array.isArray(resourcesResponse?.data) 
+        ? resourcesResponse.data 
+        : [];
+  const permissions = Array.isArray(permissionsResponse) 
+    ? permissionsResponse 
+    : Array.isArray(permissionsResponse?.data?.permissions) 
+      ? permissionsResponse.data.permissions 
+      : Array.isArray(permissionsResponse?.data) 
+        ? permissionsResponse.data 
+        : [];
+
+  // Fetch user roles when users data is available
+  useEffect(() => {
+    const fetchUserRoles = async () => {
+      console.log('=== Fetching User Roles ===');
+      console.log('Users data:', users);
+      if (users && users.length > 0) {
+        const rolesMap: Record<string, string[]> = {};
+        for (const user of users) {
+          try {
+            console.log(`Fetching roles for user: ${user.name} (${user.id})`);
+            const response = await adminAPI.getUserRoles(user.id);
+            console.log(`Raw response for ${user.name}:`, response);
+            console.log(`Response type:`, typeof response);
+            console.log(`Response is array:`, Array.isArray(response));
+            
+            // Extract role IDs from the response - handle different response formats
+            let roleIds: string[] = [];
+            if (Array.isArray(response)) {
+              // If response is an array, check if it contains objects or strings
+              if (response.length > 0 && typeof response[0] === 'object') {
+                // Extract IDs from role objects
+                roleIds = response.map((role: any) => role.id || role.roleId);
+                console.log(`Response is array of objects, extracted IDs:`, roleIds);
+              } else {
+                roleIds = response;
+                console.log(`Response is array of strings, using directly:`, roleIds);
+              }
+            } else if (response && typeof response === 'object') {
+              const data = (response as any).data;
+              console.log(`Response data:`, data);
+              if (Array.isArray(data)) {
+                if (data.length > 0 && typeof data[0] === 'object') {
+                  // Extract IDs from role objects
+                  roleIds = data.map((role: any) => role.id || role.roleId);
+                  console.log(`Data is array of objects, extracted IDs:`, roleIds);
+                } else {
+                  roleIds = data;
+                  console.log(`Data is array of strings, using:`, roleIds);
+                }
+              } else if (data && Array.isArray(data.roles)) {
+                if (data.roles.length > 0 && typeof data.roles[0] === 'object') {
+                  // Extract IDs from role objects
+                  roleIds = data.roles.map((role: any) => role.id || role.roleId);
+                } else {
+                  roleIds = data.roles;
+                }
+              } else {
+                console.log(`No valid role data found in response`);
+              }
+            }
+            console.log(`Final role IDs for ${user.name}:`, roleIds);
+            rolesMap[user.id] = roleIds;
+          } catch (error) {
+            console.error(`Error fetching roles for user ${user.name}:`, error);
+            rolesMap[user.id] = [];
+          }
+        }
+        console.log('Final roles map:', rolesMap);
+        setUserRoles(rolesMap);
+      }
+    };
+
+    fetchUserRoles();
+  }, [users]);
+
+  // User mutations
+  const createUserMutation = useMutation({
+    mutationFn: adminAPI.createUser,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      setOpenUserDialog(false);
+      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+    },
+  });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateUser(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      setOpenUserDialog(false);
+      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: adminAPI.deleteUser,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    },
+  });
+
+  // Role mutations
+  const createRoleMutation = useMutation({
+    mutationFn: adminAPI.createRole,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+      setOpenRoleDialog(false);
+      setRoleForm({ name: '', isActive: true });
+    },
+  });
+
+  const updateRoleMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateRole(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+      setOpenRoleDialog(false);
+      setRoleForm({ name: '', isActive: true });
+    },
+  });
+
+  const deleteRoleMutation = useMutation({
+    mutationFn: adminAPI.deleteRole,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+    },
+  });
+
+  // Resource mutations
+  const createResourceMutation = useMutation({
+    mutationFn: adminAPI.createResource,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+      setOpenResourceDialog(false);
+      setResourceForm({ name: '', description: '', isActive: true });
+    },
+  });
+
+  const updateResourceMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateResource(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+      setOpenResourceDialog(false);
+      setResourceForm({ name: '', description: '', isActive: true });
+    },
+  });
+
+  const deleteResourceMutation = useMutation({
+    mutationFn: adminAPI.deleteResource,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+    },
+  });
+
+  // Permission mutations
+  const createPermissionMutation = useMutation({
+    mutationFn: adminAPI.createPermission,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+      setOpenPermissionDialog(false);
+      setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+    },
+  });
+
+  const updatePermissionMutation = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updatePermission(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+      setOpenPermissionDialog(false);
+      setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+    },
+  });
+
+  const deletePermissionMutation = useMutation({
+    mutationFn: adminAPI.deletePermission,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+    },
+  });
+
+  const handleTabChange = (event: React.SyntheticEvent, newValue: number) => {
+    setTabValue(newValue);
+  };
+
+  const handleCreateUser = () => {
+    setSelectedUser(null);
+    setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+    setOpenUserDialog(true);
+  };
+
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    // Extract role IDs from userRoles array
+    const roleIds = user.userRoles?.map(userRole => userRole.role?.id).filter(Boolean) || [];
+    setUserForm({ 
+      name: user.name || '', 
+      email: user.email || '', 
+      password: '', 
+      roleIds: roleIds, 
+      isActive: user.isActive ?? true 
+    });
+    setOpenUserDialog(true);
+  };
+
+  const handleDeleteUser = (userId: string) => {
+    if (window.confirm('Are you sure you want to delete this user?')) {
+      deleteUserMutation.mutate(userId);
+    }
+  };
+
+  const handleCreateRole = () => {
+    setSelectedRole(null);
+    setRoleForm({ name: '', isActive: true });
+    setOpenRoleDialog(true);
+  };
+
+  const handleEditRole = (role: Role) => {
+    setSelectedRole(role);
+    setRoleForm({ name: role.name || '', isActive: role.isActive ?? true });
+    setOpenRoleDialog(true);
+  };
+
+  const handleDeleteRole = (roleId: string) => {
+    if (window.confirm('Are you sure you want to delete this role?')) {
+      deleteRoleMutation.mutate(roleId);
+    }
+  };
+
+  const handleCreateResource = () => {
+    setSelectedResource(null);
+    setResourceForm({ name: '', description: '', isActive: true });
+    setOpenResourceDialog(true);
+  };
+
+  const handleEditResource = (resource: Resource) => {
+    setSelectedResource(resource);
+    setResourceForm({ 
+      name: resource.name || '', 
+      description: resource.description || '', 
+      isActive: resource.isActive ?? true 
+    });
+    setOpenResourceDialog(true);
+  };
+
+  const handleDeleteResource = (resourceId: string) => {
+    if (window.confirm('Are you sure you want to delete this resource?')) {
+      deleteResourceMutation.mutate(resourceId);
+    }
+  };
+
+  const handleCreatePermission = () => {
+    setSelectedPermission(null);
+    setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+    setOpenPermissionDialog(true);
+  };
+
+  const handleEditPermission = (permission: Permission) => {
+    setSelectedPermission(permission);
+    setPermissionForm({ 
+      name: permission.name || '', 
+      key: permission.key || '', 
+      resourceId: permission.resourceId || '', 
+      description: permission.description || '' 
+    });
+    setOpenPermissionDialog(true);
+  };
+
+  const handleDeletePermission = (permissionId: string) => {
+    if (window.confirm('Are you sure you want to delete this permission?')) {
+      deletePermissionMutation.mutate(permissionId);
+    }
+  };
+
+  const handleViewRole = (role: any) => {
+    setSelectedRole(role);
+    setOpenRoleDetailsDialog(true);
+  };
+
+  const handleAssignPermissions = (role: any) => {
+    setSelectedRole(role);
+    setOpenAssignPermissionsDialog(true);
+  };
+
+  const handleViewUser = (user: any) => {
+    setSelectedUser(user);
+    setOpenUserDetailsDialog(true);
+  };
+
+  const getRoleNames = (roleIds: string[] | undefined) => {
+    
+    if (!Array.isArray(roleIds)) {
+      console.log('roleIds is not an array, returning empty array');
+      return [];
+    }
+    if (!Array.isArray(roles)) {
+      console.warn('roles is not an array:', roles);
+      return roleIds.map(() => 'Unknown Role');
+    }
+    
+    const roleNames = roleIds.map(id => {
+      const role = roles.find((role: any) => role.id === id);
+      console.log(`Looking for role with id "${id}", found:`, role);
+      const result = role?.name || 'Unknown Role';
+      console.log(`Result for id "${id}":`, result);
+      return result;
+    });
+    
+    console.log('Final role names:', roleNames);
+    console.log('=== End Debug ===');
+    return roleNames;
+  };
+
+  const handleSubmitUser = () => {
+    if (selectedUser) {
+      updateUserMutation.mutate({ 
+        id: selectedUser.id, 
+        data: { 
+          name: userForm.name, 
+          email: userForm.email, 
+          roleIds: userForm.roleIds,
+          isActive: userForm.isActive 
+        } 
+      });
+    } else {
+      createUserMutation.mutate(userForm);
+    }
+  };
+
+  const handleSubmitRole = () => {
+    if (selectedRole) {
+      updateRoleMutation.mutate({ 
+        id: selectedRole.id, 
+        data: { 
+          name: roleForm.name, 
+          isActive: roleForm.isActive 
+        } 
+      });
+    } else {
+      createRoleMutation.mutate({ name: roleForm.name });
+    }
+  };
+
+  const handleSubmitResource = () => {
+    if (selectedResource) {
+      updateResourceMutation.mutate({ 
+        id: selectedResource.id, 
+        data: { 
+          name: resourceForm.name, 
+          description: resourceForm.description,
+          isActive: resourceForm.isActive
+        } 
+      });
+    } else {
+      createResourceMutation.mutate(resourceForm);
+    }
+  };
+
+  const handleSubmitPermission = () => {
+    if (selectedPermission) {
+      updatePermissionMutation.mutate({ 
+        id: selectedPermission.id, 
+        data: { 
+          name: permissionForm.name, 
+          key: permissionForm.key,
+          resourceId: permissionForm.resourceId,
+          description: permissionForm.description
+        } 
+      });
+    } else {
+      createPermissionMutation.mutate({
+        name: permissionForm.name,
+        key: permissionForm.key,
+        resourceId: permissionForm.resourceId,
+        description: permissionForm.description
+      });
+    }
+  };
+
+
+
+  return (
+    <Box p={3}>
+      {/* Header */}
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+        <Box>
+          <Typography variant="h4" fontWeight="bold" gutterBottom>
+            Admin Dashboard
+          </Typography>
+          <Typography variant="body1" color="text.secondary">
+            Manage users, roles, permissions, and system settings
+          </Typography>
+        </Box>
+        <Tooltip title="Refresh data">
+          <IconButton onClick={() => { refetchUsers(); refetchRoles(); refetchResources(); }}>
+            <RefreshIcon />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+
+      {/* Stats Cards */}
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
+        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
+          <CardContent>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Avatar sx={{ bgcolor: 'primary.main' }}>
+                <PeopleIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {users?.length || 0}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Total Users
+                </Typography>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
+          <CardContent>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Avatar sx={{ bgcolor: 'secondary.main' }}>
+                <SecurityIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {roles?.length || 0}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Active Roles
+                </Typography>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
+          <CardContent>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Avatar sx={{ bgcolor: 'success.main' }}>
+                <ShieldIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {permissions?.length || 0}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Permissions
+                </Typography>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+
+        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
+          <CardContent>
+            <Stack direction="row" alignItems="center" spacing={2}>
+              <Avatar sx={{ bgcolor: 'warning.main' }}>
+                <BuildIcon />
+              </Avatar>
+              <Box>
+                <Typography variant="h4" fontWeight="bold">
+                  {resources?.length || 0}
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Resources
+                </Typography>
+              </Box>
+            </Stack>
+          </CardContent>
+        </Card>
+      </Box>
+
+      {/* Tabs */}
+      <Card>
+        <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
+          <Tabs value={tabValue} onChange={handleTabChange} aria-label="admin tabs">
+            <Tab 
+              icon={<PeopleIcon />} 
+              label="Users" 
+              iconPosition="start"
+            />
+            <Tab 
+              icon={<SecurityIcon />} 
+              label="Roles" 
+              iconPosition="start"
+            />
+            <Tab 
+              icon={<ShieldIcon />} 
+              label="Permissions" 
+              iconPosition="start"
+            />
+            <Tab 
+              icon={<BuildIcon />} 
+              label="Resources" 
+              iconPosition="start"
+            />
+          </Tabs>
+        </Box>
+
+        {/* Users Tab */}
+        <TabPanel value={tabValue} index={0}>
+          <Box sx={{ px: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+              <Typography variant="h6" fontWeight="bold">
+                User Management
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreateUser}
+                sx={{ 
+                  backgroundColor: '#dc2626', 
+                  '&:hover': { backgroundColor: '#b91c1c' } 
+                }}
+              >
+                Add User
+              </Button>
+            </Stack>
+
+            {usersLoading ? (
+              <Typography>Loading users...</Typography>
+            ) : users && users.length > 0 ? (
+              <TableContainer component={Paper}>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>User</TableCell>
+                      <TableCell>Email</TableCell>
+                      <TableCell>Roles</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell>Created</TableCell>
+                      <TableCell>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {users.map((user) => (
+                      <TableRow key={user.id}>
+                        <TableCell>
+                          <Stack direction="row" spacing={2} alignItems="center">
+                            <Avatar sx={{ bgcolor: 'primary.main' }}>
+                              {user.name.charAt(0)}
+                            </Avatar>
+                            <Typography variant="body2" fontWeight="medium">
+                              {user.name}
+                            </Typography>
+                          </Stack>
+                        </TableCell>
+                        <TableCell>{user.email}</TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1} flexWrap="wrap">
+                            {user.userRoles?.map((userRole: any, index: number) => (
+                              <Chip 
+                                key={index} 
+                                label={userRole.role?.name || 'Unknown Role'} 
+                                size="small" 
+                                variant="outlined"
+                              />
+                            )) || []}
+                          </Stack>
+                        </TableCell>
+                        <TableCell>
+                          <Chip 
+                            label={user.isActive ? 'Active' : 'Inactive'} 
+                            color={user.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(user.createdAt).toLocaleDateString()}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1}>
+                            <Tooltip title="View Details">
+                              <IconButton size="small" onClick={() => handleViewUser(user)}>
+                                <ViewIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Edit">
+                              <IconButton size="small" onClick={() => handleEditUser(user)}>
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                onClick={() => handleDeleteUser(user.id)}
+                                disabled={deleteUserMutation.isPending}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Box textAlign="center" py={4}>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  No users found
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  Get started by adding your first user.
+                </Typography>
+                <Button 
+                  variant="contained" 
+                  startIcon={<AddIcon />} 
+                  onClick={handleCreateUser}
+                  sx={{ 
+                    backgroundColor: '#dc2626', 
+                    '&:hover': { backgroundColor: '#b91c1c' } 
+                  }}
+                >
+                  Add First User
+                </Button>
+              </Box>
+            )}
+          </Box>
+        </TabPanel>
+
+        {/* Roles Tab */}
+        <TabPanel value={tabValue} index={1}>
+          <Box sx={{ px: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+              <Typography variant="h6" fontWeight="bold">
+                Role Management
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreateRole}
+                sx={{ 
+                  backgroundColor: '#dc2626', 
+                  '&:hover': { backgroundColor: '#b91c1c' } 
+                }}
+              >
+                Add Role
+              </Button>
+            </Stack>
+
+            {rolesLoading ? (
+              <Typography>Loading roles...</Typography>
+            ) : roles && roles.length > 0 ? (
+              <TableContainer component={Paper}>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Role Name</TableCell>
+                      <TableCell>Key</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell>Users</TableCell>
+                      <TableCell>Permissions</TableCell>
+                      <TableCell>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {roles.map((role: any) => (
+                      <TableRow key={role.id}>
+                        <TableCell>
+                          <Typography variant="body2" fontWeight="medium">
+                            {role.name}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip label={role.key} size="small" variant="outlined" />
+                        </TableCell>
+                        <TableCell>
+                          <Chip 
+                            label={role.isActive ? 'Active' : 'Inactive'} 
+                            color={role.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {role.userRoles?.length || 0} users
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {role.rolePerms?.length || 0} permissions
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1}>
+                            <Tooltip title="View Details">
+                              <IconButton size="small" onClick={() => handleViewRole(role)}>
+                                <ViewIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Assign/Modify Permissions">
+                              <IconButton size="small" color="primary" onClick={() => handleAssignPermissions(role)}>
+                                <SecurityIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Edit">
+                              <IconButton size="small" onClick={() => handleEditRole(role)}>
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                onClick={() => handleDeleteRole(role.id)}
+                                disabled={deleteRoleMutation.isPending}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Box textAlign="center" py={4}>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  No roles found
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  Get started by creating your first role.
+                </Typography>
+                <Button variant="contained" startIcon={<AddIcon />} onClick={handleCreateRole}>
+                  Add First Role
+                </Button>
+              </Box>
+            )}
+          </Box>
+        </TabPanel>
+
+        {/* Permissions Tab */}
+        <TabPanel value={tabValue} index={2}>
+          <Box sx={{ px: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+              <Typography variant="h6" fontWeight="bold">
+                Permission Management
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreatePermission}
+                sx={{ 
+                  backgroundColor: '#dc2626', 
+                  '&:hover': { backgroundColor: '#b91c1c' } 
+                }}
+              >
+                Add Permission
+              </Button>
+            </Stack>
+
+            {permissionsLoading ? (
+              <Typography>Loading permissions...</Typography>
+            ) : permissions && permissions.length > 0 ? (
+              <TableContainer component={Paper}>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Permission Name</TableCell>
+                      <TableCell>Key</TableCell>
+                      <TableCell>Resource</TableCell>
+                      <TableCell>Description</TableCell>
+                      <TableCell>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {permissions.map((permission) => (
+                      <TableRow key={permission.id}>
+                        <TableCell>
+                          <Typography variant="body2" fontWeight="medium">
+                            {permission.name}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip label={permission.key} size="small" variant="outlined" />
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {permission.resource?.name || `Resource ${permission.resourceId}`}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {permission.description || 'No description'}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1}>
+                            <Tooltip title="Edit">
+                              <IconButton size="small" onClick={() => handleEditPermission(permission)}>
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                onClick={() => handleDeletePermission(permission.id)}
+                                disabled={deletePermissionMutation.isPending}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Box textAlign="center" py={4}>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  No permissions found
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  Get started by creating your first permission.
+                </Typography>
+                <Button 
+                  variant="contained" 
+                  startIcon={<AddIcon />} 
+                  onClick={handleCreatePermission}
+                  sx={{ 
+                    backgroundColor: '#dc2626', 
+                    '&:hover': { backgroundColor: '#b91c1c' } 
+                  }}
+                >
+                  Add First Permission
+                </Button>
+              </Box>
+            )}
+          </Box>
+        </TabPanel>
+
+        {/* Resources Tab */}
+        <TabPanel value={tabValue} index={3}>
+          <Box sx={{ px: 3 }}>
+            <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+              <Typography variant="h6" fontWeight="bold">
+                Resource Management
+              </Typography>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreateResource}
+                sx={{ 
+                  backgroundColor: '#dc2626', 
+                  '&:hover': { backgroundColor: '#b91c1c' } 
+                }}
+              >
+                Add Resource
+              </Button>
+            </Stack>
+
+            {resourcesLoading ? (
+              <Typography>Loading resources...</Typography>
+            ) : resources && resources.length > 0 ? (
+              <TableContainer component={Paper}>
+                <Table>
+                  <TableHead>
+                    <TableRow>
+                      <TableCell>Resource Name</TableCell>
+                      <TableCell>Description</TableCell>
+                      <TableCell>Actions</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {resources.map((resource) => (
+                      <TableRow key={resource.id}>
+                        <TableCell>
+                          <Typography variant="body2" fontWeight="medium">
+                            {resource.name}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {resource.description || 'No description'}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Stack direction="row" spacing={1}>
+                            <Tooltip title="Edit">
+                              <IconButton size="small" onClick={() => handleEditResource(resource)}>
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title="Delete">
+                              <IconButton 
+                                size="small" 
+                                color="error"
+                                onClick={() => handleDeleteResource(resource.id)}
+                                disabled={deleteResourceMutation.isPending}
+                              >
+                                <DeleteIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </Stack>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            ) : (
+              <Box textAlign="center" py={4}>
+                <Typography variant="h6" color="text.secondary" gutterBottom>
+                  No resources found
+                </Typography>
+                <Typography variant="body2" color="text.secondary" mb={3}>
+                  Get started by creating your first resource.
+                </Typography>
+                <Button 
+                  variant="contained" 
+                  startIcon={<AddIcon />} 
+                  onClick={handleCreateResource}
+                  sx={{ 
+                    backgroundColor: '#dc2626', 
+                    '&:hover': { backgroundColor: '#b91c1c' } 
+                  }}
+                >
+                  Add First Resource
+                </Button>
+              </Box>
+            )}
+          </Box>
+        </TabPanel>
+      </Card>
+
+      {/* User Dialog */}
+      <Dialog open={openUserDialog} onClose={() => setOpenUserDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          {selectedUser ? 'Edit User' : 'Add New User'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              label="Name"
+              fullWidth
+              value={userForm.name}
+              onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+            />
+            <TextField
+              label="Email"
+              type="email"
+              fullWidth
+              value={userForm.email}
+              onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+            />
+            {!selectedUser && (
+              <TextField
+                label="Password"
+                type="password"
+                fullWidth
+                value={userForm.password}
+                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+              />
+            )}
+            <FormControl fullWidth>
+              <InputLabel>Roles</InputLabel>
+              <Select
+                multiple
+                value={userForm.roleIds}
+                onChange={(e) => setUserForm({ ...userForm, roleIds: e.target.value as string[] })}
+                input={<OutlinedInput label="Roles" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {selected.map((value) => (
+                      <Chip key={value} label={getRoleNames([value])[0]} size="small" />
+                    ))}
+                  </Box>
+                )}
+              >
+                {Array.isArray(roles) && roles.map((role: any) => (
+                  <MenuItem key={role.id} value={role.id}>
+                    <Checkbox checked={userForm.roleIds.includes(role.id)} />
+                    <ListItemText primary={role.name} />
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={userForm.isActive}
+                  onChange={(e) => setUserForm({ ...userForm, isActive: e.target.checked })}
+                />
+              }
+              label="Active"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenUserDialog(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            onClick={handleSubmitUser}
+            disabled={createUserMutation.isPending || updateUserMutation.isPending}
+          >
+            {selectedUser ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Role Dialog */}
+      <Dialog open={openRoleDialog} onClose={() => setOpenRoleDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          {selectedRole ? 'Edit Role' : 'Add New Role'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              label="Role Name"
+              fullWidth
+              value={roleForm.name}
+              onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })}
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={roleForm.isActive}
+                  onChange={(e) => setRoleForm({ ...roleForm, isActive: e.target.checked })}
+                />
+              }
+              label="Active"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenRoleDialog(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            onClick={handleSubmitRole}
+            disabled={createRoleMutation.isPending || updateRoleMutation.isPending}
+          >
+            {selectedRole ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Resource Dialog */}
+      <Dialog open={openResourceDialog} onClose={() => setOpenResourceDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          {selectedResource ? 'Edit Resource' : 'Add New Resource'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              label="Resource Name"
+              fullWidth
+              value={resourceForm.name}
+              onChange={(e) => setResourceForm({ ...resourceForm, name: e.target.value })}
+            />
+            <TextField
+              label="Description"
+              fullWidth
+              multiline
+              rows={3}
+              value={resourceForm.description}
+              onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
+            />
+            <FormControlLabel
+              control={
+                <Switch
+                  checked={resourceForm.isActive}
+                  onChange={(e) => setResourceForm({ ...resourceForm, isActive: e.target.checked })}
+                />
+              }
+              label="Active"
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenResourceDialog(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            onClick={handleSubmitResource}
+            disabled={createResourceMutation.isPending || updateResourceMutation.isPending}
+          >
+            {selectedResource ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Permission Dialog */}
+      <Dialog open={openPermissionDialog} onClose={() => setOpenPermissionDialog(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>
+          {selectedPermission ? 'Edit Permission' : 'Add New Permission'}
+        </DialogTitle>
+        <DialogContent>
+          <Stack spacing={3} sx={{ mt: 1 }}>
+            <TextField
+              label="Permission Name"
+              fullWidth
+              value={permissionForm.name}
+              onChange={(e) => setPermissionForm({ ...permissionForm, name: e.target.value })}
+            />
+            <TextField
+              label="Permission Key"
+              fullWidth
+              value={permissionForm.key}
+              onChange={(e) => setPermissionForm({ ...permissionForm, key: e.target.value })}
+              helperText="e.g., CREATE_JOBS, READ_USERS"
+            />
+            <FormControl fullWidth>
+              <InputLabel>Resource</InputLabel>
+              <Select
+                value={permissionForm.resourceId}
+                onChange={(e) => setPermissionForm({ ...permissionForm, resourceId: e.target.value })}
+                input={<OutlinedInput label="Resource" />}
+              >
+                {resources.map((resource) => (
+                  <MenuItem key={resource.id} value={resource.id}>
+                    {resource.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            <TextField
+              label="Description"
+              fullWidth
+              multiline
+              rows={3}
+              value={permissionForm.description}
+              onChange={(e) => setPermissionForm({ ...permissionForm, description: e.target.value })}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenPermissionDialog(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            onClick={handleSubmitPermission}
+            disabled={createPermissionMutation.isPending || updatePermissionMutation.isPending}
+          >
+            {selectedPermission ? 'Update' : 'Create'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Role Details Dialog */}
+      <Dialog open={openRoleDetailsDialog} onClose={() => setOpenRoleDetailsDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle className="flex items-center gap-3 bg-gradient-to-r from-red-600 to-red-700 text-white p-4 border-b-0">
+          <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold">
+            {selectedRole?.name?.charAt(0)?.toUpperCase() || 'R'}
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">{selectedRole?.name}</h2>
+            <p className="text-sm opacity-90">{selectedRole?.key}</p>
+          </div>
+        </DialogTitle>
+        <DialogContent className="p-0">
+          <div className="p-4">
+          {selectedRole && (
+            <div className="space-y-4">
+              {/* Stats Overview */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Users</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Permissions</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
+                  <div className="text-xs text-gray-600">Status</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">
+                    {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric'
+                    })}
+                  </div>
+                  <div className="text-xs text-gray-600">Created</div>
+                </div>
+              </div>
+
+              {/* Basic Info */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
+                    <p className="font-medium">{selectedRole.name}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Key</label>
+                    <p className="font-medium">{selectedRole.key}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                      selectedRole.isActive 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {selectedRole.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
+                    <p className="font-medium">
+                      {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Assigned Users */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Assigned Users ({selectedRole.userRoles?.length || 0})
+                </h3>
+                {selectedRole.userRoles && selectedRole.userRoles.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedRole.userRoles.map((userRole: any) => (
+                      <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                          <p className="font-medium">User #{userRole.userId?.slice(0, 8) || 'Unknown'}</p>
+                          <p className="text-sm text-gray-500">
+                            {new Date(userRole.assignedAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            })}
+                          </p>
+                        </div>
+                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                          userRole.isActive 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {userRole.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No users assigned to this role</p>
+                )}
+              </div>
+
+              {/* Assigned Permissions */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Assigned Permissions ({selectedRole.rolePerms?.length || 0})
+                </h3>
+                {selectedRole.rolePerms && selectedRole.rolePerms.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedRole.rolePerms.map((rolePerm: any) => (
+                      <div key={rolePerm.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                          <p className="font-medium">Permission #{rolePerm.permissionId?.slice(0, 8) || 'Unknown'}</p>
+                          <p className="text-sm text-gray-500">
+                            {new Date(rolePerm.assignedAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            })}
+                          </p>
+                        </div>
+                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                          rolePerm.isActive 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-red-100 text-red-800'
+                        }`}>
+                          {rolePerm.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No permissions assigned to this role</p>
+                )}
+              </div>
+            </div>
+          )}
+          </div>
+        </DialogContent>
+        <DialogActions className="p-4 gap-2">
+          <button 
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+            onClick={() => setOpenRoleDetailsDialog(false)}
+          >
+            Close
+          </button>
+          <button 
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-700 rounded-md hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            onClick={() => {
+              setOpenRoleDetailsDialog(false);
+              handleAssignPermissions(selectedRole);
+            }}
+          >
+            Assign/Modify Permissions
+          </button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Assign Permissions Dialog */}
+      <Dialog open={openAssignPermissionsDialog} onClose={() => setOpenAssignPermissionsDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle>
+          Assign Permissions: {selectedRole?.name}
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+            Select permissions to assign to this role. This feature will be implemented in the next iteration.
+          </Typography>
+          <Typography variant="body1">
+            Available permissions: {permissions?.length || 0}
+          </Typography>
+          <Typography variant="body1">
+            Currently assigned: {selectedRole?.rolePerms?.length || 0}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenAssignPermissionsDialog(false)}>Cancel</Button>
+          <Button variant="contained" disabled>
+            Save Changes
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* User Details Dialog */}
+      <Dialog open={openUserDetailsDialog} onClose={() => setOpenUserDetailsDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle className="flex items-center gap-3 bg-gradient-to-r from-red-600 to-red-700 text-white p-4 border-b-0">
+          <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold">
+            {selectedUser?.name?.charAt(0)?.toUpperCase() || 'U'}
+          </div>
+          <div>
+            <h2 className="text-lg font-bold">{selectedUser?.name}</h2>
+            <p className="text-sm opacity-90">{selectedUser?.email}</p>
+          </div>
+        </DialogTitle>
+        <DialogContent className="p-0">
+          <div className="p-4">
+          {selectedUser && (
+            <div className="space-y-4">
+              {/* Stats Overview */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Roles</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Changes</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Actions</div>
+                </div>
+                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
+                  <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
+                  <div className="text-xs text-gray-600">Logs</div>
+                </div>
+              </div>
+
+              {/* Basic Info */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
+                    <p className="font-medium">{selectedUser.name}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Email</label>
+                    <p className="font-medium">{selectedUser.email}</p>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                      selectedUser.isActive 
+                        ? 'bg-green-100 text-green-800' 
+                        : 'bg-red-100 text-red-800'
+                    }`}>
+                      {selectedUser.isActive ? 'Active' : 'Inactive'}
+                    </span>
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
+                    <p className="font-medium">
+                      {new Date(selectedUser.createdAt).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric'
+                      })}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Current Roles */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Current Roles ({selectedUser.userRoles?.length || 0})
+                </h3>
+                {selectedUser.userRoles && selectedUser.userRoles.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedUser.userRoles.map((userRole: any) => (
+                      <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div>
+                          <p className="font-medium">{userRole.role?.name || 'Unknown Role'}</p>
+                          <p className="text-sm text-gray-500">{userRole.role?.key || 'Unknown'}</p>
+                        </div>
+                        <span className="text-xs text-gray-400">#{userRole.role?.id?.slice(0, 8) || 'Unknown'}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No roles assigned</p>
+                )}
+              </div>
+
+              {/* Recent Activity */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Recent Activity ({Math.min(selectedUser.histories?.length || 0, 5)} of {selectedUser.histories?.length || 0})
+                </h3>
+                {selectedUser.histories && selectedUser.histories.length > 0 ? (
+                  <div className="space-y-3">
+                    {selectedUser.histories.slice(0, 5).map((history: any) => (
+                      <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div className={`w-2 h-2 rounded-full mt-2 ${
+                          history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                        }`} />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                              history.changeType === 'assigned' 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                            }`}>
+                              {history.changeType}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              {new Date(history.createdAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-sm">
+                            <span className="font-medium">
+                              {(() => {
+                                const role = roles.find((r: any) => r.id === history.newRoleId);
+                                return role ? role.name : (history.newRoleId || 'None');
+                              })()}
+                            </span>
+                            {' by '}
+                            <span className="font-medium">
+                              {(() => {
+                                const user = users.find((u: any) => u.id === history.changedById);
+                                return user ? user.name : history.changedById;
+                              })()}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    {selectedUser.histories.length > 5 && (
+                      <p className="text-xs text-gray-500 text-center">
+                        +{selectedUser.histories.length - 5} more changes
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No recent activity</p>
+                )}
+              </div>
+
+              {/* Recent Actions */}
+              <div className="bg-white rounded-lg border p-4">
+                <h3 className="font-semibold text-gray-900 mb-3">
+                  Recent Actions ({Math.min(selectedUser.changedHistories?.length || 0, 3)} of {selectedUser.changedHistories?.length || 0})
+                </h3>
+                {selectedUser.changedHistories && selectedUser.changedHistories.length > 0 ? (
+                  <div className="space-y-3">
+                    {selectedUser.changedHistories.slice(0, 3).map((history: any) => (
+                      <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                        <div className={`w-2 h-2 rounded-full mt-2 ${
+                          history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                        }`} />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                              history.changeType === 'assigned' 
+                                ? 'bg-green-100 text-green-800' 
+                                : 'bg-red-100 text-red-800'
+                            }`}>
+                              {history.changeType}
+                            </span>
+                            <span className="text-xs text-gray-500">
+                              {new Date(history.createdAt).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric'
+                              })}
+                            </span>
+                          </div>
+                          <p className="text-sm">
+                            <span className="font-medium">
+                              {(() => {
+                                const user = users.find((u: any) => u.id === history.userId);
+                                return user ? user.name : history.userId;
+                              })()}
+                            </span>
+                            {' → '}
+                            <span className="font-medium">
+                              {(() => {
+                                const role = roles.find((r: any) => r.id === history.newRoleId);
+                                return role ? role.name : (history.newRoleId || 'None');
+                              })()}
+                            </span>
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                    {selectedUser.changedHistories.length > 3 && (
+                      <p className="text-xs text-gray-500 text-center">
+                        +{selectedUser.changedHistories.length - 3} more actions
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-gray-500 text-center py-4">No actions performed</p>
+                )}
+              </div>
+            </div>
+          )}
+          </div>
+        </DialogContent>
+        <DialogActions className="p-4 gap-2">
+          <button 
+            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+            onClick={() => setOpenUserDetailsDialog(false)}
+          >
+            Close
+          </button>
+          <button 
+            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-700 rounded-md hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+            onClick={() => {
+              setOpenUserDetailsDialog(false);
+              if (selectedUser) {
+                handleEditUser(selectedUser);
+              }
+            }}
+          >
+            Edit User
+          </button>
+        </DialogActions>
+      </Dialog>
+    </Box>
+  );
+}
+
+

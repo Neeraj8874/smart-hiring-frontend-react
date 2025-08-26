@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Ensure Turbopack treats this directory as the workspace root
+  turbopack: {
+    root: __dirname,
+  },
 };
 
 export default nextConfig;
