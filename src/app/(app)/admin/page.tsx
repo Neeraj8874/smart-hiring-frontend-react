@@ -27,22 +27,15 @@ import {
   ListItemText,
   Switch,
   FormControlLabel,
-  Divider,
   Tabs,
   Tab,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText as MuiListItemText,
-  ListItemSecondaryAction,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
-  TableRow,
-  LinearProgress
+  TableRow
 } from "@mui/material";
 import { 
   Add as AddIcon,
@@ -51,15 +44,16 @@ import {
   Visibility as ViewIcon,
   People as PeopleIcon,
   Security as SecurityIcon,
-  Settings as SettingsIcon,
-  AdminPanelSettings as AdminIcon,
-  Person as PersonIcon,
-  Group as GroupIcon,
   Shield as ShieldIcon,
   Build as BuildIcon,
   Refresh as RefreshIcon
 } from "@mui/icons-material";
 import { adminAPI, type User, type Role, type Resource, type Permission } from "@/lib/api-services";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -185,30 +179,34 @@ export default function AdminPage() {
               // If response is an array, check if it contains objects or strings
               if (response.length > 0 && typeof response[0] === 'object') {
                 // Extract IDs from role objects
-                roleIds = response.map((role: any) => role.id || role.roleId);
+                roleIds = response.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
                 console.log(`Response is array of objects, extracted IDs:`, roleIds);
               } else {
                 roleIds = response;
                 console.log(`Response is array of strings, using directly:`, roleIds);
               }
             } else if (response && typeof response === 'object') {
-              const data = (response as any).data;
+              const data = (response as { data: unknown }).data;
               console.log(`Response data:`, data);
               if (Array.isArray(data)) {
                 if (data.length > 0 && typeof data[0] === 'object') {
                   // Extract IDs from role objects
-                  roleIds = data.map((role: any) => role.id || role.roleId);
+                  roleIds = data.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
                   console.log(`Data is array of objects, extracted IDs:`, roleIds);
                 } else {
                   roleIds = data;
                   console.log(`Data is array of strings, using:`, roleIds);
                 }
-              } else if (data && Array.isArray(data.roles)) {
-                if (data.roles.length > 0 && typeof data.roles[0] === 'object') {
+              } else if (data && typeof data === 'object' && 'roles' in data && Array.isArray((data as { roles: unknown }).roles)) {
+                const rolesData = (data as { roles: unknown[] }).roles;
+                if (rolesData.length > 0 && typeof rolesData[0] === 'object') {
                   // Extract IDs from role objects
-                  roleIds = data.roles.map((role: any) => role.id || role.roleId);
+                  roleIds = rolesData.map((role: unknown) => {
+                    const roleObj = role as Record<string, unknown>;
+                    return (roleObj.id as string) || (roleObj.roleId as string);
+                  });
                 } else {
-                  roleIds = data.roles;
+                  roleIds = rolesData as string[];
                 }
               } else {
                 console.log(`No valid role data found in response`);
@@ -240,7 +238,7 @@ export default function AdminPage() {
   });
 
   const updateUserMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateUser(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       setOpenUserDialog(false);
@@ -266,7 +264,7 @@ export default function AdminPage() {
   });
 
   const updateRoleMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateRole(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateRole(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
       setOpenRoleDialog(false);
@@ -292,7 +290,7 @@ export default function AdminPage() {
   });
 
   const updateResourceMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateResource(id, data),
+    mutationFn: ({ id, data }: { id: string; data: { name: string; description?: string; isActive?: boolean } }) => adminAPI.updateResource(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
       setOpenResourceDialog(false);
@@ -539,10 +537,10 @@ export default function AdminPage() {
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Admin Dashboard
+            User Role Management
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage users, roles, permissions, and system settings
+            Manage users, roles, permissions, and resources
           </Typography>
         </Box>
         <Tooltip title="Refresh data">
@@ -666,8 +664,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateUser}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add User
@@ -769,8 +767,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreateUser}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First User
@@ -792,8 +790,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateRole}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Role
@@ -905,8 +903,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreatePermission}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Permission
@@ -985,8 +983,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreatePermission}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First Permission
@@ -1008,8 +1006,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateResource}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Resource
@@ -1078,8 +1076,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreateResource}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First Resource
@@ -1301,71 +1299,82 @@ export default function AdminPage() {
         </DialogActions>
       </Dialog>
 
-      {/* Role Details Dialog */}
-      <Dialog open={openRoleDetailsDialog} onClose={() => setOpenRoleDetailsDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle className="flex items-center gap-3 bg-gradient-to-r from-red-600 to-red-700 text-white p-4 border-b-0">
-          <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold">
-            {selectedRole?.name?.charAt(0)?.toUpperCase() || 'R'}
-          </div>
-          <div>
-            <h2 className="text-lg font-bold">{selectedRole?.name}</h2>
-            <p className="text-sm opacity-90">{selectedRole?.key}</p>
-          </div>
-        </DialogTitle>
-        <DialogContent className="p-0">
-          <div className="p-4">
+      {/* Role Details Drawer */}
+      <Sheet open={openRoleDetailsDialog} onOpenChange={setOpenRoleDetailsDialog}>
+        <SheetContent side="right" className="!w-[500px] sm:!w-[60vw] !max-w-none p-0 overflow-hidden transition-all duration-300 ease-in-out">
           {selectedRole && (
-            <div className="space-y-4">
-              {/* Stats Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Users</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Permissions</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
-                  <div className="text-xs text-gray-600">Status</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">
-                    {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric'
-                    })}
+            <div className="flex flex-col h-full">
+              <SheetTitle className="sr-only">
+                Role Details - {selectedRole.name}
+              </SheetTitle>
+              
+              {/* Header */}
+              <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h2 className="text-2xl font-bold mb-2">{selectedRole.name}</h2>
+                    <p className="text-muted-foreground text-lg">{selectedRole.key}</p>
                   </div>
-                  <div className="text-xs text-gray-600">Created</div>
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
+                    {selectedRole.name?.charAt(0)?.toUpperCase() || 'R'}
+                  </div>
                 </div>
               </div>
 
+              {/* Scrollable Content */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6">
+                  <div className="space-y-4">
+              {/* Stats Overview */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Users</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Permissions</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
+                      <div className="text-xs text-muted-foreground">Status</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">
+                        {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric'
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Created</div>
+                    </div>
+              </div>
+
               {/* Basic Info */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+              <div className="bg-card rounded-lg border border-border p-4">
+                <h3 className="font-semibold text-card-foreground mb-3">Basic Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
-                    <p className="font-medium">{selectedRole.name}</p>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Name</label>
+                    <p className="font-medium text-foreground">{selectedRole.name}</p>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Key</label>
-                    <p className="font-medium">{selectedRole.key}</p>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Key</label>
+                    <p className="font-medium text-foreground">{selectedRole.key}</p>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Status</label>
                     <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
                       selectedRole.isActive 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' 
+                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                     }`}>
                       {selectedRole.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
-                    <p className="font-medium">
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Created</label>
+                    <p className="font-medium text-foreground">
                       {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -1443,28 +1452,34 @@ export default function AdminPage() {
                   <p className="text-gray-500 text-center py-4">No permissions assigned to this role</p>
                 )}
               </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-6 border-t bg-gray-50 flex-shrink-0">
+                <div className="flex items-center justify-between">
+                  <button 
+                    className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
+                    onClick={() => setOpenRoleDetailsDialog(false)}
+                  >
+                    Close
+                  </button>
+                  <button 
+                    className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
+                    onClick={() => {
+                      setOpenRoleDetailsDialog(false);
+                      handleAssignPermissions(selectedRole);
+                    }}
+                  >
+                    Assign/Modify Permissions
+                  </button>
+                </div>
+              </div>
             </div>
           )}
-          </div>
-        </DialogContent>
-        <DialogActions className="p-4 gap-2">
-          <button 
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
-            onClick={() => setOpenRoleDetailsDialog(false)}
-          >
-            Close
-          </button>
-          <button 
-            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-700 rounded-md hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-            onClick={() => {
-              setOpenRoleDetailsDialog(false);
-              handleAssignPermissions(selectedRole);
-            }}
-          >
-            Assign/Modify Permissions
-          </button>
-        </DialogActions>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
 
       {/* Assign Permissions Dialog */}
       <Dialog open={openAssignPermissionsDialog} onClose={() => setOpenAssignPermissionsDialog(false)} maxWidth="md" fullWidth>
@@ -1490,237 +1505,254 @@ export default function AdminPage() {
         </DialogActions>
       </Dialog>
 
-      {/* User Details Dialog */}
-      <Dialog open={openUserDetailsDialog} onClose={() => setOpenUserDetailsDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle className="flex items-center gap-3 bg-gradient-to-r from-red-600 to-red-700 text-white p-4 border-b-0">
-          <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-white font-bold">
-            {selectedUser?.name?.charAt(0)?.toUpperCase() || 'U'}
-          </div>
-          <div>
-            <h2 className="text-lg font-bold">{selectedUser?.name}</h2>
-            <p className="text-sm opacity-90">{selectedUser?.email}</p>
-          </div>
-        </DialogTitle>
-        <DialogContent className="p-0">
-          <div className="p-4">
+            {/* User Details Drawer */}
+      <Sheet open={openUserDetailsDialog} onOpenChange={setOpenUserDetailsDialog}>
+        <SheetContent side="right" className="!w-[500px] sm:!w-[60vw] !max-w-none p-0 overflow-hidden transition-all duration-300 ease-in-out">
           {selectedUser && (
-            <div className="space-y-4">
-              {/* Stats Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Roles</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Changes</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Actions</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Logs</div>
-                </div>
-              </div>
-
-              {/* Basic Info */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex flex-col h-full">
+              <SheetTitle className="sr-only">
+                User Details - {selectedUser.name}
+              </SheetTitle>
+              
+              {/* Header */}
+              <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
+                <div className="flex items-center justify-between mb-4">
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
-                    <p className="font-medium">{selectedUser.name}</p>
+                    <h2 className="text-2xl font-bold mb-2">{selectedUser.name}</h2>
+                    <p className="text-muted-foreground text-lg">{selectedUser.email}</p>
                   </div>
-                  <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Email</label>
-                    <p className="font-medium">{selectedUser.email}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      selectedUser.isActive 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
-                    }`}>
-                      {selectedUser.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                  <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
-                    <p className="font-medium">
-                      {new Date(selectedUser.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric'
-                      })}
-                    </p>
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
+                    {selectedUser.name?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                 </div>
               </div>
 
-              {/* Current Roles */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Current Roles ({selectedUser.userRoles?.length || 0})
-                </h3>
-                {selectedUser.userRoles && selectedUser.userRoles.length > 0 ? (
-                  <div className="space-y-2">
-                    {selectedUser.userRoles.map((userRole: any) => (
-                      <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            {/* Scrollable Content */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="p-6">
+                  <div className="space-y-4">
+                    {/* Stats Overview */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                          <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Roles</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Changes</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Actions</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Logs</div>
+                    </div>
+                    </div>
+
+                    {/* Basic Info */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <p className="font-medium">{userRole.role?.name || 'Unknown Role'}</p>
-                          <p className="text-sm text-gray-500">{userRole.role?.key || 'Unknown'}</p>
+                          <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
+                          <p className="font-medium">{selectedUser.name}</p>
                         </div>
-                        <span className="text-xs text-gray-400">#{userRole.role?.id?.slice(0, 8) || 'Unknown'}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No roles assigned</p>
-                )}
-              </div>
-
-              {/* Recent Activity */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Recent Activity ({Math.min(selectedUser.histories?.length || 0, 5)} of {selectedUser.histories?.length || 0})
-                </h3>
-                {selectedUser.histories && selectedUser.histories.length > 0 ? (
-                  <div className="space-y-3">
-                    {selectedUser.histories.slice(0, 5).map((history: any) => (
-                      <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                        <div className={`w-2 h-2 rounded-full mt-2 ${
-                          history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
-                        }`} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                              history.changeType === 'assigned' 
-                                ? 'bg-green-100 text-green-800' 
-                                : 'bg-red-100 text-red-800'
-                            }`}>
-                              {history.changeType}
-                            </span>
-                            <span className="text-xs text-gray-500">
-                              {new Date(history.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                hour: '2-digit',
-                                minute: '2-digit'
-                              })}
-                            </span>
-                          </div>
-                          <p className="text-sm">
-                            <span className="font-medium">
-                              {(() => {
-                                const role = roles.find((r: any) => r.id === history.newRoleId);
-                                return role ? role.name : (history.newRoleId || 'None');
-                              })()}
-                            </span>
-                            {' by '}
-                            <span className="font-medium">
-                              {(() => {
-                                const user = users.find((u: any) => u.id === history.changedById);
-                                return user ? user.name : history.changedById;
-                              })()}
-                            </span>
+                        <div>
+                          <label className="text-xs text-gray-500 uppercase tracking-wide">Email</label>
+                          <p className="font-medium">{selectedUser.email}</p>
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                            selectedUser.isActive 
+                              ? 'bg-green-100 text-green-800' 
+                              : 'bg-red-100 text-red-800'
+                          }`}>
+                            {selectedUser.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
+                          <p className="font-medium">
+                            {new Date(selectedUser.createdAt).toLocaleDateString('en-US', {
+                              month: 'short',
+                              day: 'numeric',
+                              year: 'numeric'
+                            })}
                           </p>
                         </div>
                       </div>
-                    ))}
-                    {selectedUser.histories.length > 5 && (
-                      <p className="text-xs text-gray-500 text-center">
-                        +{selectedUser.histories.length - 5} more changes
-                      </p>
-                    )}
+                    </div>
+
+                    {/* Current Roles */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h3 className="font-semibold text-gray-900 mb-3">
+                        Current Roles ({selectedUser.userRoles?.length || 0})
+                      </h3>
+                      {selectedUser.userRoles && selectedUser.userRoles.length > 0 ? (
+                        <div className="space-y-2">
+                          {selectedUser.userRoles.map((userRole: any) => (
+                            <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                              <div>
+                                <p className="font-medium">{userRole.role?.name || 'Unknown Role'}</p>
+                                <p className="text-sm text-gray-500">{userRole.role?.key || 'Unknown'}</p>
+                              </div>
+                              <span className="text-xs text-gray-400">#{userRole.role?.id?.slice(0, 8) || 'Unknown'}</span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-gray-500 text-center py-4">No roles assigned</p>
+                      )}
+                    </div>
+
+                    {/* Recent Activity */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h3 className="font-semibold text-gray-900 mb-3">
+                        Recent Activity ({Math.min(selectedUser.histories?.length || 0, 5)} of {selectedUser.histories?.length || 0})
+                      </h3>
+                      {selectedUser.histories && selectedUser.histories.length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedUser.histories.slice(0, 5).map((history: any) => (
+                            <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                              <div className={`w-2 h-2 rounded-full mt-2 ${
+                                history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                              }`} />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                                    history.changeType === 'assigned' 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-red-100 text-red-800'
+                                  }`}>
+                                    {history.changeType}
+                                  </span>
+                                  <span className="text-xs text-gray-500">
+                                    {new Date(history.createdAt).toLocaleDateString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      hour: '2-digit',
+                                      minute: '2-digit'
+                                    })}
+                                  </span>
+                                </div>
+                                <p className="text-sm">
+                                  <span className="font-medium">
+                                    {(() => {
+                                      const role = roles.find((r: any) => r.id === history.newRoleId);
+                                      return role ? role.name : (history.newRoleId || 'None');
+                                    })()}
+                                  </span>
+                                  {' by '}
+                                  <span className="font-medium">
+                                    {(() => {
+                                      const user = users.find((u: any) => u.id === history.changedById);
+                                      return user ? user.name : history.changedById;
+                                    })()}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          {selectedUser.histories.length > 5 && (
+                            <p className="text-xs text-gray-500 text-center">
+                              +{selectedUser.histories.length - 5} more changes
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-gray-500 text-center py-4">No recent activity</p>
+                      )}
+                    </div>
+
+                    {/* Recent Actions */}
+                    <div className="bg-white rounded-lg border p-4">
+                      <h3 className="font-semibold text-gray-900 mb-3">
+                        Recent Actions ({Math.min(selectedUser.changedHistories?.length || 0, 3)} of {selectedUser.changedHistories?.length || 0})
+                      </h3>
+                      {selectedUser.changedHistories && selectedUser.changedHistories.length > 0 ? (
+                        <div className="space-y-3">
+                          {selectedUser.changedHistories.slice(0, 3).map((history: any) => (
+                            <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
+                              <div className={`w-2 h-2 rounded-full mt-2 ${
+                                history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                              }`} />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 mb-1">
+                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
+                                    history.changeType === 'assigned' 
+                                      ? 'bg-green-100 text-green-800' 
+                                      : 'bg-red-100 text-red-800'
+                                  }`}>
+                                    {history.changeType}
+                                  </span>
+                                  <span className="text-xs text-gray-500">
+                                    {new Date(history.createdAt).toLocaleDateString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric'
+                                    })}
+                                  </span>
+                                </div>
+                                <p className="text-sm">
+                                  <span className="font-medium">
+                                    {(() => {
+                                      const user = users.find((u: any) => u.id === history.userId);
+                                      return user ? user.name : history.userId;
+                                    })()}
+                                  </span>
+                                  {' → '}
+                                  <span className="font-medium">
+                                    {(() => {
+                                      const role = roles.find((r: any) => r.id === history.newRoleId);
+                                      return role ? role.name : (history.newRoleId || 'None');
+                                    })()}
+                                  </span>
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          {selectedUser.changedHistories.length > 3 && (
+                            <p className="text-xs text-gray-500 text-center">
+                              +{selectedUser.changedHistories.length - 3} more actions
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-gray-500 text-center py-4">No actions performed</p>
+                      )}
+                    </div>
                   </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No recent activity</p>
-                )}
+                </div>
               </div>
 
-              {/* Recent Actions */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Recent Actions ({Math.min(selectedUser.changedHistories?.length || 0, 3)} of {selectedUser.changedHistories?.length || 0})
-                </h3>
-                {selectedUser.changedHistories && selectedUser.changedHistories.length > 0 ? (
-                  <div className="space-y-3">
-                    {selectedUser.changedHistories.slice(0, 3).map((history: any) => (
-                      <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                        <div className={`w-2 h-2 rounded-full mt-2 ${
-                          history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
-                        }`} />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                              history.changeType === 'assigned' 
-                                ? 'bg-green-100 text-green-800' 
-                                : 'bg-red-100 text-red-800'
-                            }`}>
-                              {history.changeType}
-                            </span>
-                            <span className="text-xs text-gray-500">
-                              {new Date(history.createdAt).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric'
-                              })}
-                            </span>
-                          </div>
-                          <p className="text-sm">
-                            <span className="font-medium">
-                              {(() => {
-                                const user = users.find((u: any) => u.id === history.userId);
-                                return user ? user.name : history.userId;
-                              })()}
-                            </span>
-                            {' → '}
-                            <span className="font-medium">
-                              {(() => {
-                                const role = roles.find((r: any) => r.id === history.newRoleId);
-                                return role ? role.name : (history.newRoleId || 'None');
-                              })()}
-                            </span>
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                    {selectedUser.changedHistories.length > 3 && (
-                      <p className="text-xs text-gray-500 text-center">
-                        +{selectedUser.changedHistories.length - 3} more actions
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No actions performed</p>
-                )}
+              {/* Footer */}
+              <div className="p-6 border-t bg-gray-50 flex-shrink-0">
+                <div className="flex items-center justify-between">
+                  <button 
+                    className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
+                    onClick={() => setOpenUserDetailsDialog(false)}
+                  >
+                    Close
+                  </button>
+                  <button 
+                    className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
+                    onClick={() => {
+                      setOpenUserDetailsDialog(false);
+                      if (selectedUser) {
+                        handleEditUser(selectedUser);
+                      }
+                    }}
+                  >
+                    Edit User
+                  </button>
+                </div>
               </div>
             </div>
           )}
-          </div>
-        </DialogContent>
-        <DialogActions className="p-4 gap-2">
-          <button 
-            className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            onClick={() => setOpenUserDetailsDialog(false)}
-          >
-            Close
-          </button>
-          <button 
-            className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-600 to-red-700 rounded-md hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-            onClick={() => {
-              setOpenUserDetailsDialog(false);
-              if (selectedUser) {
-                handleEditUser(selectedUser);
-              }
-            }}
-          >
-            Edit User
-          </button>
-        </DialogActions>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </Box>
   );
 }

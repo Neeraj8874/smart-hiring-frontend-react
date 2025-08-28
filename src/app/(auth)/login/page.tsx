@@ -51,6 +51,9 @@ export default function LoginPage() {
         setAccessToken(token);
         // Optionally mirror token in non-HTTPOnly cookie for client routing compatibility
         document.cookie = `vrize_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}`;
+        
+        // Trigger a custom event to notify user context about token change
+        window.dispatchEvent(new CustomEvent('tokenChanged', { detail: { token } }));
       } else if (!response.ok) {
         throw new Error("Invalid login response");
       }
