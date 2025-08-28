@@ -8,7 +8,15 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -23,13 +31,31 @@ import {
   BarChart3,
   UserCheck,
   FileSearch,
-  Plus,
-  Upload,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Sun,
+  Moon,
+  User,
+  Shield,
+  CreditCard,
+  HelpCircle,
+  ChevronRight
 } from "lucide-react";
 import { clearAccessToken } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useTheme } from "@/lib/theme";
+import { useUser } from "@/lib/user-context";
+import { CommandPalette } from "@/components/CommandPalette";
+
+// Utility function to get user initials
+const getUserInitials = (name: string): string => {
+  if (!name) return "U";
+  const nameParts = name.trim().split(' ');
+  if (nameParts.length >= 2) {
+    return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
+  }
+  return name.charAt(0).toUpperCase();
+};
 
 const NAV_ITEMS = [
   { 
@@ -60,7 +86,19 @@ const NAV_ITEMS = [
     label: "Admin", 
     href: "/admin", 
     icon: Settings,
-    description: "User & system management"
+    description: "User & system management",
+    subItems: [
+      {
+        label: "User Role Management",
+        href: "/admin",
+        description: "Users, roles & permissions"
+      },
+      {
+        label: "Meta Data",
+        href: "/admin/meta",
+        description: "Job metadata management"
+      }
+    ]
   },
 ];
 
@@ -88,15 +126,20 @@ const AI_TOOLS = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme, setTheme, isDark } = useTheme();
+  const { user, isLoading: userLoading, clearUser } = useUser();
   const [isPerformanceExpanded, setIsPerformanceExpanded] = useState(true);
   const [loginTime, setLoginTime] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
   const onLogout = () => {
     try {
       clearAccessToken();
       // Expire cookie for middleware guard
       document.cookie = "vrize_token=; path=/; max-age=0";
+      // Clear user data from context
+      clearUser();
     } finally {
       router.replace("/login");
     }
@@ -116,38 +159,38 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-background">
       {/* Sidebar */}
       <div className="hidden md:flex md:w-80 md:flex-col">
-        <div className="flex flex-col flex-grow pt-6 bg-white overflow-y-auto border-r border-gray-200">
+        <div className="flex flex-col flex-grow pt-6 bg-sidebar overflow-y-auto border-r border-sidebar-border">
           {/* Logo and Branding */}
           <div className="flex items-center px-6 mb-8">
             <div className="relative">
-              <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
-                <Brain className="h-6 w-6 text-white" />
+              <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
+                <Brain className="h-6 w-6 text-sidebar-primary-foreground" />
               </div>
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full"></div>
             </div>
             <div className="ml-3">
-              <h1 className="text-xl font-bold text-gray-900">Vrize</h1>
-              <p className="text-sm text-gray-500">Smart Hiring Platform</p>
+              <h1 className="text-xl font-bold text-sidebar-foreground">Vrize</h1>
+              <p className="text-sm text-muted-foreground">Smart Hiring Platform</p>
             </div>
           </div>
 
           {/* Connection Status Card */}
           <div className="px-6 mb-3">
-            <Card className="bg-green-50 border-green-200">
+            <Card className="bg-green-50 border-green-200 dark:bg-green-950 dark:border-green-800">
               <CardContent className="p-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <span className="text-sm font-medium text-green-700">Connected</span>
+                    <span className="text-sm font-medium text-green-700 dark:text-green-300">Connected</span>
                   </div>
                   <Button variant="ghost" size="sm" className="h-6 w-6 p-0">
                     <RefreshCw className="h-3 w-3" />
                   </Button>
                 </div>
-                <p className="text-xs text-green-600 mt-1">
+                <p className="text-xs text-green-600 dark:text-green-400 mt-1">
                   Last updated: {isClient ? loginTime : "Loading..."}
                 </p>
               </CardContent>
@@ -156,14 +199,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Performance Overview Card */}
           <div className="px-6 mb-4">
-            <Card className="bg-gray-50 border-gray-200">
+            <Card className="bg-muted border-border">
               <CardContent className="p-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <BarChart3 className="h-4 w-4 text-red-600" />
+                    <BarChart3 className="h-4 w-4 text-primary" />
                     <div>
-                      <h3 className="text-sm font-semibold text-gray-900">This Week Performance</h3>
-                      <p className="text-xs text-gray-500">Performance</p>
+                      <h3 className="text-sm font-semibold text-card-foreground">This Week Performance</h3>
+                      <p className="text-xs text-muted-foreground">Performance</p>
                     </div>
                   </div>
                   <Button 
@@ -182,12 +225,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 {isPerformanceExpanded && (
                   <div className="grid grid-cols-2 gap-4 mt-1">
                     <div>
-                      <p className="text-2xl font-bold text-gray-900">0</p>
-                      <p className="text-xs text-gray-500">New Apps</p>
+                      <p className="text-2xl font-bold text-card-foreground">0</p>
+                      <p className="text-xs text-muted-foreground">New Apps</p>
                     </div>
                     <div>
                       <p className="text-2xl font-bold text-green-600">0</p>
-                      <p className="text-xs text-gray-500">Interviews</p>
+                      <p className="text-xs text-muted-foreground">Interviews</p>
                     </div>
                   </div>
                 )}
@@ -197,39 +240,93 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Main Navigation */}
           <div className="px-6 mb-6">
-            <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-3">
+            <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
               Main Navigation
             </h2>
             <nav className="space-y-1">
               {NAV_ITEMS.map((item) => {
                 const isActive = pathname.startsWith(item.href);
+                const hasSubItems = item.subItems && item.subItems.length > 0;
+                const isExpanded = expandedItems.has(item.href);
+                
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "group flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors",
-                      isActive
-                        ? "bg-red-600 text-white"
-                        : "text-gray-700 hover:bg-gray-100"
-                    )}
-                  >
-                    <item.icon
+                  <div key={item.href}>
+                    <div
                       className={cn(
-                        "mr-3 flex-shrink-0 h-5 w-5",
-                        isActive ? "text-white" : "text-green-600 group-hover:text-green-700"
+                        "group flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors cursor-pointer",
+                        isActive
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent"
                       )}
-                    />
-                    <div className="flex flex-col">
-                      <span className="font-medium">{item.label}</span>
-                      <span className={cn(
-                        "text-xs",
-                        isActive ? "text-red-100" : "text-gray-500"
-                      )}>
-                        {item.description}
-                      </span>
+                      onClick={() => {
+                        if (hasSubItems) {
+                          const newExpanded = new Set(expandedItems);
+                          if (isExpanded) {
+                            newExpanded.delete(item.href);
+                          } else {
+                            newExpanded.add(item.href);
+                          }
+                          setExpandedItems(newExpanded);
+                        } else {
+                          router.push(item.href);
+                        }
+                      }}
+                    >
+                      <item.icon
+                        className={cn(
+                          "mr-3 flex-shrink-0 h-5 w-5",
+                          isActive ? "text-sidebar-primary-foreground" : "text-sidebar-accent-foreground group-hover:text-sidebar-foreground"
+                        )}
+                      />
+                      <div className="flex flex-col flex-1">
+                        <span className="font-medium">{item.label}</span>
+                        <span className={cn(
+                          "text-xs",
+                          isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
+                        )}>
+                          {item.description}
+                        </span>
+                      </div>
+                      {hasSubItems && (
+                        <ChevronRight className={cn(
+                          "h-4 w-4 transition-transform",
+                          isExpanded ? "rotate-90" : "",
+                          isActive ? "text-sidebar-primary-foreground" : "text-sidebar-accent-foreground group-hover:text-sidebar-foreground"
+                        )} />
+                      )}
                     </div>
-                  </Link>
+                    
+                    {/* Sub-navigation */}
+                    {hasSubItems && isExpanded && (
+                      <div className="ml-6 mt-1 space-y-1">
+                        {item.subItems.map((subItem) => {
+                          const isSubActive = pathname === subItem.href;
+                          return (
+                            <Link
+                              key={subItem.href}
+                              href={subItem.href}
+                              className={cn(
+                                "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+                                isSubActive
+                                  ? "text-sidebar-primary"
+                                  : "text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                              )}
+                            >
+                              <div className="flex flex-col">
+                                <span className="font-medium">{subItem.label}</span>
+                                <span className={cn(
+                                  "text-xs",
+                                  isSubActive ? "text-sidebar-primary/80" : "text-muted-foreground"
+                                )}>
+                                  {subItem.description}
+                                </span>
+                              </div>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </nav>
@@ -237,7 +334,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* AI Tools */}
           <div className="px-6 mb-6">
-            <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-3">
+            <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
               AI Tools
             </h2>
             <nav className="space-y-1">
@@ -250,21 +347,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     className={cn(
                       "group flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors",
                       isActive
-                        ? "bg-red-600 text-white"
-                        : "text-gray-700 hover:bg-gray-100"
+                        ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                        : "text-sidebar-foreground hover:bg-sidebar-accent"
                     )}
                   >
                     <item.icon
                       className={cn(
                         "mr-3 flex-shrink-0 h-5 w-5",
-                        isActive ? "text-white" : "text-green-600 group-hover:text-green-700"
+                        isActive ? "text-sidebar-primary-foreground" : "text-sidebar-accent-foreground group-hover:text-sidebar-foreground"
                       )}
                     />
                     <div className="flex flex-col">
                       <span className="font-medium">{item.label}</span>
                       <span className={cn(
                         "text-xs",
-                        isActive ? "text-red-100" : "text-gray-500"
+                        isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
                       )}>
                         {item.description}
                       </span>
@@ -275,31 +372,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
           </div>
 
-          {/* Action Buttons */}
-          <div className="px-6 mb-4">
-            <div className="space-y-2">
-              <Button className="w-full bg-red-600 hover:bg-red-700 text-white">
-                <Plus className="h-4 w-4 mr-2" />
-                New Job
-              </Button>
-              <Button variant="outline" className="w-full">
-                <Upload className="h-4 w-4 mr-2" />
-                Upload Resumes
-              </Button>
-            </div>
-          </div>
 
-          {/* Logout */}
-          <div className="mt-auto px-6 pb-6">
-            <Button
-              variant="outline"
-              className="w-full justify-start"
-              onClick={onLogout}
-            >
-              <LogOut className="mr-2 h-4 w-4" />
-              Logout
-            </Button>
-          </div>
         </div>
       </div>
 
@@ -319,14 +392,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {/* Logo and Branding */}
             <div className="flex items-center px-6 py-6 border-b">
               <div className="relative">
-                <div className="w-10 h-10 bg-red-600 rounded-lg flex items-center justify-center">
-                  <Brain className="h-6 w-6 text-white" />
+                <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
+                  <Brain className="h-6 w-6 text-sidebar-primary-foreground" />
                 </div>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full"></div>
               </div>
               <div className="ml-3">
-                <h1 className="text-xl font-bold text-gray-900">Vrize</h1>
-                <p className="text-sm text-gray-500">Smart Hiring Platform</p>
+                <h1 className="text-xl font-bold text-sidebar-foreground">Vrize</h1>
+                <p className="text-sm text-muted-foreground">Smart Hiring Platform</p>
               </div>
             </div>
 
@@ -353,14 +426,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
               {/* Performance Overview Card */}
               <div className="px-6 py-2">
-                <Card className="bg-gray-50 border-gray-200">
+                <Card className="bg-sidebar-accent border-sidebar-border">
                   <CardContent className="p-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <BarChart3 className="h-4 w-4 text-red-600" />
+                        <BarChart3 className="h-4 w-4 text-sidebar-primary" />
                         <div>
-                          <h3 className="text-sm font-semibold text-gray-900">This Week Performance</h3>
-                          <p className="text-xs text-gray-500">Performance</p>
+                          <h3 className="text-sm font-semibold text-sidebar-foreground">This Week Performance</h3>
+                          <p className="text-xs text-muted-foreground">Performance</p>
                         </div>
                       </div>
                       <Button 
@@ -379,12 +452,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     {isPerformanceExpanded && (
                       <div className="grid grid-cols-2 gap-4 mt-1">
                         <div>
-                          <p className="text-2xl font-bold text-gray-900">0</p>
-                          <p className="text-xs text-gray-500">New Apps</p>
+                          <p className="text-2xl font-bold text-sidebar-foreground">0</p>
+                          <p className="text-xs text-muted-foreground">New Apps</p>
                         </div>
                         <div>
                           <p className="text-2xl font-bold text-green-600">0</p>
-                          <p className="text-xs text-gray-500">Interviews</p>
+                          <p className="text-xs text-muted-foreground">Interviews</p>
                         </div>
                       </div>
                     )}
@@ -394,7 +467,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
               {/* Main Navigation */}
               <div className="px-6 py-4">
-                <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-3">
+                <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
                   Main Navigation
                 </h2>
                 <nav className="space-y-1">
@@ -407,21 +480,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         className={cn(
                           "group flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors",
                           isActive
-                            ? "bg-red-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
+                            ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent"
                         )}
                       >
                         <item.icon
                           className={cn(
                             "mr-3 flex-shrink-0 h-5 w-5",
-                            isActive ? "text-white" : "text-green-600 group-hover:text-green-700"
+                            isActive ? "text-sidebar-primary-foreground" : "text-sidebar-accent-foreground group-hover:text-sidebar-foreground"
                           )}
                         />
                         <div className="flex flex-col">
                           <span className="font-medium">{item.label}</span>
                           <span className={cn(
                             "text-xs",
-                            isActive ? "text-red-100" : "text-gray-500"
+                            isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
                           )}>
                             {item.description}
                           </span>
@@ -434,7 +507,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
               {/* AI Tools */}
               <div className="px-6 py-4">
-                <h2 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-3">
+                <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
                   AI Tools
                 </h2>
                 <nav className="space-y-1">
@@ -447,21 +520,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         className={cn(
                           "group flex items-center px-3 py-3 text-sm font-medium rounded-lg transition-colors",
                           isActive
-                            ? "bg-red-600 text-white"
-                            : "text-gray-700 hover:bg-gray-100"
+                            ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent"
                         )}
                       >
                         <item.icon
                           className={cn(
                             "mr-3 flex-shrink-0 h-5 w-5",
-                            isActive ? "text-white" : "text-green-600 group-hover:text-green-700"
+                            isActive ? "text-sidebar-primary-foreground" : "text-sidebar-accent-foreground group-hover:text-sidebar-foreground"
                           )}
                         />
                         <div className="flex flex-col">
                           <span className="font-medium">{item.label}</span>
                           <span className={cn(
                             "text-xs",
-                            isActive ? "text-red-100" : "text-gray-500"
+                            isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
                           )}>
                             {item.description}
                           </span>
@@ -472,31 +545,47 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </nav>
               </div>
 
-              {/* Action Buttons */}
-              <div className="px-6 py-4">
-                <div className="space-y-2">
-                  <Button className="w-full bg-red-600 hover:bg-red-700 text-white">
-                    <Plus className="h-4 w-4 mr-2" />
-                    New Job
-                  </Button>
-                  <Button variant="outline" className="w-full">
-                    <Upload className="h-4 w-4 mr-2" />
-                    Upload Resumes
-                  </Button>
-                </div>
-              </div>
+
             </div>
 
-            {/* Logout */}
+            {/* User Profile */}
             <div className="flex-shrink-0 p-6 border-t">
-              <Button
-                variant="outline"
-                className="w-full justify-start"
-                onClick={onLogout}
-              >
-                <LogOut className="mr-2 h-4 w-4" />
-                Logout
-              </Button>
+              <div className="flex items-center space-x-3 mb-4">
+                <Avatar className="h-10 w-10">
+                  <AvatarImage src="/api/avatar" alt="User avatar" />
+                  <AvatarFallback className="bg-primary text-primary-foreground">
+                    {userLoading ? "..." : getUserInitials(user?.name || "")}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-foreground">
+                    {userLoading ? "Loading..." : user?.name || "Unknown User"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {userLoading ? "..." : user?.userRoles?.[0]?.role?.name || "No role"}
+                  </p>
+                </div>
+              </div>
+              
+              {/* User Roles */}
+              <div className="mb-4">
+                <p className="text-xs font-medium text-muted-foreground mb-2">Roles</p>
+                <div className="flex flex-wrap gap-1">
+                  {userLoading ? (
+                    <Badge variant="secondary" className="text-xs">Loading...</Badge>
+                  ) : user?.userRoles && user.userRoles.length > 0 ? (
+                    user.userRoles.map((userRole, index) => (
+                      <Badge key={index} variant="secondary" className="text-xs">
+                        {userRole.role?.name || userRole.role?.key || "Unknown Role"}
+                      </Badge>
+                    ))
+                  ) : (
+                    <Badge variant="secondary" className="text-xs">No roles assigned</Badge>
+                  )}
+                </div>
+              </div>
+              
+
             </div>
           </div>
         </SheetContent>
@@ -505,29 +594,53 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col md:ml-0">
         {/* Top Header - Desktop & Mobile */}
-        <div className="bg-white border-b border-gray-200 px-6 py-4">
+        <div className="bg-card border-b border-border px-6 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
               <div>
-                <h1 className="text-xl font-semibold text-gray-900">
+                <h1 className="text-xl font-semibold text-card-foreground">
                   {NAV_ITEMS.find(item => pathname.startsWith(item.href))?.label || "Dashboard"}
                 </h1>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   {NAV_ITEMS.find(item => pathname.startsWith(item.href))?.description || "Manage your hiring process"}
                 </p>
               </div>
             </div>
             
             <div className="flex items-center space-x-4">
-              {/* Search */}
-              <div className="hidden md:flex relative">
-                <input
-                  type="text"
-                  placeholder="Search jobs, candidates..."
-                  className="w-64 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
-                />
-                <FileSearch className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
-              </div>
+              {/* Command Palette Trigger */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  if ((window as any).openCommandPalette) {
+                    (window as any).openCommandPalette();
+                  }
+                }}
+                className="hidden md:flex items-center gap-2 text-muted-foreground"
+              >
+                <FileSearch className="h-4 w-4" />
+                <span>Search</span>
+                <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+                  <span className="text-xs">
+                    {typeof window !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? '⌘' : 'Ctrl'}
+                  </span>K
+                </kbd>
+              </Button>
+              
+              {/* Mobile Search Button */}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  if ((window as any).openCommandPalette) {
+                    (window as any).openCommandPalette();
+                  }
+                }}
+                className="md:hidden"
+              >
+                <FileSearch className="h-5 w-5" />
+              </Button>
               
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
@@ -537,24 +650,108 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </Badge>
               </Button>
               
-              {/* Settings */}
-              <Button variant="ghost" size="sm">
-                <Settings className="h-5 w-5" />
+              {/* Theme Toggle */}
+              <Button 
+                variant="ghost" 
+                size="sm"
+                onClick={() => setTheme(isDark ? 'default' : 'dark')}
+                title={`Switch to ${isDark ? 'default' : 'dark'} theme`}
+              >
+                {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
               </Button>
               
-              {/* User Profile */}
-              <div className="flex items-center space-x-3">
-                <div className="text-right hidden md:block">
-                  <p className="text-sm font-medium text-gray-900">Test User1</p>
-                  <p className="text-xs text-gray-500">HR Manager</p>
-                </div>
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback>TU</AvatarFallback>
-                </Avatar>
-                <Button variant="ghost" size="sm" onClick={onLogout}>
-                  <LogOut className="h-4 w-4" />
-                </Button>
-              </div>
+              {/* Settings */}
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/settings">
+                  <Settings className="h-5 w-5" />
+                </Link>
+              </Button>
+              
+              {/* User Profile Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src="/api/avatar" alt="User avatar" />
+                      <AvatarFallback className="bg-primary text-primary-foreground">
+                        {userLoading ? "..." : getUserInitials(user?.name || "")}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-80" align="end" forceMount>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {userLoading ? "Loading..." : user?.name || "Unknown User"}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {userLoading ? "..." : user?.email || "No email"}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  
+                  {/* User Roles */}
+                  <div className="px-2 py-1.5">
+                    <p className="text-xs font-medium text-muted-foreground mb-2">Roles</p>
+                    <div className="flex flex-wrap gap-1">
+                      {userLoading ? (
+                        <Badge variant="secondary" className="text-xs">Loading...</Badge>
+                      ) : user?.userRoles && user.userRoles.length > 0 ? (
+                        user.userRoles.map((userRole, index) => (
+                          <Badge key={index} variant="secondary" className="text-xs">
+                            {userRole.role?.name || userRole.role?.key || "Unknown Role"}
+                          </Badge>
+                        ))
+                      ) : (
+                        <Badge variant="secondary" className="text-xs">No roles assigned</Badge>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <DropdownMenuSeparator />
+                  
+                  {/* Account Options */}
+                  <DropdownMenuItem asChild>
+                    <Link href="/profile" className="flex items-center">
+                      <User className="mr-2 h-4 w-4" />
+                      <span>Profile</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuItem asChild>
+                    <Link href="/settings" className="flex items-center">
+                      <Settings className="mr-2 h-4 w-4" />
+                      <span>Settings</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  
+
+                  
+                  <DropdownMenuSeparator />
+                  
+                  {/* Help & Support */}
+                  <DropdownMenuItem asChild>
+                    <Link href="/help" className="flex items-center">
+                      <HelpCircle className="mr-2 h-4 w-4" />
+                      <span>Help & Support</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuSeparator />
+                  
+                  {/* Logout */}
+                  <DropdownMenuItem 
+                    onClick={onLogout}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>
@@ -564,6 +761,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      
+      {/* Command Palette */}
+      <CommandPalette />
     </div>
   );
 }

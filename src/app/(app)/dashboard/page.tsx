@@ -51,39 +51,22 @@ import {
   AreaChart
 } from "recharts";
 import { jobsAPI, jobsMetaAPI, candidatesAPI, dashboardAPI } from "@/lib/api-services";
+import { useTheme } from "@/lib/theme";
+import { useUser } from "@/lib/user-context";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
 
 export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
+  const { theme, isDark } = useTheme();
+  const { user, isLoading: userLoading } = useUser();
+  
+  // Set page title
+  usePageTitle("Dashboard - Vrize Smart Hiring");
 
-  // Get user data from localStorage or context
-  const [userName, setUserName] = useState("User");
-
-  useEffect(() => {
-    // Try to get user name from localStorage or other sources
-    const token = localStorage.getItem('vrize_token');
-    if (token) {
-      try {
-        // Try to decode JWT token to get user info
-        const tokenParts = token.split('.');
-        if (tokenParts.length === 3) {
-          const payload = JSON.parse(atob(tokenParts[1]));
-          if (payload.name) {
-            setUserName(payload.name);
-          } else if (payload.email) {
-            // Extract name from email if available
-            const emailName = payload.email.split('@')[0];
-            setUserName(emailName.charAt(0).toUpperCase() + emailName.slice(1));
-          }
-        }
-      } catch (error) {
-        console.error('Error parsing user data:', error);
-        // Fallback to a default name
-        setUserName("User");
-      }
-    }
-  }, []);
+  // Get user name from user context
+  const userName = userLoading ? "User" : user?.name || "User";
 
   // Fetch dashboard data
   const { data: metrics, isLoading: metricsLoading } = useQuery({
@@ -189,7 +172,7 @@ export default function DashboardPage() {
               {title}
             </p>
             {loading ? (
-              <div className="w-12 h-6 bg-gray-200 rounded animate-pulse" />
+              <div className="w-12 h-6 bg-muted rounded animate-pulse" />
             ) : (
               <p className={`text-2xl font-bold text-${color}-600 mb-1`}>
                 {value}
@@ -238,15 +221,15 @@ export default function DashboardPage() {
   });
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-background">
       {/* Main Content */}
       <div className="p-6">
         {/* Header */}
         <div className="mb-6 flex justify-between items-start">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Hi, {userName}!</h2>
-            <p className="text-gray-600">
-              Welcome back! Here's what's happening with your hiring.
+            <h2 className="text-2xl font-bold text-foreground mb-2">Hi, {userName}!</h2>
+            <p className="text-muted-foreground">
+              Welcome back! Here&apos;s what&apos;s happening with your hiring.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={handleRefresh}>
@@ -358,23 +341,23 @@ export default function DashboardPage() {
               {jobsLoading ? (
                 <div className="space-y-4">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-16 bg-gray-200 rounded animate-pulse" />
+                    <div key={i} className="h-16 bg-muted rounded animate-pulse" />
                   ))}
                 </div>
               ) : (jobsData?.data?.data || []).length === 0 ? (
                 <div className="text-center py-8">
-                  <Briefcase className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <p className="text-gray-500">No recent jobs</p>
+                  <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No recent jobs</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {(jobsData?.data?.data || []).slice(0, 5).map((job: any) => (
-                    <div key={job.id} className="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
+                    <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
                       <div className="flex-1">
-                        <h4 className="font-medium text-gray-900">
+                        <h4 className="font-medium text-foreground">
                           {getJobRoleName(job.jobRoleId)}
                         </h4>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-muted-foreground">
                           {getProjectName(job.projectId)}
                         </p>
                         <div className="flex items-center space-x-2 mt-2">
@@ -405,28 +388,28 @@ export default function DashboardPage() {
               {candidatesLoading ? (
                 <div className="space-y-4">
                   {[1, 2, 3].map((i) => (
-                    <div key={i} className="h-16 bg-gray-200 rounded animate-pulse" />
+                    <div key={i} className="h-16 bg-muted rounded animate-pulse" />
                   ))}
                 </div>
               ) : (candidatesData?.data?.candidates || []).length === 0 ? (
                 <div className="text-center py-8">
-                  <Users className="h-12 w-12 mx-auto text-gray-400 mb-4" />
-                  <p className="text-gray-500">No recent candidates</p>
+                  <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                  <p className="text-muted-foreground">No recent candidates</p>
                 </div>
               ) : (
                 <div className="space-y-4">
                   {(candidatesData?.data?.candidates || []).slice(0, 5).map((candidate: any) => (
-                    <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-gray-200 rounded-lg">
+                    <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg">
                       <Avatar>
                         <AvatarFallback>
                           {candidate?.name?.charAt(0) || 'C'}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
-                        <h4 className="font-medium text-gray-900">
+                        <h4 className="font-medium text-foreground">
                           {candidate?.name || 'Unknown Candidate'}
                         </h4>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-muted-foreground">
                           {candidate?.email || 'No email'}
                         </p>
                         <div className="flex items-center space-x-2 mt-2">
@@ -438,7 +421,7 @@ export default function DashboardPage() {
                           >
                             {candidate?.status || 'Unknown'}
                           </Badge>
-                          <span className="text-xs text-gray-500">
+                          <span className="text-xs text-muted-foreground">
                             {candidate?.experience || 0} years exp
                           </span>
                         </div>
