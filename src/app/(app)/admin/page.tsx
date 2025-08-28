@@ -547,10 +547,10 @@ export default function AdminPage() {
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Admin Dashboard
+            User Role Management
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage users, roles, permissions, and system settings
+            Manage users, roles, permissions, and resources
           </Typography>
         </Box>
         <Tooltip title="Refresh data">
@@ -674,8 +674,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateUser}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add User
@@ -777,8 +777,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreateUser}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First User
@@ -800,8 +800,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateRole}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Role
@@ -913,8 +913,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreatePermission}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Permission
@@ -993,8 +993,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreatePermission}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First Permission
@@ -1016,8 +1016,8 @@ export default function AdminPage() {
                 startIcon={<AddIcon />}
                 onClick={handleCreateResource}
                 sx={{ 
-                  backgroundColor: '#dc2626', 
-                  '&:hover': { backgroundColor: '#b91c1c' } 
+                  backgroundColor: 'var(--primary)', 
+                  '&:hover': { backgroundColor: 'var(--secondary)' } 
                 }}
               >
                 Add Resource
@@ -1086,8 +1086,8 @@ export default function AdminPage() {
                   startIcon={<AddIcon />} 
                   onClick={handleCreateResource}
                   sx={{ 
-                    backgroundColor: '#dc2626', 
-                    '&:hover': { backgroundColor: '#b91c1c' } 
+                    backgroundColor: 'var(--primary)', 
+                    '&:hover': { backgroundColor: 'var(--secondary)' } 
                   }}
                 >
                   Add First Resource
@@ -1319,13 +1319,13 @@ export default function AdminPage() {
               </SheetTitle>
               
               {/* Header */}
-              <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 flex-shrink-0">
+              <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-2xl font-bold mb-2">{selectedRole.name}</h2>
-                    <p className="text-gray-200 text-lg">{selectedRole.key}</p>
+                    <p className="text-muted-foreground text-lg">{selectedRole.key}</p>
                   </div>
-                  <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-xl">
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
                     {selectedRole.name?.charAt(0)?.toUpperCase() || 'R'}
                   </div>
                 </div>
@@ -1337,54 +1337,54 @@ export default function AdminPage() {
                   <div className="space-y-4">
               {/* Stats Overview */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Users</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
-                  <div className="text-xs text-gray-600">Permissions</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
-                  <div className="text-xs text-gray-600">Status</div>
-                </div>
-                <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                  <div className="text-2xl font-bold">
-                    {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric'
-                    })}
-                  </div>
-                  <div className="text-xs text-gray-600">Created</div>
-                </div>
+                                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Users</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Permissions</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
+                      <div className="text-xs text-muted-foreground">Status</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">
+                        {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric'
+                        })}
+                      </div>
+                      <div className="text-xs text-muted-foreground">Created</div>
+                    </div>
               </div>
 
               {/* Basic Info */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+              <div className="bg-card rounded-lg border border-border p-4">
+                <h3 className="font-semibold text-card-foreground mb-3">Basic Information</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
-                    <p className="font-medium">{selectedRole.name}</p>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Name</label>
+                    <p className="font-medium text-foreground">{selectedRole.name}</p>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Key</label>
-                    <p className="font-medium">{selectedRole.key}</p>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Key</label>
+                    <p className="font-medium text-foreground">{selectedRole.key}</p>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Status</label>
                     <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
                       selectedRole.isActive 
-                        ? 'bg-green-100 text-green-800' 
-                        : 'bg-red-100 text-red-800'
+                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' 
+                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
                     }`}>
                       {selectedRole.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500 uppercase tracking-wide">Created</label>
-                    <p className="font-medium">
+                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Created</label>
+                    <p className="font-medium text-foreground">
                       {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -1470,13 +1470,13 @@ export default function AdminPage() {
               <div className="p-6 border-t bg-gray-50 flex-shrink-0">
                 <div className="flex items-center justify-between">
                   <button 
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500"
+                    className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => setOpenRoleDetailsDialog(false)}
                   >
                     Close
                   </button>
                   <button 
-                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                    className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => {
                       setOpenRoleDetailsDialog(false);
                       handleAssignPermissions(selectedRole);
@@ -1525,13 +1525,13 @@ export default function AdminPage() {
               </SheetTitle>
               
               {/* Header */}
-              <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 flex-shrink-0">
+              <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
                 <div className="flex items-center justify-between mb-4">
                   <div>
                     <h2 className="text-2xl font-bold mb-2">{selectedUser.name}</h2>
-                    <p className="text-gray-200 text-lg">{selectedUser.email}</p>
+                    <p className="text-muted-foreground text-lg">{selectedUser.email}</p>
                   </div>
-                  <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white font-bold text-xl">
+                  <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xl">
                     {selectedUser.name?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                 </div>
@@ -1543,22 +1543,22 @@ export default function AdminPage() {
                   <div className="space-y-4">
                     {/* Stats Overview */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                        <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
-                        <div className="text-xs text-gray-600">Roles</div>
-                      </div>
-                      <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                        <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
-                        <div className="text-xs text-gray-600">Changes</div>
-                      </div>
-                      <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                        <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
-                        <div className="text-xs text-gray-600">Actions</div>
-                      </div>
-                      <div className="bg-white border border-gray-200 text-gray-900 rounded-lg p-3 shadow-sm">
-                        <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
-                        <div className="text-xs text-gray-600">Logs</div>
-                      </div>
+                                          <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Roles</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Changes</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Actions</div>
+                    </div>
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                      <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
+                      <div className="text-xs text-muted-foreground">Logs</div>
+                    </div>
                     </div>
 
                     {/* Basic Info */}
@@ -1741,13 +1741,13 @@ export default function AdminPage() {
               <div className="p-6 border-t bg-gray-50 flex-shrink-0">
                 <div className="flex items-center justify-between">
                   <button 
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                    className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => setOpenUserDetailsDialog(false)}
                   >
                     Close
                   </button>
                   <button 
-                    className="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
+                    className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => {
                       setOpenUserDetailsDialog(false);
                       if (selectedUser) {

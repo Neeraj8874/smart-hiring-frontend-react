@@ -243,6 +243,12 @@ export interface Qualification {
   level: string;
 }
 
+export interface Stream {
+  id: string;
+  name: string;
+  description?: string;
+}
+
 export interface WorkingCondition {
   id: string;
   name: string;
@@ -341,7 +347,24 @@ export const authAPI = {
   },
   
   getUserDetails: async () => {
-    return api.get<User>('/api/auth/user/details');
+    return api.get<{
+      success: boolean;
+      data: {
+        id: string;
+        name: string;
+        email: string;
+        isActive: boolean;
+        createdAt: string;
+        updatedAt: string;
+        roles: Array<{
+          id: string;
+          name: string;
+          key: string;
+        }>;
+      };
+      message: string;
+      error: any;
+    }>('/api/auth/user/details');
   },
   
   signup: async (userData: { name: string; email: string; password: string }) => {
@@ -546,10 +569,6 @@ export const jobsMetaAPI = {
     return api.get<Skill[]>('/api/jobs/meta/skills');
   },
   
-  createSkill: async (data: { name: string }) => {
-    return api.post<Skill>('/api/jobs/meta/skills', data);
-  },
-  
   getJobRoles: async () => {
     return api.get<{
       success: boolean;
@@ -595,6 +614,144 @@ export const jobsMetaAPI = {
       message: string;
       error: any;
     }>('/api/jobs/meta/projects');
+  },
+
+  getStreams: async () => {
+    return api.get<Stream[]>('/api/jobs/meta/streams');
+  },
+
+  getStreamsByProject: async (projectId: string) => {
+    return api.get<Stream[]>(`/api/jobs/meta/streams?projectId=${projectId}`);
+  },
+
+  // CRUD operations for Job Roles
+  createJobRole: async (data: { name: string; description?: string }) => {
+    return api.post<JobRole>('/api/jobs/meta/job-roles', data);
+  },
+  
+  updateJobRole: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<JobRole>(`/api/jobs/meta/job-roles/${id}`, data);
+  },
+  
+  deleteJobRole: async (id: string) => {
+    return api.delete(`/api/jobs/meta/job-roles/${id}`);
+  },
+
+  // CRUD operations for Job Types
+  createJobType: async (data: { name: string; description?: string }) => {
+    return api.post<JobType>('/api/jobs/meta/job-types', data);
+  },
+  
+  updateJobType: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<JobType>(`/api/jobs/meta/job-types/${id}`, data);
+  },
+  
+  deleteJobType: async (id: string) => {
+    return api.delete(`/api/jobs/meta/job-types/${id}`);
+  },
+
+  // CRUD operations for Countries
+  createCountry: async (data: { name: string; code: string; currency?: string }) => {
+    return api.post<Country>('/api/jobs/meta/countries', data);
+  },
+  
+  updateCountry: async (id: string, data: { name: string; code: string; currency?: string }) => {
+    return api.put<Country>(`/api/jobs/meta/countries/${id}`, data);
+  },
+  
+  deleteCountry: async (id: string) => {
+    return api.delete(`/api/jobs/meta/countries/${id}`);
+  },
+
+  // CRUD operations for Projects
+  createProject: async (data: { name: string; description?: string }) => {
+    return api.post<Project>('/api/jobs/meta/projects', data);
+  },
+  
+  updateProject: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Project>(`/api/jobs/meta/projects/${id}`, data);
+  },
+  
+  deleteProject: async (id: string) => {
+    return api.delete(`/api/jobs/meta/projects/${id}`);
+  },
+
+  // CRUD operations for Skills
+  createSkill: async (data: { name: string; type: 'primary' | 'secondary' }) => {
+    return api.post<Skill>('/api/jobs/meta/skills', data);
+  },
+  
+  updateSkill: async (id: string, data: { name: string; type: 'primary' | 'secondary' }) => {
+    return api.put<Skill>(`/api/jobs/meta/skills/${id}`, data);
+  },
+  
+  deleteSkill: async (id: string) => {
+    return api.delete(`/api/jobs/meta/skills/${id}`);
+  },
+
+  // CRUD operations for Skill Levels
+  createSkillLevel: async (data: { name: string; description?: string }) => {
+    return api.post<SkillLevel>('/api/jobs/meta/skill-levels', data);
+  },
+  
+  updateSkillLevel: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<SkillLevel>(`/api/jobs/meta/skill-levels/${id}`, data);
+  },
+  
+  deleteSkillLevel: async (id: string) => {
+    return api.delete(`/api/jobs/meta/skill-levels/${id}`);
+  },
+
+  // CRUD operations for Employment Types
+  createEmploymentType: async (data: { name: string; description?: string }) => {
+    return api.post<EmploymentType>('/api/jobs/meta/employment-types', data);
+  },
+  
+  updateEmploymentType: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<EmploymentType>(`/api/jobs/meta/employment-types/${id}`, data);
+  },
+  
+  deleteEmploymentType: async (id: string) => {
+    return api.delete(`/api/jobs/meta/employment-types/${id}`);
+  },
+
+  // CRUD operations for Working Conditions
+  createWorkingCondition: async (data: { name: string; description?: string }) => {
+    return api.post<WorkingCondition>('/api/jobs/meta/working-conditions', data);
+  },
+  
+  updateWorkingCondition: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<WorkingCondition>(`/api/jobs/meta/working-conditions/${id}`, data);
+  },
+  
+  deleteWorkingCondition: async (id: string) => {
+    return api.delete(`/api/jobs/meta/working-conditions/${id}`);
+  },
+
+  // CRUD operations for Qualifications
+  createQualification: async (data: { name: string; description?: string }) => {
+    return api.post<Qualification>('/api/jobs/meta/qualifications', data);
+  },
+  
+  updateQualification: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Qualification>(`/api/jobs/meta/qualifications/${id}`, data);
+  },
+  
+  deleteQualification: async (id: string) => {
+    return api.delete(`/api/jobs/meta/qualifications/${id}`);
+  },
+
+  // CRUD operations for Streams
+  createStream: async (data: { name: string; description?: string }) => {
+    return api.post<Stream>('/api/jobs/meta/streams', data);
+  },
+  
+  updateStream: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Stream>(`/api/jobs/meta/streams/${id}`, data);
+  },
+  
+  deleteStream: async (id: string) => {
+    return api.delete(`/api/jobs/meta/streams/${id}`);
   }
 };
 

@@ -267,7 +267,7 @@ export default function JobsPage() {
           </Button>
           <Button 
             onClick={() => router.push('/jobs/create')}
-            className="bg-red-600 hover:bg-red-700 text-white"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             <Plus className="mr-2 h-4 w-4" />
             Create Job
@@ -419,22 +419,22 @@ export default function JobsPage() {
             <div className="space-y-4">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="animate-pulse">
-                  <div className="h-16 bg-gray-200 rounded"></div>
+                  <div className="h-16 bg-muted rounded"></div>
                 </div>
               ))}
             </div>
           ) : error ? (
             <div className="text-center py-8">
-              <AlertCircle className="h-12 w-12 text-red-500 mx-auto mb-4" />
-              <p className="text-red-600">Failed to load jobs</p>
+              <AlertCircle className="h-12 w-12 text-destructive mx-auto mb-4" />
+              <p className="text-destructive">Failed to load jobs</p>
               <Button onClick={() => refetch()} className="mt-2">
                 Try Again
               </Button>
             </div>
           ) : filteredJobs.length === 0 ? (
             <div className="text-center py-8">
-              <Briefcase className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600">No jobs found</p>
+              <Briefcase className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-muted-foreground">No jobs found</p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -512,13 +512,13 @@ export default function JobsPage() {
                                   Job Details - {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
                                 </SheetTitle>
                                 {/* Header */}
-                                <div className="bg-gradient-to-r from-gray-800 to-gray-900 text-white p-6 flex-shrink-0">
+                                <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
                                   <div className="flex items-center justify-between mb-4">
                                     <div>
                                       <h2 className="text-2xl font-bold mb-2">
                                         {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
                                       </h2>
-                                      <p className="text-gray-200 text-lg">
+                                      <p className="text-muted-foreground text-lg">
                                         {selectedJob.project?.name || getProjectName(selectedJob.projectId)} • {selectedJob.country?.name || getCountryName(selectedJob.countryId)}
                                       </p>
                                     </div>
@@ -538,21 +538,21 @@ export default function JobsPage() {
                                   {/* Stats Cards */}
                                   <div className="p-6 border-b bg-white">
                                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                                        <div className="text-sm text-gray-600 mb-1">Salary Range</div>
-                                        <div className="font-semibold text-gray-900">{getSalaryRange(selectedJob)}</div>
-                                      </div>
-                                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                                        <div className="text-sm text-gray-600 mb-1">Job Type</div>
-                                        <div className="font-semibold text-gray-900">{selectedJob.jobType?.name || 'Not specified'}</div>
-                                      </div>
-                                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                                        <div className="text-sm text-gray-600 mb-1">Employment</div>
-                                        <div className="font-semibold text-gray-900">{selectedJob.employmentType?.name || 'Not specified'}</div>
-                                      </div>
-                                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                                        <div className="text-sm text-gray-600 mb-1">Skills</div>
-                                        <div className="font-semibold text-gray-900">{selectedJob.jobSkills?.length || 0} Required</div>
+                                                                      <div className="bg-muted border border-border rounded-lg p-4">
+                                  <div className="text-sm text-muted-foreground mb-1">Salary Range</div>
+                                  <div className="font-semibold text-foreground">{getSalaryRange(selectedJob)}</div>
+                                </div>
+                                <div className="bg-muted border border-border rounded-lg p-4">
+                                  <div className="text-sm text-muted-foreground mb-1">Job Type</div>
+                                  <div className="font-semibold text-foreground">{selectedJob.jobType?.name || 'Not specified'}</div>
+                                </div>
+                                <div className="bg-muted border border-border rounded-lg p-4">
+                                  <div className="text-sm text-muted-foreground mb-1">Employment</div>
+                                  <div className="font-semibold text-foreground">{selectedJob.employmentType?.name || 'Not specified'}</div>
+                                </div>
+                                <div className="bg-muted border border-border rounded-lg p-4">
+                                  <div className="text-sm text-muted-foreground mb-1">Skills</div>
+                                  <div className="font-semibold text-foreground">{selectedJob.jobSkills?.length || 0} Required</div>
                                       </div>
                                     </div>
                                   </div>
@@ -692,11 +692,11 @@ export default function JobsPage() {
                                       Created: {new Date(selectedJob.createdAt).toLocaleDateString()}
                                     </div>
                                                                           <div className="flex gap-3">
-                                        <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white border-red-600">
+                                        <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary">
                                           <Edit className="h-4 w-4 mr-2" />
                                           Edit Job
                                         </Button>
-                                        <Button size="sm" className="bg-red-600 hover:bg-red-700 text-white border-red-600">
+                                        <Button size="sm" className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary">
                                           <Users className="h-4 w-4 mr-2" />
                                           View Candidates
                                         </Button>
