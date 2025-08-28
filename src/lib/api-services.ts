@@ -20,7 +20,7 @@ export interface AuditLog {
   isActive: boolean;
   actorId: string;
   action: string;
-  meta: any;
+  meta: Record<string, unknown>;
   createdAt: string;
   updatedAt: string;
 }
@@ -363,7 +363,7 @@ export const authAPI = {
         }>;
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/auth/user/details');
   },
   
@@ -383,27 +383,32 @@ export const authAPI = {
 // Jobs API - matches actual backend endpoints
 export const jobsAPI = {
   create: async (jobData: {
-    description: string;
-    projectId: string;
     jobRoleId: string;
     jobTypeId: string;
+    projectId: string;
     countryId: string;
     isTestRequired: boolean;
-    skills?: JobSkill[];
-    workingConditionId?: string;
-    employmentTypeId?: string;
+    description?: string;
+    descriptionUrl?: string;
     jobSummary?: string;
+    employmentTypeId?: string;
+    workingConditionId?: string;
+    skills?: Array<{
+      skillId: string;
+      skillLevelId: string;
+      type: 'PRIMARY' | 'SECONDARY';
+    }>;
     jobDetails?: {
-      minSalary: number;
-      maxSalary: number;
+      minSalary?: number;
+      maxSalary?: number;
       workingConditionNote?: string;
       minQualificationIds?: string[];
     };
   }) => {
-    return api.post<Job>('/api/jobs/create', jobData);
+    return api.post<Job>('/api/jobs', jobData);
   },
   
-  update: async (id: string, jobData: any) => {
+  update: async (id: string, jobData: Partial<Job>) => {
     return api.put<Job>(`/api/jobs/update/${id}`, jobData);
   },
   
@@ -424,8 +429,8 @@ export const jobsAPI = {
         jobs: Job[];
       };
       message: string;
-      error: any;
-    }>('/api/jobs/get');
+      error: Record<string, unknown>;
+    }>('/api/jobs');
   },
   
   fetchAll: async (params: {
@@ -471,15 +476,15 @@ export const jobsAPI = {
       success: boolean;
       data: {
         pagination: { page: number; limit: number; totalPages: number; totalItems: number; hasNextPage: boolean; hasPrevPage: boolean };
-        appliedFilters: any;
-        sorting: any;
-        summary: any;
+        appliedFilters: Record<string, unknown>;
+        sorting: Record<string, unknown>;
+        summary: Record<string, unknown>;
         jobs: Job[];
-        filters: any;
+        filters: Record<string, unknown>;
       };
       message: string;
-      error: any;
-    }>(`/api/jobs/get${query}`);
+      error: Record<string, unknown>;
+    }>(`/api/jobs${query}`);
   },
   
   getPreview: async (params?: { page?: number; limit?: number }) => {
@@ -496,12 +501,12 @@ export const jobsAPI = {
         data: Job[];
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>(`/api/jobs/preview${query}`);
   },
   
   getById: async (id: string) => {
-    return api.get<Job>(`/api/jobs/get/${id}`);
+    return api.get<Job>(`/api/jobs/${id}`);
   },
   
   getPreviewById: async (id: string) => {
@@ -530,7 +535,7 @@ export const jobsMetaAPI = {
         };
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/jobs/meta/countries');
   },
   
@@ -549,7 +554,7 @@ export const jobsMetaAPI = {
         };
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/jobs/meta/employment-types');
   },
   
@@ -584,7 +589,7 @@ export const jobsMetaAPI = {
         };
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/jobs/meta/job-roles');
   },
   
@@ -593,7 +598,7 @@ export const jobsMetaAPI = {
       success: boolean;
       data: JobType[];
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/jobs/meta/job-types');
   },
   
@@ -612,7 +617,7 @@ export const jobsMetaAPI = {
         };
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/jobs/meta/projects');
   },
 
@@ -792,13 +797,13 @@ export const candidatesAPI = {
       success: boolean;
       data: {
         pagination: { page: number; limit: number; totalPages: number; totalItems: number; hasNextPage: boolean; hasPrevPage: boolean };
-        appliedFilters: any;
-        sorting: any;
+        appliedFilters: Record<string, unknown>;
+        sorting: Record<string, unknown>;
         candidates: Candidate[];
-        filters: any;
+        filters: Record<string, unknown>;
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/candidates', params);
   },
   
@@ -825,7 +830,7 @@ export const adminAPI = {
         roles: Role[];
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/admin/roles');
   },
   
@@ -856,7 +861,7 @@ export const adminAPI = {
         users: User[];
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/admin/users');
   },
   
@@ -893,7 +898,7 @@ export const adminAPI = {
         }>;
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>(`/api/admin/users/${userId}/roles`);
   },
   
@@ -914,7 +919,7 @@ export const adminAPI = {
         total: number;
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/admin/permissions');
   },
   
@@ -930,7 +935,7 @@ export const adminAPI = {
         data: Resource[];
       };
       message: string;
-      error: any;
+      error: Record<string, unknown>;
     }>('/api/admin/resources');
   },
   

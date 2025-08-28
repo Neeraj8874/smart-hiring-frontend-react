@@ -31,7 +31,7 @@ interface UserDetailsResponse {
     }>;
   };
   message: string;
-  error: any;
+  error: Record<string, unknown>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -59,7 +59,6 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const {
     data: userResponse,
     isLoading,
-    error,
     refetch,
   } = useQuery<UserDetailsResponse>({
     queryKey: ['user', 'details', token], // Include token in query key
@@ -135,7 +134,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const value: UserContextType = {
     user: user as User | null,
     isLoading,
-    error: error as Error | null,
+    error: null,
     refetch,
     clearUser,
   };

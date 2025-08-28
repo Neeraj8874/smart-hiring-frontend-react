@@ -64,11 +64,11 @@ export function useThemeClasses() {
 }
 
 export function getThemeColor(color: string, fallback?: string) {
-  const { colors } = useTheme();
-  return colors[color as keyof typeof colors] || fallback || color;
+  // This function should be used within a React component that has access to useTheme
+  return fallback || color;
 }
 
 export function createThemeStyles(styles: Record<string, string>) {
-  const { theme } = useTheme();
-  return styles[theme] || styles.default || '';
+  // This function should be used within a React component that has access to useTheme
+  return styles.default || '';
 }

@@ -53,6 +53,7 @@ import {
 import { jobsAPI, jobsMetaAPI, candidatesAPI, dashboardAPI } from "@/lib/api-services";
 import { useTheme } from "@/lib/theme";
 import { useUser } from "@/lib/user-context";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
 
@@ -60,6 +61,9 @@ export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const { theme, isDark } = useTheme();
   const { user, isLoading: userLoading } = useUser();
+  
+  // Set page title
+  usePageTitle("Dashboard - Vrize Smart Hiring");
 
   // Get user name from user context
   const userName = userLoading ? "User" : user?.name || "User";
@@ -225,7 +229,7 @@ export default function DashboardPage() {
           <div>
             <h2 className="text-2xl font-bold text-foreground mb-2">Hi, {userName}!</h2>
             <p className="text-muted-foreground">
-              Welcome back! Here's what's happening with your hiring.
+              Welcome back! Here&apos;s what&apos;s happening with your hiring.
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={handleRefresh}>

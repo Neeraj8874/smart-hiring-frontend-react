@@ -4,33 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { JobFormData } from "@/types/job";
 import { Separator } from "@/components/ui/separator";
 import { CheckCircle, AlertCircle, Edit } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
 
-interface JobFormData {
-  jobRole: string;
-  project: string;
-  stream: string;
-  country: string;
-  jobType: string;
-  isTestRequired: boolean;
-  jobDescription: string;
-  skills: Array<{
-    skillId: string;
-    skillLevel: string;
-    skillType: 'primary' | 'secondary';
-  }>;
-  employmentType: string;
-  workingCondition: string;
-  workingConditionNote: string;
-  minQualifications: string;
-  id?: string;
-  status?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+
 
 interface JobSummaryProps {
   data: JobFormData;

@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -13,33 +12,27 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Badge } from "@/components/ui/badge";
-import { Plus, X, Trash2 } from "lucide-react";
+import { Check, ChevronsUpDown, X } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, Trash2 } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
+import { JobFormData } from "@/types/job";
 
-interface JobFormData {
-  jobRole: string;
-  project: string;
-  stream: string;
-  country: string;
-  jobType: string;
-  isTestRequired: boolean;
-  jobDescription: string;
-  skills: Array<{
-    skillId: string;
-    skillLevel: string;
-    skillType: 'primary' | 'secondary';
-  }>;
-  employmentType: string;
-  workingCondition: string;
-  workingConditionNote: string;
-  minQualifications: string;
-  id?: string;
-  status?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+
 
 interface AdditionalRequirementsProps {
   data: JobFormData;
@@ -77,14 +70,20 @@ export default function AdditionalRequirements({
     queryFn: () => jobsMetaAPI.getWorkingConditions(),
   });
 
+  const { data: qualifications } = useQuery({
+    queryKey: ["qualifications"],
+    queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
   // Validation
   useEffect(() => {
     const requiredFields = [
       data.employmentType,
       data.workingCondition,
-      data.minQualifications,
     ];
-    setIsValid(requiredFields.every(field => field && field.trim() !== ""));
+    const isValidFields = requiredFields.every(field => field && field.trim() !== "");
+    const isValidQualifications = data.minQualifications && data.minQualifications.length > 0;
+    setIsValid(isValidFields && isValidQualifications);
   }, [data]);
 
   const addSkill = () => {
@@ -136,7 +135,7 @@ export default function AdditionalRequirements({
         <CardContent className="space-y-4">
           {data.skills.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <p>No skills added yet. Click "Add Skill" to get started.</p>
+              <p>No skills added yet. Click &quot;Add Skill&quot; to get started.</p>
             </div>
           ) : (
             data.skills.map((skill, index) => (
@@ -285,15 +284,91 @@ export default function AdditionalRequirements({
             <Label htmlFor="minQualifications" className="text-sm font-medium">
               Minimum Qualifications <span className="text-red-500">*</span>
             </Label>
-            <Textarea
-              id="minQualifications"
-              placeholder="Enter minimum qualifications required for this position..."
-              value={data.minQualifications}
-              onChange={(e) => onUpdate({ minQualifications: e.target.value })}
-              rows={4}
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="w-full justify-between"
+                >
+                  {data.minQualifications.length === 0
+                    ? "Select qualifications..."
+                    : `${data.minQualifications.length} qualification(s) selected`}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0">
+                <Command>
+                  <CommandInput placeholder="Search qualifications..." />
+                  <CommandList>
+                    <CommandEmpty>No qualification found.</CommandEmpty>
+                    <CommandGroup>
+                      {((qualifications?.data as any)?.items || qualifications?.data || []).map((qualification: any) => (
+                        <CommandItem
+                          key={qualification.id}
+                          onSelect={() => {
+                            const currentQualifications = data.minQualifications;
+                            const qualificationId = qualification.id;
+                            
+                            if (currentQualifications.includes(qualificationId)) {
+                              // Remove if already selected
+                              onUpdate({
+                                minQualifications: currentQualifications.filter(id => id !== qualificationId)
+                              });
+                            } else {
+                              // Add if not selected
+                              onUpdate({
+                                minQualifications: [...currentQualifications, qualificationId]
+                              });
+                            }
+                          }}
+                        >
+                          <Check
+                            className={`mr-2 h-4 w-4 ${
+                              data.minQualifications.includes(qualification.id)
+                                ? "opacity-100"
+                                : "opacity-0"
+                            }`}
+                          />
+                          {qualification.name}
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+            
+            {/* Selected Qualifications Display */}
+            {data.minQualifications.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-2">
+                {data.minQualifications.map((qualificationId) => {
+                  const qualification = ((qualifications?.data as any)?.items || qualifications?.data || []).find(
+                    (q: any) => q.id === qualificationId
+                  );
+                  return qualification ? (
+                    <Badge
+                      key={qualificationId}
+                      variant="secondary"
+                      className="flex items-center gap-1"
+                    >
+                      {qualification.name}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => {
+                          onUpdate({
+                            minQualifications: data.minQualifications.filter(id => id !== qualificationId)
+                          });
+                        }}
+                      />
+                    </Badge>
+                  ) : null;
+                })}
+              </div>
+            )}
+            
             <p className="text-xs text-muted-foreground">
-              Specify the minimum education, experience, and other qualifications required.
+              Select the minimum qualifications required for this position.
             </p>
           </div>
         </CardContent>

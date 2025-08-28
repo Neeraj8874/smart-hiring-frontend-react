@@ -27,22 +27,15 @@ import {
   ListItemText,
   Switch,
   FormControlLabel,
-  Divider,
   Tabs,
   Tab,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText as MuiListItemText,
-  ListItemSecondaryAction,
   Paper,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
-  TableRow,
-  LinearProgress
+  TableRow
 } from "@mui/material";
 import { 
   Add as AddIcon,
@@ -51,10 +44,6 @@ import {
   Visibility as ViewIcon,
   People as PeopleIcon,
   Security as SecurityIcon,
-  Settings as SettingsIcon,
-  AdminPanelSettings as AdminIcon,
-  Person as PersonIcon,
-  Group as GroupIcon,
   Shield as ShieldIcon,
   Build as BuildIcon,
   Refresh as RefreshIcon
@@ -63,10 +52,7 @@ import { adminAPI, type User, type Role, type Resource, type Permission } from "
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
-  SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@/components/ui/sheet";
 
 interface TabPanelProps {
@@ -193,30 +179,34 @@ export default function AdminPage() {
               // If response is an array, check if it contains objects or strings
               if (response.length > 0 && typeof response[0] === 'object') {
                 // Extract IDs from role objects
-                roleIds = response.map((role: any) => role.id || role.roleId);
+                roleIds = response.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
                 console.log(`Response is array of objects, extracted IDs:`, roleIds);
               } else {
                 roleIds = response;
                 console.log(`Response is array of strings, using directly:`, roleIds);
               }
             } else if (response && typeof response === 'object') {
-              const data = (response as any).data;
+              const data = (response as { data: unknown }).data;
               console.log(`Response data:`, data);
               if (Array.isArray(data)) {
                 if (data.length > 0 && typeof data[0] === 'object') {
                   // Extract IDs from role objects
-                  roleIds = data.map((role: any) => role.id || role.roleId);
+                  roleIds = data.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
                   console.log(`Data is array of objects, extracted IDs:`, roleIds);
                 } else {
                   roleIds = data;
                   console.log(`Data is array of strings, using:`, roleIds);
                 }
-              } else if (data && Array.isArray(data.roles)) {
-                if (data.roles.length > 0 && typeof data.roles[0] === 'object') {
+              } else if (data && typeof data === 'object' && 'roles' in data && Array.isArray((data as { roles: unknown }).roles)) {
+                const rolesData = (data as { roles: unknown[] }).roles;
+                if (rolesData.length > 0 && typeof rolesData[0] === 'object') {
                   // Extract IDs from role objects
-                  roleIds = data.roles.map((role: any) => role.id || role.roleId);
+                  roleIds = rolesData.map((role: unknown) => {
+                    const roleObj = role as Record<string, unknown>;
+                    return (roleObj.id as string) || (roleObj.roleId as string);
+                  });
                 } else {
-                  roleIds = data.roles;
+                  roleIds = rolesData as string[];
                 }
               } else {
                 console.log(`No valid role data found in response`);
@@ -248,7 +238,7 @@ export default function AdminPage() {
   });
 
   const updateUserMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateUser(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateUser(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       setOpenUserDialog(false);
@@ -274,7 +264,7 @@ export default function AdminPage() {
   });
 
   const updateRoleMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateRole(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateRole(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
       setOpenRoleDialog(false);
@@ -300,7 +290,7 @@ export default function AdminPage() {
   });
 
   const updateResourceMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updateResource(id, data),
+    mutationFn: ({ id, data }: { id: string; data: { name: string; description?: string; isActive?: boolean } }) => adminAPI.updateResource(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
       setOpenResourceDialog(false);

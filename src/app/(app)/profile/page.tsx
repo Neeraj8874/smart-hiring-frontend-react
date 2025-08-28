@@ -1,16 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { DynamicTabs, DynamicTabsContent, TabContent } from "@/components/ui/dynamic-tabs";
+import { profileTabs } from "@/config/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   Dialog,
@@ -22,31 +21,20 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
-  User,
-  Mail,
   Shield,
   Settings,
   Bell,
   Camera,
   Edit3,
   Save,
-  X,
   Calendar,
-  MapPin,
-  Phone,
   Globe,
-  Linkedin,
-  Github,
-  Twitter,
   Activity,
   Award,
   Clock,
-  Star,
   Eye,
   EyeOff,
   CheckCircle,
-  AlertCircle,
-  Info,
   Users,
   BarChart3
 } from "lucide-react";
@@ -288,16 +276,14 @@ export default function ProfilePage() {
 
         {/* Main Content */}
         <div className="lg:col-span-3">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="activity">Activity</TabsTrigger>
-              <TabsTrigger value="settings">Settings</TabsTrigger>
-              <TabsTrigger value="security">Security</TabsTrigger>
-            </TabsList>
-
-            {/* Overview Tab */}
-            <TabsContent value="overview" className="space-y-6">
+          <DynamicTabs
+            tabs={profileTabs}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            gridCols={4}
+          >
+            <DynamicTabsContent tabs={profileTabs}>
+              <TabContent tabId="overview">
               {/* Stats Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <Card>
@@ -374,10 +360,9 @@ export default function ProfilePage() {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
+              </TabContent>
 
-            {/* Activity Tab */}
-            <TabsContent value="activity" className="space-y-6">
+              <TabContent tabId="activity">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -407,10 +392,9 @@ export default function ProfilePage() {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
+              </TabContent>
 
-            {/* Settings Tab */}
-            <TabsContent value="settings" className="space-y-6">
+              <TabContent tabId="settings">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -480,10 +464,9 @@ export default function ProfilePage() {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
+              </TabContent>
 
-            {/* Security Tab */}
-            <TabsContent value="security" className="space-y-6">
+              <TabContent tabId="security">
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
@@ -562,8 +545,9 @@ export default function ProfilePage() {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>
-          </Tabs>
+              </TabContent>
+            </DynamicTabsContent>
+          </DynamicTabs>
         </div>
       </div>
     </div>

@@ -559,7 +559,7 @@ export default function MetaDataManager({
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete "{selectedItem?.name}". This action cannot be undone.
+              This will permanently delete &quot;{selectedItem?.name}&quot;. This action cannot be undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

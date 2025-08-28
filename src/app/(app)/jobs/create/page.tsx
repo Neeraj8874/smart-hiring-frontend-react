@@ -2,71 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle, Circle, FileText, Settings, UserCheck } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle } from "lucide-react";
+import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/lib/theme";
+import { jobsAPI } from "@/lib/api-services";
 import BasicInformation from "@/components/jobs/BasicInformation";
+import { JobFormData } from "@/types/job";
 import AdditionalRequirements from "@/components/jobs/AdditionalRequirements";
 import JobSummary from "@/components/jobs/JobSummary";
 import JobPreview from "../../../../components/jobs/JobPreview";
 
-interface JobFormData {
-  // Basic Information
-  jobRole: string;
-  project: string;
-  stream: string;
-  country: string;
-  jobType: string;
-  isTestRequired: boolean;
-  jobDescription: string;
-  
-  // Additional Requirements
-  skills: Array<{
-    skillId: string;
-    skillLevel: string;
-    skillType: 'primary' | 'secondary';
-  }>;
-  employmentType: string;
-  workingCondition: string;
-  workingConditionNote: string;
-  minQualifications: string;
-  
-  // Metadata
-  id?: string;
-  status?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
 
-const steps = [
-  {
-    id: 1,
-    title: "Basic Information",
-    description: "Job details and requirements",
-    icon: FileText,
-  },
-  {
-    id: 2,
-    title: "Additional Requirements",
-    description: "Skills, employment type, and conditions",
-    icon: Settings,
-  },
-  {
-    id: 3,
-    title: "Job Summary",
-    description: "Review and confirm details",
-    icon: UserCheck,
-  },
-  {
-    id: 4,
-    title: "Preview & Submit",
-    description: "Final review and submission",
-    icon: CheckCircle,
-  },
-];
+
+const steps = jobCreationSteps.map((step, index) => ({
+  ...step,
+  id: index + 1,
+}));
 
 export default function CreateJobPage() {
   const router = useRouter();
@@ -84,9 +38,10 @@ export default function CreateJobPage() {
     employmentType: "",
     workingCondition: "",
     workingConditionNote: "",
-    minQualifications: "",
+    minQualifications: [],
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
 
   const handleNext = () => {
     if (currentStep < steps.length) {
@@ -111,6 +66,54 @@ export default function CreateJobPage() {
     setJobData(prev => ({ ...prev, ...data }));
   };
 
+  const handleSaveAsDraft = async () => {
+    // Check if mandatory fields are filled
+    if (!jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country) {
+      alert('Please fill in all mandatory fields: Job Role, Project, Job Type, and Country');
+      return;
+    }
+
+    setIsSavingDraft(true);
+    try {
+      // Prepare the payload for CreateJob API
+      const createJobPayload = {
+        jobRoleId: jobData.jobRole,
+        jobTypeId: jobData.jobType,
+        projectId: jobData.project,
+        countryId: jobData.country,
+        isTestRequired: jobData.isTestRequired,
+        description: jobData.jobDescription || undefined,
+        descriptionUrl: undefined, // Will be set later if needed
+        jobSummary: undefined, // Will be set in update job
+        employmentTypeId: jobData.employmentType || undefined,
+        workingConditionId: jobData.workingCondition || undefined,
+        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
+          skillId: skill.skillId,
+          skillLevelId: skill.skillLevel,
+          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
+        })) : undefined,
+        jobDetails: {
+          minSalary: undefined, // Will be set in update job
+          maxSalary: undefined, // Will be set in update job
+          workingConditionNote: jobData.workingConditionNote || undefined,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+        }
+      };
+
+      const response = await jobsAPI.create(createJobPayload);
+      
+      if (response) {
+        // Redirect to update job screen with the created job ID
+        router.push(`/jobs/update/${response.id}`);
+      }
+    } catch (error) {
+      console.error('Error saving job as draft:', error);
+      alert('Failed to save job as draft. Please try again.');
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
@@ -126,7 +129,7 @@ export default function CreateJobPage() {
       }
 
       // Step 2: Update job with additional data
-      const updateResponse = await fetch(`/api/jobs/${jobData.id}`, {
+      await fetch(`/api/jobs/${jobData.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(jobData),
@@ -210,13 +213,19 @@ export default function CreateJobPage() {
               <div>
                 <h1 className="text-2xl font-bold text-foreground">Create New Job</h1>
                 <p className="text-sm text-muted-foreground">
-                  Step {currentStep} of {steps.length} - {steps[currentStep - 1].title}
+                  Step {currentStep} of {steps.length} - {steps[currentStep - 1].label}
                 </p>
               </div>
             </div>
-            <Badge variant="outline" className="text-sm">
-              Draft
-            </Badge>
+            <Button
+              variant="outline"
+              onClick={handleSaveAsDraft}
+              disabled={isSavingDraft || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
+              className="flex items-center gap-2"
+            >
+              <Save className="h-4 w-4" />
+              {isSavingDraft ? "Saving..." : "Save as Draft"}
+            </Button>
           </div>
         </div>
       </div>
@@ -259,9 +268,9 @@ export default function CreateJobPage() {
                         >
                           {isCompleted ? (
                             <CheckCircle className="h-4 w-4" />
-                          ) : (
-                            <Icon className="h-4 w-4" />
-                          )}
+                          ) : step.icon ? (
+                            <step.icon className="h-4 w-4" />
+                          ) : null}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div
@@ -273,7 +282,7 @@ export default function CreateJobPage() {
                                 : 'text-muted-foreground'
                             }`}
                           >
-                            {step.title}
+                            {step.label}
                           </div>
                           <div className="text-xs text-muted-foreground">
                             {step.description}
@@ -298,23 +307,23 @@ export default function CreateJobPage() {
           <div className="lg:col-span-3 h-full overflow-y-auto">
             <Card className="h-full flex flex-col">
               <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div
-                    className="flex items-center justify-center w-10 h-10 rounded-lg"
-                    style={{ backgroundColor: colors.primary + '20' }}
-                  >
-                    {(() => {
-                      const Icon = steps[currentStep - 1].icon;
-                      return <Icon className="h-5 w-5" style={{ color: colors.primary }} />;
-                    })()}
+                                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex items-center justify-center w-10 h-10 rounded-lg"
+                      style={{ backgroundColor: colors.primary + '20' }}
+                    >
+                                             {(() => {
+                         const Icon = steps[currentStep - 1].icon;
+                         return Icon ? <Icon className="h-5 w-5 text-primary" /> : null;
+                       })()}
+                    </div>
+                    <div>
+                      <CardTitle className="text-xl">{steps[currentStep - 1].label}</CardTitle>
+                      <p className="text-sm text-muted-foreground">
+                        {steps[currentStep - 1].description}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <CardTitle className="text-xl">{steps[currentStep - 1].title}</CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {steps[currentStep - 1].description}
-                    </p>
-                  </div>
-                </div>
               </CardHeader>
               <CardContent className="flex-1 overflow-y-auto">
                 {renderStepContent()}
