@@ -61,6 +61,11 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
     queryFn: () => jobsMetaAPI.getJobTypes(),
   });
 
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Validation
   useEffect(() => {
     const requiredFields = [
@@ -68,7 +73,6 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
       data.project,
       data.country,
       data.jobType,
-      data.jobDescription,
     ];
     setIsValid(requiredFields.every(field => field && field.trim() !== ""));
   }, [data]);
@@ -215,7 +219,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="jobDescription" className="text-sm font-medium">
-              Job Description <span className="text-red-500">*</span>
+              Job Description
             </Label>
             <Textarea
               id="jobDescription"

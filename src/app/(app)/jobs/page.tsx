@@ -61,7 +61,8 @@ import {
   Circle,
   TrendingUp,
   TrendingDown,
-  Upload
+  Upload,
+  Lock
 } from "lucide-react";
 import { jobsAPI, jobsMetaAPI, type Job } from "@/lib/api-services";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -124,7 +125,7 @@ export default function JobsPage() {
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(12);
+  const [pageSize, setPageSize] = useState(10);
   const [showFilters, setShowFilters] = useState(false);
 
   // Fetch jobs data with pagination
@@ -174,6 +175,21 @@ export default function JobsPage() {
     return [];
   };
 
+  // Helper function to check if a job is editable
+  const isJobEditable = (job: Job) => {
+    const status = job.currentStatus?.status || 'DRAFT';
+    return status !== 'OPEN';
+  };
+
+  // Helper function to get edit restriction message
+  const getEditRestrictionMessage = (job: Job) => {
+    const status = job.currentStatus?.status || 'DRAFT';
+    if (status === 'OPEN') {
+      return 'Cannot edit job while it is open. Close the job first to make it editable.';
+    }
+    return '';
+  };
+
   // Extract data from nested responses
   const jobRoles = getDataFromResponse(jobRolesResponse);
   const countries = getDataFromResponse(countriesResponse);
@@ -182,20 +198,13 @@ export default function JobsPage() {
 
   // Extract jobs from the nested response structure with better error handling
   const jobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
-  const pagination = jobsResponse?.data?.pagination;
   
-  // Handle different pagination structures
-  const total = pagination?.totalItems || (pagination as any)?.total || (jobsResponse?.data as any)?.total || jobs.length || 0;
-  const totalPages = pagination?.totalPages || 1;
-  const currentPageData = pagination?.page || 1;
+  // Extract pagination data - handle both expected and actual API response structures
+  const total = (jobsResponse?.data as any)?.totalItems || jobsResponse?.data?.pagination?.totalItems || 0;
+  const totalPages = (jobsResponse?.data as any)?.totalPages || jobsResponse?.data?.pagination?.totalPages || 1;
+  const currentPageData = (jobsResponse?.data as any)?.page || jobsResponse?.data?.pagination?.page || currentPage;
 
-  // Debug logging to understand the response structure
-  if (jobsResponse && total === 0) {
-    console.log('Jobs API Response:', jobsResponse);
-    console.log('Jobs array:', jobs);
-    console.log('Pagination:', pagination);
-    console.log('Calculated total:', total);
-  }
+
 
   // Jobs are now filtered server-side, so we use the jobs directly
   const filteredJobs = jobs;
@@ -605,7 +614,17 @@ export default function JobsPage() {
         <CardHeader>
           <CardTitle>Job Postings</CardTitle>
           <CardDescription>
-            {total} job postings found
+            {isLoading ? (
+              'Loading job postings...'
+            ) : total > 0 ? (
+              <>
+                {total} job posting{total !== 1 ? 's' : ''} found
+                {totalPages > 1 && ` • Page ${currentPageData} of ${totalPages}`}
+                {pageSize !== 10 && ` • Showing ${pageSize} per page`}
+              </>
+            ) : (
+              'No job postings found'
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -653,6 +672,12 @@ export default function JobsPage() {
                                 {job.jobRole?.name || getJobRoleName(job.jobRoleId)}
                               </h3>
                               {getStatusBadge(job.currentStatus?.status || 'DRAFT')}
+                              {!isJobEditable(job) && (
+                                <Badge variant="outline" className="border-gray-300 text-gray-500 text-xs">
+                                  <Lock className="h-3 w-3 mr-1" />
+                                  Read Only
+                                </Badge>
+                              )}
                             </div>
                             
                             <div className="flex items-center gap-6 text-sm text-muted-foreground mb-2">
@@ -932,8 +957,12 @@ export default function JobsPage() {
                                   <div className="p-6 border-t bg-gray-50">
                                     <div className="flex gap-3 justify-center">
                                       <Button 
-                                        className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                                        onClick={() => router.push(`/jobs/update/${selectedJob.id}`)}
+                                        className={`${isJobEditable(selectedJob) 
+                                          ? 'bg-primary hover:bg-primary/90 text-primary-foreground' 
+                                          : 'bg-gray-300 text-gray-500 cursor-not-allowed'}`}
+                                        onClick={() => isJobEditable(selectedJob) && router.push(`/jobs/create/${selectedJob.id}`)}
+                                        disabled={!isJobEditable(selectedJob)}
+                                        title={getEditRestrictionMessage(selectedJob)}
                                       >
                                         <Edit className="h-4 w-4 mr-2" />
                                         Edit Job
@@ -967,9 +996,18 @@ export default function JobsPage() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem onClick={() => router.push(`/jobs/update/${job.id}`)}>
+                              <DropdownMenuItem 
+                                onClick={() => isJobEditable(job) && router.push(`/jobs/create/${job.id}`)}
+                                className={!isJobEditable(job) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+                                title={getEditRestrictionMessage(job)}
+                              >
                                 <Edit className="mr-2 h-4 w-4" />
                                 Edit Job
+                                {!isJobEditable(job) && (
+                                  <span className="ml-auto text-xs text-muted-foreground">
+                                    (Not Editable)
+                                  </span>
+                                )}
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Users className="mr-2 h-4 w-4" />
@@ -1010,25 +1048,32 @@ export default function JobsPage() {
       </Card>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {!isLoading && filteredJobs.length > 0 && (
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div className="text-sm text-muted-foreground">
-                Showing {((currentPageData - 1) * pageSize) + 1} to {Math.min(currentPageData * pageSize, total)} of {total} jobs
+                {total > 0 ? (
+                  <>
+                    Showing {((currentPageData - 1) * pageSize) + 1} to {Math.min(currentPageData * pageSize, total)} of {total} jobs
+                    {totalPages > 1 && ` (Page ${currentPageData} of ${totalPages})`}
+                  </>
+                ) : (
+                  'No jobs found'
+                )}
               </div>
               
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
                     <PaginationPrevious 
-                      onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
-                      className={currentPage <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      onClick={() => setCurrentPage(Math.max(1, currentPageData - 1))}
+                      className={currentPageData <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
                   
                   {/* First page */}
-                  {currentPage > 3 && (
+                  {currentPageData > 3 && (
                     <>
                       <PaginationItem>
                         <PaginationLink 
@@ -1038,7 +1083,7 @@ export default function JobsPage() {
                           1
                         </PaginationLink>
                       </PaginationItem>
-                      {currentPage > 4 && (
+                      {currentPageData > 4 && (
                         <PaginationItem>
                           <PaginationEllipsis />
                         </PaginationItem>
@@ -1047,27 +1092,32 @@ export default function JobsPage() {
                   )}
                   
                   {/* Page numbers around current page */}
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    const pageNum = Math.max(1, Math.min(totalPages, currentPage - 2 + i));
-                    if (pageNum < 1 || pageNum > totalPages) return null;
+                  {(() => {
+                    const startPage = Math.max(1, currentPageData - 2);
+                    const endPage = Math.min(totalPages, startPage + 4);
+                    const pages = [];
                     
-                    return (
-                      <PaginationItem key={pageNum}>
-                        <PaginationLink 
-                          onClick={() => setCurrentPage(pageNum)}
-                          isActive={pageNum === currentPage}
-                          className="cursor-pointer"
-                        >
-                          {pageNum}
-                        </PaginationLink>
-                      </PaginationItem>
-                    );
-                  })}
+                    for (let pageNum = startPage; pageNum <= endPage; pageNum++) {
+                      pages.push(
+                        <PaginationItem key={pageNum}>
+                          <PaginationLink 
+                            onClick={() => setCurrentPage(pageNum)}
+                            isActive={pageNum === currentPageData}
+                            className="cursor-pointer"
+                          >
+                            {pageNum}
+                          </PaginationLink>
+                        </PaginationItem>
+                      );
+                    }
+                    
+                    return pages;
+                  })()}
                   
                   {/* Last page */}
-                  {currentPage < totalPages - 2 && (
+                  {currentPageData < totalPages - 2 && (
                     <>
-                      {currentPage < totalPages - 3 && (
+                      {currentPageData < totalPages - 3 && (
                         <PaginationItem>
                           <PaginationEllipsis />
                         </PaginationItem>
@@ -1085,30 +1135,55 @@ export default function JobsPage() {
                   
                   <PaginationItem>
                     <PaginationNext 
-                      onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
-                      className={currentPage >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                      onClick={() => setCurrentPage(Math.min(totalPages, currentPageData + 1))}
+                      className={currentPageData >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
                 </PaginationContent>
               </Pagination>
               
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-muted-foreground">Show:</span>
-                <Select value={pageSize.toString()} onValueChange={(value) => {
-                  setPageSize(Number(value));
-                  setCurrentPage(1);
-                }}>
-                  <SelectTrigger className="w-20">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="12">12</SelectItem>
-                    <SelectItem value="24">24</SelectItem>
-                    <SelectItem value="48">48</SelectItem>
-                    <SelectItem value="96">96</SelectItem>
-                  </SelectContent>
-                </Select>
-                <span className="text-sm text-muted-foreground">per page</span>
+              <div className="flex items-center space-x-4">
+                {/* Page size selector */}
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-muted-foreground">Show:</span>
+                  <Select value={pageSize.toString()} onValueChange={(value) => {
+                    setPageSize(Number(value));
+                    setCurrentPage(1);
+                  }}>
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-sm text-muted-foreground">per page</span>
+                </div>
+
+                {/* Go to page input */}
+                {totalPages > 5 && (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-muted-foreground">Go to:</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={totalPages}
+                      value={currentPageData}
+                      onChange={(e) => {
+                        const page = parseInt(e.target.value);
+                        if (page >= 1 && page <= totalPages) {
+                          setCurrentPage(page);
+                        }
+                      }}
+                      className="w-16 h-8 text-center"
+                      placeholder={currentPageData.toString()}
+                    />
+                    <span className="text-sm text-muted-foreground">of {totalPages}</span>
+                  </div>
+                )}
               </div>
             </div>
           </CardContent>

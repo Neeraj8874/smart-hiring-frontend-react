@@ -31,6 +31,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2 } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { JobFormData } from "@/types/job";
+import { Input } from "@/components/ui/input";
 
 
 
@@ -74,6 +75,26 @@ export default function AdditionalRequirements({
     queryKey: ["qualifications"],
     queryFn: () => jobsMetaAPI.getQualifications(),
   });
+
+  const { data: countries } = useQuery({
+    queryKey: ["countries"],
+    queryFn: () => jobsMetaAPI.getCountries(),
+  });
+
+  // Get currency symbol from country data
+  const getCurrencySymbol = (countryId: string) => {
+    if (!countries?.data?.items) return '$';
+    
+    const country = countries.data.items.find((c: any) => c.id === countryId);
+    if (!country) return '$';
+    
+    return country.currencySymbol || '$';
+  };
+
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   // Validation
   useEffect(() => {
@@ -152,7 +173,7 @@ export default function AdditionalRequirements({
                           <SelectValue placeholder="Select skill" />
                         </SelectTrigger>
                                                  <SelectContent>
-                           {((skills?.data as any)?.items || skills?.data || []).map((skillItem: any) => (
+                           {((skills as any)?.data?.items || (skills as any)?.data || skills || []).map((skillItem: any) => (
                              <SelectItem key={skillItem.id} value={skillItem.id}>
                                {skillItem.name}
                              </SelectItem>
@@ -171,7 +192,7 @@ export default function AdditionalRequirements({
                           <SelectValue placeholder="Select level" />
                         </SelectTrigger>
                                                  <SelectContent>
-                           {((skillLevels?.data as any)?.items || skillLevels?.data || []).map((level: any) => (
+                           {((skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []).map((level: any) => (
                              <SelectItem key={level.id} value={level.id}>
                                {level.name}
                              </SelectItem>
@@ -249,7 +270,7 @@ export default function AdditionalRequirements({
                   <SelectValue placeholder="Select working condition" />
                 </SelectTrigger>
                 <SelectContent>
-                  {((workingConditions?.data as any)?.items || workingConditions?.data || []).map((condition: any) => (
+                  {((workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []).map((condition: any) => (
                     <SelectItem key={condition.id} value={condition.id}>
                       {condition.name}
                     </SelectItem>
@@ -270,6 +291,46 @@ export default function AdditionalRequirements({
               onChange={(e) => onUpdate({ workingConditionNote: e.target.value })}
               rows={3}
             />
+          </div>
+
+          {/* Salary Range */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="minSalary" className="text-sm font-medium">
+                Minimum Salary (Optional)
+              </Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+                  {getCurrencySymbol(data.country)}
+                </span>
+                <Input
+                  id="minSalary"
+                  type="number"
+                  placeholder="e.g., 50000"
+                  value={data.minSalary || ''}
+                  onChange={(e) => onUpdate({ minSalary: e.target.value ? Number(e.target.value) : undefined })}
+                  className="pl-8"
+                />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="maxSalary" className="text-sm font-medium">
+                Maximum Salary (Optional)
+              </Label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground">
+                  {getCurrencySymbol(data.country)}
+                </span>
+                <Input
+                  id="maxSalary"
+                  type="number"
+                  placeholder="e.g., 80000"
+                  value={data.maxSalary || ''}
+                  onChange={(e) => onUpdate({ maxSalary: e.target.value ? Number(e.target.value) : undefined })}
+                  className="pl-8"
+                />
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -303,7 +364,7 @@ export default function AdditionalRequirements({
                   <CommandList>
                     <CommandEmpty>No qualification found.</CommandEmpty>
                     <CommandGroup>
-                      {((qualifications?.data as any)?.items || qualifications?.data || []).map((qualification: any) => (
+                      {((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).map((qualification: any) => (
                         <CommandItem
                           key={qualification.id}
                           onSelect={() => {
@@ -343,7 +404,7 @@ export default function AdditionalRequirements({
             {data.minQualifications.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {data.minQualifications.map((qualificationId) => {
-                  const qualification = ((qualifications?.data as any)?.items || qualifications?.data || []).find(
+                  const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find(
                     (q: any) => q.id === qualificationId
                   );
                   return qualification ? (

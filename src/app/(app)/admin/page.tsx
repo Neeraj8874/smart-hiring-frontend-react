@@ -138,11 +138,7 @@ export default function AdminPage() {
         ? rolesResponse.data 
         : [];
   
-  if (Array.isArray(roles)) {
-    console.log('Role IDs:', roles.map((r: any) => r.id));
-    console.log('Role names:', roles.map((r: any) => r.name));
-  }
-  console.log('=== End Roles Debug ===');
+
   const resources = Array.isArray(resourcesResponse) 
     ? resourcesResponse 
     : Array.isArray(resourcesResponse?.data?.data) 
@@ -161,17 +157,11 @@ export default function AdminPage() {
   // Fetch user roles when users data is available
   useEffect(() => {
     const fetchUserRoles = async () => {
-      console.log('=== Fetching User Roles ===');
-      console.log('Users data:', users);
       if (users && users.length > 0) {
         const rolesMap: Record<string, string[]> = {};
         for (const user of users) {
           try {
-            console.log(`Fetching roles for user: ${user.name} (${user.id})`);
             const response = await adminAPI.getUserRoles(user.id);
-            console.log(`Raw response for ${user.name}:`, response);
-            console.log(`Response type:`, typeof response);
-            console.log(`Response is array:`, Array.isArray(response));
             
             // Extract role IDs from the response - handle different response formats
             let roleIds: string[] = [];
@@ -180,22 +170,17 @@ export default function AdminPage() {
               if (response.length > 0 && typeof response[0] === 'object') {
                 // Extract IDs from role objects
                 roleIds = response.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
-                console.log(`Response is array of objects, extracted IDs:`, roleIds);
               } else {
                 roleIds = response;
-                console.log(`Response is array of strings, using directly:`, roleIds);
               }
             } else if (response && typeof response === 'object') {
               const data = (response as { data: unknown }).data;
-              console.log(`Response data:`, data);
               if (Array.isArray(data)) {
                 if (data.length > 0 && typeof data[0] === 'object') {
                   // Extract IDs from role objects
                   roleIds = data.map((role: Record<string, unknown>) => (role.id as string) || (role.roleId as string));
-                  console.log(`Data is array of objects, extracted IDs:`, roleIds);
                 } else {
                   roleIds = data;
-                  console.log(`Data is array of strings, using:`, roleIds);
                 }
               } else if (data && typeof data === 'object' && 'roles' in data && Array.isArray((data as { roles: unknown }).roles)) {
                 const rolesData = (data as { roles: unknown[] }).roles;
@@ -208,18 +193,14 @@ export default function AdminPage() {
                 } else {
                   roleIds = rolesData as string[];
                 }
-              } else {
-                console.log(`No valid role data found in response`);
               }
             }
-            console.log(`Final role IDs for ${user.name}:`, roleIds);
             rolesMap[user.id] = roleIds;
           } catch (error) {
             console.error(`Error fetching roles for user ${user.name}:`, error);
             rolesMap[user.id] = [];
           }
         }
-        console.log('Final roles map:', rolesMap);
         setUserRoles(rolesMap);
       }
     };
@@ -442,7 +423,6 @@ export default function AdminPage() {
   const getRoleNames = (roleIds: string[] | undefined) => {
     
     if (!Array.isArray(roleIds)) {
-      console.log('roleIds is not an array, returning empty array');
       return [];
     }
     if (!Array.isArray(roles)) {
@@ -452,14 +432,9 @@ export default function AdminPage() {
     
     const roleNames = roleIds.map(id => {
       const role = roles.find((role: any) => role.id === id);
-      console.log(`Looking for role with id "${id}", found:`, role);
-      const result = role?.name || 'Unknown Role';
-      console.log(`Result for id "${id}":`, result);
-      return result;
+      return role?.name || 'Unknown Role';
     });
     
-    console.log('Final role names:', roleNames);
-    console.log('=== End Debug ===');
     return roleNames;
   };
 

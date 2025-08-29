@@ -1,14 +1,16 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobFormData } from "@/types/job";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, AlertCircle, Edit } from "lucide-react";
+import { CheckCircle, AlertCircle, Edit, Loader2 } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
+import MDEditor from '@uiw/react-md-editor';
 
 
 
@@ -17,9 +19,16 @@ interface JobSummaryProps {
   onUpdate: (data: Partial<JobFormData>) => void;
   onNext: () => void;
   onPrevious: () => void;
+  onSubmit: () => void;
+  isSubmitting: boolean;
 }
 
-export default function JobSummary({ data, onUpdate, onNext, onPrevious }: JobSummaryProps) {
+export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting }: JobSummaryProps) {
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
   // Fetch metadata for display names
   const { data: jobRoles } = useQuery({
     queryKey: ["job-roles"],
@@ -61,42 +70,78 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious }: JobSu
     queryFn: () => jobsMetaAPI.getWorkingConditions(),
   });
 
+  const { data: qualifications } = useQuery({
+    queryKey: ["qualifications"],
+    queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
+  const { data: streams } = useQuery({
+    queryKey: ["streams", data.project],
+    queryFn: () => data.project ? jobsMetaAPI.getStreamsByProject(data.project) : jobsMetaAPI.getStreams(),
+    enabled: !!data.project,
+  });
+
   // Helper functions to get display names
-  const getDisplayName = (id: string, data: any[], field: string = 'name') => {
-    const item = data?.find((item: any) => item.id === id);
+  const getDisplayName = (id: string, data: any, field: string = 'name') => {
+    const dataArray = Array.isArray(data) ? data : [];
+    const item = dataArray.find((item: any) => item.id === id);
     return item?.[field] || 'Not selected';
   };
 
   const getSkillDisplayName = (skillId: string) => {
-    return getDisplayName(skillId, (skills?.data as any)?.items || skills?.data);
+    const skillsData = (skills as any)?.data?.items || (skills as any)?.data || skills || [];
+    return getDisplayName(skillId, skillsData);
   };
 
   const getSkillLevelDisplayName = (levelId: string) => {
-    return getDisplayName(levelId, (skillLevels?.data as any)?.items || skillLevels?.data);
+    const levelsData = (skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || [];
+    return getDisplayName(levelId, levelsData);
   };
 
   const getEmploymentTypeDisplayName = (typeId: string) => {
-    return getDisplayName(typeId, employmentTypes?.data?.items);
+    const typesData = (employmentTypes as any)?.data?.items || (employmentTypes as any)?.data || employmentTypes || [];
+    return getDisplayName(typeId, typesData);
   };
 
   const getWorkingConditionDisplayName = (conditionId: string) => {
-    return getDisplayName(conditionId, (workingConditions?.data as any)?.items || workingConditions?.data);
+    const conditionsData = (workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || [];
+    return getDisplayName(conditionId, conditionsData);
   };
 
   const getJobRoleDisplayName = (roleId: string) => {
-    return getDisplayName(roleId, jobRoles?.data?.items);
+    const rolesData = (jobRoles as any)?.data?.items || (jobRoles as any)?.data || jobRoles || [];
+    return getDisplayName(roleId, rolesData);
   };
 
   const getProjectDisplayName = (projectId: string) => {
-    return getDisplayName(projectId, projects?.data?.items);
+    const projectsData = (projects as any)?.data?.items || (projects as any)?.data || projects || [];
+    return getDisplayName(projectId, projectsData);
   };
 
   const getCountryDisplayName = (countryId: string) => {
-    return getDisplayName(countryId, countries?.data?.items);
+    const countriesData = (countries as any)?.data?.items || (countries as any)?.data || countries || [];
+    return getDisplayName(countryId, countriesData);
   };
 
   const getJobTypeDisplayName = (typeId: string) => {
-    return getDisplayName(typeId, (jobTypes?.data as any)?.items || jobTypes?.data);
+    const typesData = (jobTypes as any)?.data?.items || (jobTypes as any)?.data || jobTypes || [];
+    return getDisplayName(typeId, typesData);
+  };
+
+  const getStreamDisplayName = (streamId: string) => {
+    const streamsData = (streams as any)?.data?.items || (streams as any)?.data || streams || [];
+    const result = getDisplayName(streamId, streamsData);
+    return result;
+  };
+
+  // Get currency symbol from country data
+  const getCurrencySymbol = (countryId: string) => {
+    if (!countries?.data?.items) return '$';
+    
+    const country = countries.data.items.find((c: any) => c.id === countryId);
+    if (!country) return '$';
+    
+    return country.currencySymbol || '$';
   };
 
   return (
@@ -138,7 +183,7 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious }: JobSu
             <div>
               <Label className="text-sm font-medium text-muted-foreground">Stream</Label>
               <p className="text-sm font-medium mt-1">
-                {data.stream || 'Not specified'}
+                {data.stream ? getStreamDisplayName(data.stream) : 'Not specified'}
               </p>
             </div>
             <div>
@@ -241,9 +286,68 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious }: JobSu
           
           <div>
             <Label className="text-sm font-medium text-muted-foreground">Minimum Qualifications</Label>
-            <p className="text-sm mt-1 whitespace-pre-wrap">
-              {data.minQualifications || 'No qualifications specified'}
-            </p>
+            {data.minQualifications && data.minQualifications.length > 0 ? (
+              <div className="mt-1 space-y-1">
+                {data.minQualifications.map((qualificationId, index) => {
+                  const qualification = (qualifications as any)?.data?.items?.find((q: any) => q.id === qualificationId) || 
+                                     (qualifications as any)?.data?.find((q: any) => q.id === qualificationId) ||
+                                     qualifications?.find((q: any) => q.id === qualificationId);
+                  return qualification ? (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-primary rounded-full"></div>
+                      <span className="text-sm">{qualification.name}</span>
+                    </div>
+                  ) : null;
+                })}
+              </div>
+            ) : (
+              <p className="text-sm mt-1 text-muted-foreground">No qualifications specified</p>
+            )}
+          </div>
+
+          {/* Salary Range */}
+          {(data.minSalary || data.maxSalary) && (
+            <>
+              <Separator />
+              <div>
+                <Label className="text-sm font-medium text-muted-foreground">Salary Range</Label>
+                <p className="text-sm font-medium mt-1">
+                  {data.minSalary && data.maxSalary 
+                    ? `${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()} - ${getCurrencySymbol(data.country)}${data.maxSalary.toLocaleString()}`
+                    : data.minSalary 
+                    ? `From ${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()}`
+                    : `Up to ${getCurrencySymbol(data.country)}${data.maxSalary?.toLocaleString()}`
+                  }
+                </p>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Job Summary Editor */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-lg">Job Summary <span className="text-red-500">*</span></CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Write a comprehensive summary of the job position. You can use markdown formatting.
+          </p>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            <div data-color-mode="light">
+              <MDEditor
+                value={data.jobSummary || ''}
+                onChange={(value) => onUpdate({ jobSummary: value || '' })}
+                height={300}
+                preview="edit"
+              />
+            </div>
+            {(data.jobSummary || '').length < 10 && (
+              <p className="text-xs text-red-500">
+                Job summary must be at least 10 characters long.
+              </p>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -280,14 +384,26 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious }: JobSu
         <Button
           variant="outline"
           onClick={onPrevious}
+          disabled={isSubmitting}
         >
           Previous Step
         </Button>
         <Button
-          onClick={onNext}
+          onClick={onSubmit}
+          disabled={isSubmitting || (data.jobSummary || '').length < 10}
           className="px-8"
         >
-          Preview & Submit
+          {isSubmitting ? (
+            <>
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              Creating Job...
+            </>
+          ) : (
+            <>
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Create Job
+            </>
+          )}
         </Button>
       </div>
     </div>

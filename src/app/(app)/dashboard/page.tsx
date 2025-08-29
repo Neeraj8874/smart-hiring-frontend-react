@@ -208,17 +208,7 @@ export default function DashboardPage() {
     </Card>
   );
 
-  // Debug: Log API data
-  console.log('Dashboard Data:', {
-    metrics,
-    jobs: jobsData,
-    candidates: candidatesData,
-    jobRoles,
-    projects,
-    jobsLoading,
-    candidatesLoading,
-    metricsLoading
-  });
+
 
   return (
     <div className="min-h-screen bg-background">
