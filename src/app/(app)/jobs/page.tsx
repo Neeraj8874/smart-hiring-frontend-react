@@ -66,6 +66,7 @@ import {
 } from "lucide-react";
 import { jobsAPI, jobsMetaAPI, type Job } from "@/lib/api-services";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import ResumeUploader from "@/components/resume/ResumeUploader";
 import {
   Pagination,
   PaginationContent,
@@ -122,6 +123,7 @@ export default function JobsPage() {
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [showResumeUploader, setShowResumeUploader] = useState(false);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -731,7 +733,10 @@ export default function JobsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => router.push(`/candidates?jobId=${job.id}`)}
+                            onClick={() => {
+                              setSelectedJob(job);
+                              setShowResumeUploader(true);
+                            }}
                             className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
                           >
                             <Upload className="h-4 w-4 mr-2" />
@@ -975,7 +980,7 @@ export default function JobsPage() {
                                       </Button>
                                       <Button 
                                         className="bg-primary hover:bg-primary/90 text-primary-foreground"
-                                        onClick={() => router.push(`/candidates?jobId=${selectedJob.id}`)}
+                                        onClick={() => setShowResumeUploader(true)}
                                       >
                                         <Upload className="h-4 w-4 mr-2" />
                                         Upload Resumes
@@ -1013,7 +1018,10 @@ export default function JobsPage() {
                                 <Users className="mr-2 h-4 w-4" />
                                 View Candidates
                               </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => router.push(`/candidates?jobId=${job.id}`)}>
+                              <DropdownMenuItem onClick={() => {
+                                setSelectedJob(job);
+                                setShowResumeUploader(true);
+                              }}>
                                 <Upload className="mr-2 h-4 w-4" />
                                 Upload Resumes
                               </DropdownMenuItem>
@@ -1188,6 +1196,20 @@ export default function JobsPage() {
             </div>
           </CardContent>
         </Card>
+      )}
+
+      {/* Resume Uploader Modal */}
+      {showResumeUploader && selectedJob && (
+        <ResumeUploader
+          jobId={selectedJob.id}
+          jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
+          onClose={() => setShowResumeUploader(false)}
+          onSuccess={(data) => {
+            console.log('Resume upload successful:', data);
+            setShowResumeUploader(false);
+            // Optionally refresh the page or show a success message
+          }}
+        />
       )}
     </div>
   );
