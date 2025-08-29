@@ -229,6 +229,11 @@ export interface Country {
   id: string;
   name: string;
   code: string;
+  currency: string;
+  currencySymbol: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface EmploymentType {

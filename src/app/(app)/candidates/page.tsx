@@ -147,12 +147,10 @@ export default function CandidatesPage() {
 
   const handleEditCandidate = (candidate: any) => {
     // TODO: Implement edit functionality
-    console.log("Edit candidate:", candidate);
   };
 
   const handleDeleteCandidate = (candidate: any) => {
     // TODO: Implement delete functionality
-    console.log("Delete candidate:", candidate);
   };
 
   const getStatusBadge = (status: string) => {

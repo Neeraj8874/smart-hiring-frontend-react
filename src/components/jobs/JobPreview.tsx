@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,13 +16,14 @@ import {
   Send,
   Loader2
 } from "lucide-react";
-import { jobsMetaAPI } from "@/lib/api-services";
+import { jobsMetaAPI, jobsAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
 
 
 
 interface JobPreviewProps {
   data: JobFormData;
+  jobId?: string; // Optional jobId as fallback
   onPrevious: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
@@ -30,52 +31,62 @@ interface JobPreviewProps {
 
 export default function JobPreview({ 
   data, 
+  jobId: jobIdProp,
   onPrevious, 
   onSubmit, 
   isSubmitting 
 }: JobPreviewProps) {
+  // Scroll to top when component mounts
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
+
+
+
   const [submissionStep, setSubmissionStep] = useState<'idle' | 'creating' | 'updating' | 'generating' | 'completed'>('idle');
 
   // Fetch metadata for display names
-  const { data: jobRoles } = useQuery({
+  const { data: jobRoles, isLoading: jobRolesLoading } = useQuery({
     queryKey: ["job-roles"],
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projects } = useQuery({
+  const { data: projects, isLoading: projectsLoading } = useQuery({
     queryKey: ["projects"],
     queryFn: () => jobsMetaAPI.getProjects(),
   });
 
-  const { data: countries } = useQuery({
+  const { data: countries, isLoading: countriesLoading } = useQuery({
     queryKey: ["countries"],
     queryFn: () => jobsMetaAPI.getCountries(),
   });
 
-  const { data: jobTypes } = useQuery({
+  const { data: jobTypes, isLoading: jobTypesLoading } = useQuery({
     queryKey: ["job-types"],
     queryFn: () => jobsMetaAPI.getJobTypes(),
   });
 
-  const { data: skills } = useQuery({
+  const { data: skills, isLoading: skillsLoading } = useQuery({
     queryKey: ["skills"],
     queryFn: () => jobsMetaAPI.getSkills(),
   });
 
-  const { data: skillLevels } = useQuery({
+  const { data: skillLevels, isLoading: skillLevelsLoading } = useQuery({
     queryKey: ["skill-levels"],
     queryFn: () => jobsMetaAPI.getSkillLevels(),
   });
 
-  const { data: employmentTypes } = useQuery({
+  const { data: employmentTypes, isLoading: employmentTypesLoading } = useQuery({
     queryKey: ["employment-types"],
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
   });
 
-  const { data: workingConditions } = useQuery({
+  const { data: workingConditions, isLoading: workingConditionsLoading } = useQuery({
     queryKey: ["working-conditions"],
     queryFn: () => jobsMetaAPI.getWorkingConditions(),
   });
+
+
 
   // Helper functions to get display names
   const getDisplayName = (id: string, data: any[], field: string = 'name') => {
@@ -84,35 +95,103 @@ export default function JobPreview({
   };
 
   const getSkillDisplayName = (skillId: string) => {
-    return getDisplayName(skillId, (skills?.data as any)?.items || skills?.data);
+    return getDisplayName(skillId, (skills as any)?.data?.items || (skills as any)?.data || skills || []);
   };
 
   const getSkillLevelDisplayName = (levelId: string) => {
-    return getDisplayName(levelId, (skillLevels?.data as any)?.items || skillLevels?.data);
+    return getDisplayName(levelId, (skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []);
   };
 
   const getEmploymentTypeDisplayName = (typeId: string) => {
-    return getDisplayName(typeId, employmentTypes?.data?.items);
+    return getDisplayName(typeId, (employmentTypes as any)?.data?.items || (employmentTypes as any)?.data || employmentTypes || []);
   };
 
   const getWorkingConditionDisplayName = (conditionId: string) => {
-    return getDisplayName(conditionId, (workingConditions?.data as any)?.items || workingConditions?.data);
+    return getDisplayName(conditionId, (workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []);
+  };
+
+  // Get currency symbol from country data
+  const getCurrencySymbol = (countryId: string) => {
+    if (!countries?.data?.items) return '$';
+    
+    const country = countries.data.items.find((c: any) => c.id === countryId);
+    if (!country) return '$';
+    
+    return country.currencySymbol || '$';
   };
 
   const getJobRoleDisplayName = (roleId: string) => {
-    return getDisplayName(roleId, jobRoles?.data?.items);
+    const displayName = getDisplayName(roleId, (jobRoles as any)?.data?.items || (jobRoles as any)?.data || jobRoles || []);
+    return displayName === 'Not selected' ? `Job Role (${roleId})` : displayName;
   };
 
   const getProjectDisplayName = (projectId: string) => {
-    return getDisplayName(projectId, projects?.data?.items);
+    const displayName = getDisplayName(projectId, (projects as any)?.data?.items || (projects as any)?.data || projects || []);
+    return displayName === 'Not selected' ? `Project (${projectId})` : displayName;
   };
 
   const getCountryDisplayName = (countryId: string) => {
-    return getDisplayName(countryId, countries?.data?.items);
+    const displayName = getDisplayName(countryId, (countries as any)?.data?.items || (countries as any)?.data || countries || []);
+    return displayName === 'Not selected' ? `Country (${countryId})` : displayName;
   };
 
   const getJobTypeDisplayName = (typeId: string) => {
-    return getDisplayName(typeId, (jobTypes?.data as any)?.items || jobTypes?.data);
+    const displayName = getDisplayName(typeId, (jobTypes?.data as any)?.items || jobTypes?.data);
+    return displayName === 'Not selected' ? `Job Type (${typeId})` : displayName;
+  };
+
+  const getStreamDisplayName = (streamId: string) => {
+    // For now, return the stream ID as display name since we don't have streams API call here
+    return streamId || 'Not selected';
+  };
+
+  const handleGenerateJD = async () => {
+    setSubmissionStep('generating');
+    try {
+      // Get job ID from data or from URL params
+      let jobId = data.id;
+      
+      // If data.id is not available, try to get it from props or URL params
+      if (!jobId) {
+        // First try the jobId prop
+        if (jobIdProp) {
+          jobId = jobIdProp;
+        } else {
+          // Fallback to URL params
+          const urlParams = new URLSearchParams(window.location.search);
+          const pathSegments = window.location.pathname.split('/');
+          const jobIdFromUrl = pathSegments[pathSegments.length - 1];
+          
+          // Check if the last segment looks like a UUID
+          const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+          if (uuidRegex.test(jobIdFromUrl)) {
+            jobId = jobIdFromUrl;
+          }
+        }
+      }
+      
+      if (!jobId) {
+        console.error('No job ID found. Cannot generate JD without a job ID.');
+        alert('No job ID found. Please ensure the job is created first.');
+        setSubmissionStep('idle');
+        return;
+      }
+
+      // Call the generate-jd API using the API service
+      const response = await jobsAPI.generateJD(jobId);
+
+      if (response) {
+        setSubmissionStep('completed');
+        // Redirect to jobs page after successful generation
+        window.location.href = '/jobs';
+      } else {
+        throw new Error('Failed to generate job description');
+      }
+    } catch (error) {
+      console.error('Error generating job description:', error);
+      setSubmissionStep('idle');
+      alert('Failed to generate job description. Please try again.');
+    }
   };
 
   const handleSubmit = async () => {
@@ -144,6 +223,10 @@ export default function JobPreview({
     return 'pending';
   };
 
+  // Check if any metadata is still loading
+  const isMetadataLoading = jobRolesLoading || projectsLoading || countriesLoading || jobTypesLoading || 
+                           skillsLoading || skillLevelsLoading || employmentTypesLoading || workingConditionsLoading;
+
   return (
     <div className="space-y-6">
       {/* Preview Header */}
@@ -161,12 +244,25 @@ export default function JobPreview({
         </CardHeader>
       </Card>
 
+      {/* Loading State */}
+      {isMetadataLoading && (
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex items-center justify-center">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mr-3"></div>
+              <span className="text-muted-foreground">Loading job details...</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Job Preview */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">Job Preview</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
+      {!isMetadataLoading && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Job Preview</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
           {/* Job Header */}
           <div className="border-b pb-4">
             <h2 className="text-2xl font-bold text-foreground mb-2">
@@ -181,7 +277,7 @@ export default function JobPreview({
               {data.stream && (
                 <>
                   <span>•</span>
-                  <span>{data.stream}</span>
+                  <span>{getStreamDisplayName(data.stream)}</span>
                 </>
               )}
             </div>
@@ -248,6 +344,36 @@ export default function JobPreview({
             </div>
           </div>
 
+          {/* Salary Range */}
+          {(data.minSalary || data.maxSalary) && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Salary Range</h3>
+              <div className="prose prose-sm max-w-none">
+                <p className="text-sm font-medium">
+                  {data.minSalary && data.maxSalary 
+                    ? `${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()} - ${getCurrencySymbol(data.country)}${data.maxSalary.toLocaleString()}`
+                    : data.minSalary 
+                    ? `From ${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()}`
+                    : `Up to ${getCurrencySymbol(data.country)}${data.maxSalary?.toLocaleString()}`
+                  }
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Job Summary */}
+          {data.jobSummary && (
+            <div>
+              <h3 className="text-lg font-semibold mb-3">Job Summary</h3>
+              <div className="prose prose-sm max-w-none">
+                <div 
+                  className="text-sm leading-relaxed"
+                  dangerouslySetInnerHTML={{ __html: data.jobSummary }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Additional Info */}
           <div className="flex items-center gap-4 pt-4 border-t">
             <Badge variant={data.isTestRequired ? "default" : "secondary"}>
@@ -259,6 +385,7 @@ export default function JobPreview({
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Submission Process */}
       <Card>
@@ -348,19 +475,36 @@ export default function JobPreview({
             Preview JD
           </Button>
           <Button
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="px-8"
+            onClick={handleGenerateJD}
+            disabled={isSubmitting || submissionStep === 'generating'}
+            className="px-6"
           >
-            {isSubmitting ? (
+            {submissionStep === 'generating' ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Submitting...
+                Generating...
               </>
             ) : (
               <>
                 <Send className="h-4 w-4 mr-2" />
-                Submit Job
+                Generate
+              </>
+            )}
+          </Button>
+          <Button
+            onClick={handleGenerateJD}
+            disabled={isSubmitting || submissionStep === 'generating'}
+            className="px-6"
+          >
+            {submissionStep === 'generating' ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Generating...
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4 mr-2" />
+                Generate with AI
               </>
             )}
           </Button>

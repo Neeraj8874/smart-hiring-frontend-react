@@ -39,6 +39,9 @@ export default function CreateJobPage() {
     workingCondition: "",
     workingConditionNote: "",
     minQualifications: [],
+    minSalary: undefined,
+    maxSalary: undefined,
+    jobSummary: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
@@ -93,8 +96,8 @@ export default function CreateJobPage() {
           type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
         })) : undefined,
         jobDetails: {
-          minSalary: undefined, // Will be set in update job
-          maxSalary: undefined, // Will be set in update job
+          minSalary: jobData.minSalary || undefined,
+          maxSalary: jobData.maxSalary || undefined,
           workingConditionNote: jobData.workingConditionNote || undefined,
           minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
         }
@@ -104,7 +107,7 @@ export default function CreateJobPage() {
       
       if (response) {
         // Redirect to update job screen with the created job ID
-        router.push(`/jobs/update/${response.id}`);
+        router.push(`/jobs/create/${response.id}`);
       }
     } catch (error) {
       console.error('Error saving job as draft:', error);
@@ -114,41 +117,101 @@ export default function CreateJobPage() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleCreateJob = async () => {
+    // Validate job summary
+    if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
+      alert('Job summary must be at least 10 characters long.');
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      // Step 1: Create job
-      if (!jobData.id) {
-        const createResponse = await fetch('/api/jobs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(jobData),
-        });
-        const createdJob = await createResponse.json();
-        updateJobData({ id: createdJob.id });
-      }
+      const createJobPayload = {
+        jobRoleId: jobData.jobRole,
+        jobTypeId: jobData.jobType,
+        projectId: jobData.project,
+        countryId: jobData.country,
+        isTestRequired: jobData.isTestRequired,
+        description: jobData.jobDescription || undefined,
+        descriptionUrl: undefined,
+        jobSummary: jobData.jobSummary,
+        employmentTypeId: jobData.employmentType || undefined,
+        workingConditionId: jobData.workingCondition || undefined,
+        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
+          skillId: skill.skillId,
+          skillLevelId: skill.skillLevel,
+          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
+        })) : undefined,
+        jobDetails: {
+          minSalary: jobData.minSalary || undefined,
+          maxSalary: jobData.maxSalary || undefined,
+          workingConditionNote: jobData.workingConditionNote || undefined,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+        }
+      };
 
-      // Step 2: Update job with additional data
-      await fetch(`/api/jobs/${jobData.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(jobData),
-      });
-
-      // Step 3: Generate JD
-      const generateResponse = await fetch(`/api/jobs/${jobData.id}/generate-jd`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (generateResponse.ok) {
-        router.push('/jobs');
+      const response = await jobsAPI.create(createJobPayload);
+      
+      if (response) {
+        // Handle different possible response structures
+        let jobId: string | undefined;
+        
+        // Try different possible response structures
+        if (typeof response === 'object') {
+          if ('id' in response) {
+            jobId = response.id;
+          } else if ('data' in response && (response as any).data && typeof (response as any).data === 'object') {
+            if ('id' in (response as any).data) {
+              jobId = (response as any).data.id;
+            } else if ('job' in (response as any).data && (response as any).data.job && typeof (response as any).data.job === 'object' && 'id' in (response as any).data.job) {
+              jobId = (response as any).data.job.id;
+            }
+          }
+        }
+        
+        if (jobId) {
+          // Redirect to update job page with the created job ID
+          router.push(`/jobs/create/${jobId}`);
+        } else {
+          console.error('No job ID found in response:', response);
+          // Try to get the job ID from the jobs list as a fallback
+          try {
+            // Add a small delay to ensure the job is created
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            
+            const jobsResponse = await jobsAPI.getAll();
+            
+            if (jobsResponse && jobsResponse.data && jobsResponse.data.jobs && jobsResponse.data.jobs.length > 0) {
+              // Get the most recent job (assuming it's the one we just created)
+              const latestJob = jobsResponse.data.jobs[0];
+              
+              if (latestJob && latestJob.id) {
+                router.push(`/jobs/create/${latestJob.id}`);
+                return;
+              }
+            }
+          } catch (fallbackError) {
+            console.error('Fallback error:', fallbackError);
+          }
+          
+          alert('Job created successfully but could not get job ID. Please check the jobs list.');
+          router.push('/jobs');
+        }
+      } else {
+        throw new Error('Failed to create job');
       }
     } catch (error) {
       console.error('Error creating job:', error);
+      alert('Failed to create job. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleSubmit = async () => {
+    // This function is now handled by the JobPreview component
+    // The job creation is done in handleCreateJob
+    // The generate-jd API is called from JobPreview component
   };
 
   const renderStepContent = () => {
@@ -177,6 +240,8 @@ export default function CreateJobPage() {
             onUpdate={updateJobData}
             onNext={handleNext}
             onPrevious={handlePrevious}
+            onSubmit={handleCreateJob}
+            isSubmitting={isSubmitting}
           />
         );
       case 4:
@@ -220,11 +285,11 @@ export default function CreateJobPage() {
             <Button
               variant="outline"
               onClick={handleSaveAsDraft}
-              disabled={isSavingDraft || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
+              disabled={isSavingDraft || isSubmitting || !!jobData.id || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
               className="flex items-center gap-2"
             >
               <Save className="h-4 w-4" />
-              {isSavingDraft ? "Saving..." : "Save as Draft"}
+              {isSavingDraft ? "Saving..." : jobData.id ? "Job Created" : "Save as Draft"}
             </Button>
           </div>
         </div>
