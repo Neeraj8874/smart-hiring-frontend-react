@@ -30,33 +30,33 @@ export interface ThemeColors {
 
 export const themes: Record<ThemeType, ThemeColors> = {
   default: {
-    primary: '#dc2626', // Red-600
-    secondary: '#2563eb', // Blue-600
-    accent: '#f3f4f6', // Gray-100
-    background: '#f9fafb', // Gray-50
-    foreground: '#111827', // Gray-900
-    card: '#ffffff',
-    cardForeground: '#111827',
-    border: '#e5e7eb', // Gray-200
+    primary: '#2b6cb0', // Blue-800 for active states
+    secondary: '#ccfbf1', // Emerald-500 for teal/green accents
+    accent: '#ccfbf1', // Slate-100 for light backgrounds
+    background: '#f8fafc', // Slate-50 for main background
+    foreground: '#1e293b', // Slate-800 for dark text
+    card: '#f8fafc',
+    cardForeground: '#1e293b',
+    border: '#e2e8f0', // Slate-200
     input: '#ffffff',
-    ring: '#dc2626', // Red-600
+    ring: '#2b6cb0', // Blue-800
     destructive: '#ef4444', // Red-500
-    muted: '#f3f4f6', // Gray-100
-    mutedForeground: '#6b7280', // Gray-500
+    muted: '#f1f5f9', // Slate-100
+    mutedForeground: '#64748b', // Slate-500
     popover: '#ffffff',
-    popoverForeground: '#111827',
-    sidebar: '#ffffff',
-    sidebarForeground: '#111827',
-    sidebarPrimary: '#dc2626', // Red-600
-    sidebarPrimaryForeground: '#ffffff',
-    sidebarAccent: '#f3f4f6', // Gray-100
-    sidebarAccentForeground: '#111827',
-    sidebarBorder: '#e5e7eb', // Gray-200
-    sidebarRing: '#dc2626', // Red-600
+    popoverForeground: '#1e293b',
+    sidebar: '#f8fafc', // Slate-50 for sidebar background
+    sidebarForeground: '#1e293b', // Slate-800 for sidebar text
+    sidebarPrimary: '#2b6cb0', // Blue-800 for active sidebar items
+    sidebarPrimaryForeground: '#ffffff', // White text for active items
+    sidebarAccent: '#ccfbf1', // Emerald-500 for inactive item backgrounds
+    sidebarAccentForeground: '#1e293b', // Slate-800 for inactive text
+    sidebarBorder: '#e2e8f0', // Slate-200
+    sidebarRing: '#2b6cb0', // Blue-800
   },
   light: {
     primary: '#0f172a', // Slate-900
-    secondary: '#2563eb', // Blue-600
+    secondary: '#2b6cb0', // Blue-600
     accent: '#f8fafc', // Slate-50
     background: '#ffffff',
     foreground: '#0f172a', // Slate-900

@@ -164,7 +164,7 @@ export default function DashboardPage() {
     trend?: number;
     loading?: boolean;
   }) => (
-    <Card className="h-full hover:shadow-md transition-shadow duration-200 border-0 shadow-sm">
+    <Card className="h-full hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg">
       <CardContent className="p-4">
         <div className="flex justify-between items-start">
           <div className="flex-1">
@@ -213,12 +213,12 @@ export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Main Content */}
-      <div className="p-6">
+      <div className="p-4 md:p-6">
         {/* Header */}
-        <div className="mb-6 flex justify-between items-start">
+        <div className="mb-4 md:mb-6 flex flex-col sm:flex-row justify-between items-start gap-4">
           <div>
-            <h2 className="text-2xl font-bold text-foreground mb-2">Hi, {userName}!</h2>
-            <p className="text-muted-foreground">
+            <h2 className="text-xl md:text-2xl font-bold text-foreground mb-2">Hi, {userName}!</h2>
+            <p className="text-sm md:text-base text-muted-foreground">
               Welcome back! Here&apos;s what&apos;s happening with your hiring.
             </p>
           </div>
@@ -229,7 +229,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Key Metrics */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-4 md:mb-6">
           <MetricCard
             title="Total Applications"
             value={metrics?.totalApplications || 10}
@@ -269,9 +269,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Charts Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6 md:mb-8">
           {/* Hiring Trends */}
-          <Card>
+          <Card className="border border-border rounded-lg">
             <CardHeader>
               <CardTitle>Hiring Trends</CardTitle>
             </CardHeader>
@@ -292,7 +292,7 @@ export default function DashboardPage() {
                   <Line 
                     type="monotone" 
                     dataKey="hired" 
-                    stroke="#10B981" 
+                    stroke="#ccfbf1" 
                     strokeWidth={2}
                     name="Hires"
                   />
@@ -302,7 +302,7 @@ export default function DashboardPage() {
           </Card>
 
           {/* Top Skills in Demand */}
-          <Card>
+          <Card className="border border-border rounded-lg">
             <CardHeader>
               <CardTitle>Top Skills in Demand</CardTitle>
             </CardHeader>
@@ -321,9 +321,9 @@ export default function DashboardPage() {
         </div>
 
         {/* Recent Activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
           {/* Recent Jobs */}
-          <Card>
+          <Card className="border border-border rounded-lg">
             <CardHeader>
               <CardTitle>Recent Job Postings</CardTitle>
             </CardHeader>
@@ -342,7 +342,7 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-4">
                   {(jobsData?.data?.data || []).slice(0, 5).map((job: any) => (
-                    <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
+                    <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
                       <div className="flex-1">
                         <h4 className="font-medium text-foreground">
                           {getJobRoleName(job.jobRoleId)}
@@ -370,7 +370,7 @@ export default function DashboardPage() {
           </Card>
 
           {/* Recent Candidates */}
-          <Card>
+          <Card className="border border-border rounded-lg">
             <CardHeader>
               <CardTitle>Recent Candidates</CardTitle>
             </CardHeader>
@@ -389,7 +389,7 @@ export default function DashboardPage() {
               ) : (
                 <div className="space-y-4">
                   {(candidatesData?.data?.candidates || []).slice(0, 5).map((candidate: any) => (
-                    <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg">
+                    <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
                       <Avatar>
                         <AvatarFallback>
                           {candidate?.name?.charAt(0) || 'C'}

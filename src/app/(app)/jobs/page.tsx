@@ -62,7 +62,8 @@ import {
   TrendingUp,
   TrendingDown,
   Upload,
-  Lock
+  Lock,
+  Send
 } from "lucide-react";
 import { jobsAPI, jobsMetaAPI, type Job } from "@/lib/api-services";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -302,94 +303,28 @@ export default function JobsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Jobs</h1>
-          <p className="text-muted-foreground">
-            Manage and track all job postings
+          <h1 className="text-xl md:text-2xl font-bold tracking-tight">All Jobs</h1>
+          <p className="text-sm md:text-base text-muted-foreground">
+            Manage your job postings and track applications
           </p>
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => refetch()}>
+        <div className="flex gap-2 w-full sm:w-auto">
+          <Button onClick={() => refetch()} className="flex-1 sm:flex-none">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
           <Button 
             onClick={() => router.push('/jobs/create')}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground flex-1 sm:flex-none"
           >
             <Plus className="mr-2 h-4 w-4" />
-            Create Job
+            <span className="hidden sm:inline">Create Job</span>
           </Button>
         </div>
-      </div>
-
-      {/* Stats Cards */}
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-blue-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-4 w-4 text-blue-500" />
-              <span className="text-sm font-medium">Total Jobs</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">{total}</div>
-              <p className="text-xs text-muted-foreground">
-                {filteredJobs.length} visible
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-green-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-sm font-medium">Open Positions</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {jobs?.filter((job: Job) => job.currentStatus?.status === 'OPEN').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Active
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-yellow-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-yellow-500" />
-              <span className="text-sm font-medium">Draft Jobs</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {jobs?.filter((job: Job) => job.currentStatus?.status === 'DRAFT').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Pending
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-orange-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-orange-500" />
-              <span className="text-sm font-medium">Test Required</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {jobs?.filter((job: Job) => job.isTestRequired).length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                With assessments
-              </p>
-            </div>
-          </div>
-        </Card>
       </div>
 
       {/* Compact Search and Filters */}
@@ -428,8 +363,8 @@ export default function JobsPage() {
         </div>
 
         {/* Search and Quick Filters Row */}
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 mb-3">
+          <div className="relative flex-1 min-w-[200px] w-full">
             <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-muted-foreground" />
             <Input
               placeholder="Search jobs..."
@@ -440,7 +375,7 @@ export default function JobsPage() {
           </div>
 
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-auto min-w-[120px] h-8">
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -454,7 +389,7 @@ export default function JobsPage() {
           </Select>
 
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-auto min-w-[120px] h-8">
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
@@ -652,25 +587,25 @@ export default function JobsPage() {
               <p className="text-muted-foreground">No jobs found</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {filteredJobs.map((job: Job) => {
                 const statusConfig = JOB_STATUSES.find(s => s.value === (job.currentStatus?.status || 'DRAFT'));
                 
                 return (
-                  <Card key={job.id} className="group hover:shadow-md transition-all duration-200 border-l-4 border-l-primary/20 hover:border-l-primary/50">
-                    <CardContent className="p-6">
-                      <div className="flex items-center justify-between">
+                  <Card key={job.id} className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0">
+                    <CardContent className="p-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         {/* Left side - Job info */}
-                        <div className="flex items-center gap-4 flex-1">
-                          <Avatar className="h-12 w-12 bg-primary/10">
-                            <AvatarFallback className="bg-primary/10 text-primary font-semibold">
+                        <div className="flex items-center gap-3 flex-1">
+                          <Avatar className="h-10 w-10 bg-primary/10">
+                            <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
                               {(job.jobRole?.name || getJobRoleName(job.jobRoleId)).charAt(0)}
                             </AvatarFallback>
                           </Avatar>
                           
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-3 mb-2">
-                              <h3 className="font-semibold text-lg truncate">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3 className="font-semibold text-base truncate">
                                 {job.jobRole?.name || getJobRoleName(job.jobRoleId)}
                               </h3>
                               {getStatusBadge(job.currentStatus?.status || 'DRAFT')}
@@ -682,54 +617,35 @@ export default function JobsPage() {
                               )}
                             </div>
                             
-                            <div className="flex items-center gap-6 text-sm text-muted-foreground mb-2">
+                            <div className="flex items-center gap-4 text-xs text-muted-foreground mb-1">
                               <span className="flex items-center gap-1">
-                                <Building className="h-4 w-4" />
+                                <Building className="h-3 w-3" />
                                 {job.project?.name || getProjectName(job.projectId)}
                               </span>
                               <span className="flex items-center gap-1">
-                                <MapPin className="h-4 w-4" />
+                                <MapPin className="h-3 w-3" />
                                 {job.country?.name || getCountryName(job.countryId)}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <DollarSign className="h-4 w-4" />
-                                {getSalaryRange(job)}
                               </span>
                               {job.createdAt && (
                                 <span className="flex items-center gap-1">
-                                  <Calendar className="h-4 w-4" />
-                                  {formatDate(job.createdAt)}
+                                  <Calendar className="h-3 w-3" />
+                                  Posted {formatDate(job.createdAt)}
                                 </span>
                               )}
                             </div>
                             
-                            <div className="flex items-center gap-4">
-                              {job.jobType && (
-                                <Badge variant="outline" className="text-xs">
-                                  {job.jobType.name}
-                                </Badge>
-                              )}
-                              {job.employmentType && (
-                                <Badge variant="outline" className="text-xs">
-                                  {job.employmentType.name}
-                                </Badge>
-                              )}
-                              {job.isTestRequired && (
-                                <Badge variant="outline" className="border-orange-200 text-orange-700 text-xs">
-                                  Test Required
-                                </Badge>
-                              )}
-                              {job.jobSkills && job.jobSkills.length > 0 && (
-                                <span className="text-xs text-muted-foreground">
-                                  {job.jobSkills.length} skills required
-                                </span>
-                              )}
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              <span>0 applications</span>
+                              <span>•</span>
+                              <span>0 interviews scheduled</span>
+                              <span>•</span>
+                              <span>0 offers pending</span>
                             </div>
                           </div>
                         </div>
                         
                         {/* Right side - Actions */}
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                           <Button
                             variant="outline"
                             size="sm"
@@ -737,10 +653,31 @@ export default function JobsPage() {
                               setSelectedJob(job);
                               setShowResumeUploader(true);
                             }}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground border-primary"
+                            className="h-8 px-3 text-xs flex-1 sm:flex-none"
                           >
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload Resumes
+                            <Upload className="h-3 w-3 mr-1" />
+                            <span className="hidden sm:inline">Upload Resumes</span>
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              if (selectedJob?.descriptionUrl) {
+                                handleViewJD();
+                              }
+                            }}
+                            className="h-8 px-3 text-xs flex-1 sm:flex-none"
+                          >
+                            <FileText className="h-3 w-3 mr-1" />
+                            <span className="hidden sm:inline">View JD</span>
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-3 text-xs flex-1 sm:flex-none"
+                          >
+                            <Send className="h-3 w-3 mr-1" />
+                            <span className="hidden sm:inline">Send Tests</span>
                           </Button>
                           <Sheet>
                             <SheetTrigger asChild>
@@ -748,9 +685,10 @@ export default function JobsPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => setSelectedJob(job)}
+                                className="h-8 px-3 text-xs flex-1 sm:flex-none"
                               >
-                                <Eye className="h-4 w-4 mr-2" />
-                                View Details
+                                <Eye className="h-3 w-3 mr-1" />
+                                <span className="hidden sm:inline">View Details</span>
                               </Button>
                             </SheetTrigger>
                             <SheetContent side="right" className="w-[50vw] min-w-[600px] max-w-[900px] p-0">
@@ -994,52 +932,48 @@ export default function JobsPage() {
                           
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="h-4 w-4" />
+                              <Button variant="outline" size="sm" className="h-8 w-8 p-0">
+                                <MoreHorizontal className="h-3 w-3" />
                               </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem 
-                                onClick={() => isJobEditable(job) && router.push(`/jobs/create/${job.id}`)}
-                                className={!isJobEditable(job) ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-                                title={getEditRestrictionMessage(job)}
-                              >
-                                <Edit className="mr-2 h-4 w-4" />
-                                Edit Job
-                                {!isJobEditable(job) && (
-                                  <span className="ml-auto text-xs text-muted-foreground">
-                                    (Not Editable)
-                                  </span>
-                                )}
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <Users className="mr-2 h-4 w-4" />
-                                View Candidates
+                              {isJobEditable(job) && (
+                                <DropdownMenuItem onClick={() => router.push(`/jobs/create/${job.id}`)}>
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit Job
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuItem onClick={() => {
+                                if (job.descriptionUrl) {
+                                  setSelectedJob(job);
+                                  handleViewJD();
+                                }
+                              }}>
+                                <FileText className="h-4 w-4 mr-2" />
+                                View JD
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => {
-                                setSelectedJob(job);
-                                setShowResumeUploader(true);
+                                if (job.descriptionUrl) {
+                                  setSelectedJob(job);
+                                  handleDownloadJD();
+                                }
                               }}>
-                                <Upload className="mr-2 h-4 w-4" />
-                                Upload Resumes
+                                <Download className="h-4 w-4 mr-2" />
+                                Download JD
                               </DropdownMenuItem>
-                              {job.descriptionUrl && (
-                                <>
-                                  <DropdownMenuItem onClick={handleViewJD}>
-                                    <ExternalLink className="mr-2 h-4 w-4" />
-                                    View JD
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem onClick={handleDownloadJD}>
-                                    <Download className="mr-2 h-4 w-4" />
-                                    Download JD
-                                  </DropdownMenuItem>
-                                </>
-                              )}
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem className="text-red-600">
-                                <Trash2 className="mr-2 h-4 w-4" />
+                              <DropdownMenuItem 
+                                onClick={() => {
+                                  if (window.confirm('Are you sure you want to delete this job?')) {
+                                    // TODO: Implement delete functionality
+                                    console.log('Delete job:', job.id);
+                                  }
+                                }}
+                                className="text-destructive focus:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4 mr-2" />
                                 Delete Job
                               </DropdownMenuItem>
                             </DropdownMenuContent>

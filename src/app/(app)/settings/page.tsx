@@ -30,7 +30,7 @@ const themeOptions = [
     name: 'Default Theme',
     description: 'Our signature red and gray theme',
     icon: Palette,
-    colors: ['#dc2626', '#2563eb', '#f3f4f6', '#111827'],
+    colors: ['#dc2626', '#2b6cb0', '#f3f4f6', '#111827'],
     isCurrent: true,
   },
   {
@@ -38,7 +38,7 @@ const themeOptions = [
     name: 'Light Theme',
     description: 'Clean and minimal light interface',
     icon: Sun,
-    colors: ['#0f172a', '#2563eb', '#f8fafc', '#ffffff'],
+    colors: ['#0f172a', '#2b6cb0', '#f8fafc', '#ffffff'],
     isCurrent: false,
   },
   {
@@ -83,21 +83,21 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="container mx-auto p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-          <p className="text-muted-foreground">Manage your account preferences and system settings</p>
+          <h1 className="text-xl md:text-3xl font-bold text-foreground">Settings</h1>
+          <p className="text-sm md:text-base text-muted-foreground">Manage your account preferences and system settings</p>
         </div>
-        <div className="flex items-center space-x-2">
-          <Button variant="outline" onClick={handleResetSettings}>
+        <div className="flex items-center space-x-2 w-full sm:w-auto">
+          <Button variant="outline" onClick={handleResetSettings} className="flex-1 sm:flex-none">
             <RotateCcw className="h-4 w-4 mr-2" />
-            Reset
+            <span className="hidden sm:inline">Reset</span>
           </Button>
-          <Button>
+          <Button className="flex-1 sm:flex-none">
             <Save className="h-4 w-4 mr-2" />
-            Save Changes
+            <span className="hidden sm:inline">Save Changes</span>
           </Button>
         </div>
       </div>

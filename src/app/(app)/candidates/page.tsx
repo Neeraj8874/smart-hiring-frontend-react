@@ -333,43 +333,45 @@ export default function CandidatesPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Candidates</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-xl md:text-3xl font-bold tracking-tight">Candidates</h1>
+          <p className="text-sm md:text-base text-muted-foreground">
             Manage and track candidate applications
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
           {selectedCandidates.size > 0 && (
             <Button 
               onClick={handleSendTestLinks}
               disabled={isSendingEmails}
-              className="bg-green-600 hover:bg-green-700 text-white"
+              className="bg-green-600 hover:bg-green-700 text-white flex-1 sm:flex-none"
             >
               {isSendingEmails ? (
                 <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
               ) : (
                 <Send className="h-4 w-4 mr-2" />
               )}
-              {isSendingEmails ? 'Sending...' : `Send Test Links (${selectedCandidates.size})`}
+              <span className="hidden sm:inline">
+                {isSendingEmails ? 'Sending...' : `Send Test Links (${selectedCandidates.size})`}
+              </span>
             </Button>
           )}
-          <Button onClick={() => refetch()}>
+          <Button onClick={() => refetch()} className="flex-1 sm:flex-none">
             <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
+            <span className="hidden sm:inline">Refresh</span>
           </Button>
-          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
+          <Button className="bg-primary hover:bg-primary/90 text-primary-foreground flex-1 sm:flex-none">
             <Plus className="h-4 w-4 mr-2" />
-            Add Candidate
+            <span className="hidden sm:inline">Add Candidate</span>
           </Button>
         </div>
       </div>
 
       {/* Stats Cards */}
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-l-4 border-l-blue-500 p-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
