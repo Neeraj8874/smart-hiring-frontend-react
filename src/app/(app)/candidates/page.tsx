@@ -380,8 +380,8 @@ export default function CandidatesPage() {
         </div>
 
         {/* Search and Quick Filters Row */}
-        <div className="flex flex-wrap items-center gap-2 mb-3">
-          <div className="relative flex-1 min-w-[200px]">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 mb-3">
+          <div className="relative flex-1 min-w-[200px] w-full">
             <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-muted-foreground" />
             <Input
               placeholder="Search candidates..."
@@ -391,10 +391,8 @@ export default function CandidatesPage() {
             />
           </div>
 
-
-
           <Select value={sortBy} onValueChange={setSortBy}>
-            <SelectTrigger className="w-auto min-w-[120px] h-8">
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
             <SelectContent>
@@ -412,7 +410,7 @@ export default function CandidatesPage() {
             variant="outline"
             size="sm"
             onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}
-            className="h-8 px-2"
+            className="h-8 px-2 w-full sm:w-auto"
           >
             {sortOrder === 'asc' ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
           </Button>
@@ -464,39 +462,39 @@ export default function CandidatesPage() {
             {candidates.map((candidate: any) => (
               <Card key={candidate.candidateJobId || candidate.id} className="hover:shadow-md transition-shadow">
                 <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     {/* Left side - Avatar, Name, Role, Skills */}
                     <div className="flex items-center space-x-4 flex-1">
-                      <Avatar className="h-12 w-12">
-                        <AvatarFallback className="text-lg">
+                      <Avatar className="h-10 w-10 sm:h-12 sm:w-12">
+                        <AvatarFallback className="text-base sm:text-lg">
                           {getCandidateName(candidate).charAt(0)}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="flex-1">
-                        <div className="flex items-center space-x-4">
-                          <div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+                          <div className="min-w-0">
                             <div 
-                              className="font-semibold text-lg cursor-pointer hover:text-[#0d9488] transition-colors"
+                              className="font-semibold text-base sm:text-lg cursor-pointer hover:text-[#0d9488] transition-colors truncate"
                               onClick={() => handleViewCandidate(candidate)}
                             >
                               {getCandidateName(candidate)}
                             </div>
-                            <div className="text-sm text-muted-foreground">
+                            <div className="text-sm text-muted-foreground truncate">
                               {getJobTitle(candidate)}
                             </div>
                           </div>
                           {/* Skills */}
-                          <div className="flex flex-wrap gap-2">
-                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                          <div className="flex flex-wrap gap-1 sm:gap-2">
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 text-xs">
                               React
                             </Badge>
-                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 text-xs">
                               TypeScript
                             </Badge>
-                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 text-xs">
                               Next.js
                             </Badge>
-                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 text-xs">
                               JavaScript
                             </Badge>
                           </div>
@@ -505,18 +503,19 @@ export default function CandidatesPage() {
                     </div>
                     
                     {/* Right side - Action Buttons */}
-                    <div className="flex items-center space-x-2">
-                      <Button variant="outline" size="sm" className="h-8 px-3">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                      <Button variant="outline" size="sm" className="h-8 px-3 justify-center">
                         <Upload className="h-4 w-4 mr-1" />
-                        Resume
+                        <span className="hidden sm:inline">Resume</span>
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 px-3">
+                      <Button variant="outline" size="sm" className="h-8 px-3 justify-center">
                         <Mail className="h-4 w-4 mr-1" />
-                        Contact
+                        <span className="hidden sm:inline">Contact</span>
                       </Button>
-                      <Button size="sm" className="h-8 px-3 bg-[#0d9488] hover:bg-[#0d9488]/90">
+                      <Button size="sm" className="h-8 px-3 bg-[#0d9488] hover:bg-[#0d9488]/90 justify-center">
                         <Clock className="h-4 w-4 mr-1" />
-                        Schedule Interview
+                        <span className="hidden sm:inline">Schedule Interview</span>
+                        <span className="sm:hidden">Interview</span>
                       </Button>
                     </div>
                   </div>
@@ -531,8 +530,8 @@ export default function CandidatesPage() {
       {!isLoading && candidates.length > 0 && (
         <Card>
           <CardContent className="pt-6">
-            <div className="flex items-center justify-between">
-              <div className="text-sm text-muted-foreground">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="text-sm text-muted-foreground text-center sm:text-left">
                 {total > 0 ? (
                   <>
                     Showing {((currentPageData - 1) * pageSize) + 1} to {Math.min(currentPageData * pageSize, total)} of {total} candidates
@@ -815,17 +814,17 @@ export default function CandidatesPage() {
 
       {/* Candidate Details Drawer */}
       <Sheet open={openDialog} onOpenChange={setOpenDialog}>
-        <SheetContent className="w-[600px] sm:w-[700px] overflow-y-auto">
+        <SheetContent className="w-full sm:w-[80vw] md:w-[70vw] lg:w-[60vw] xl:w-[50vw] max-w-[700px] overflow-y-auto">
           {selectedCandidate && (
             <div className="space-y-6">
               {/* Profile Header */}
-              <div className="flex items-start space-x-4 pb-4 border-b">
-                <Avatar className="h-16 w-16">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-4 pb-4 border-b">
+                <Avatar className="h-16 w-16 mx-auto sm:mx-0">
                   <AvatarFallback className="text-lg">
                     {getCandidateName(selectedCandidate).charAt(0)}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex-1">
+                <div className="flex-1 text-center sm:text-left">
                   <h2 className="text-xl font-bold">{getCandidateName(selectedCandidate)}</h2>
                   <p className="text-sm text-muted-foreground">Candidate • 5+ years</p>
                 </div>
@@ -833,14 +832,15 @@ export default function CandidatesPage() {
 
               {/* Navigation Tabs */}
               <Tabs defaultValue="overview" className="w-full">
-                <TabsList className="grid w-full grid-cols-4">
-                  <TabsTrigger value="overview">Overview</TabsTrigger>
-                  <TabsTrigger value="skills">Skills</TabsTrigger>
-                  <TabsTrigger value="test-results" className="relative">
-                    Test Results
+                <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+                  <TabsTrigger value="overview" className="text-xs sm:text-sm">Overview</TabsTrigger>
+                  <TabsTrigger value="skills" className="text-xs sm:text-sm">Skills</TabsTrigger>
+                  <TabsTrigger value="test-results" className="relative text-xs sm:text-sm">
+                    <span className="hidden sm:inline">Test Results</span>
+                    <span className="sm:hidden">Tests</span>
                     <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs">3</Badge>
                   </TabsTrigger>
-                  <TabsTrigger value="history">History</TabsTrigger>
+                  <TabsTrigger value="history" className="text-xs sm:text-sm">History</TabsTrigger>
                 </TabsList>
 
                 <TabsContent value="overview" className="space-y-6 mt-6">
@@ -886,7 +886,7 @@ export default function CandidatesPage() {
                   <div className="space-y-3">
                     <h3 className="text-sm font-medium text-muted-foreground">Current Application</h3>
                     <Card className="p-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex-1">
                           <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
                           <div className="flex items-center space-x-2 text-sm text-muted-foreground mt-1">
@@ -895,7 +895,7 @@ export default function CandidatesPage() {
                           </div>
                           <p className="text-sm text-muted-foreground mt-1">Click to view job details</p>
                         </div>
-                        <Button variant="ghost" size="sm">
+                        <Button variant="ghost" size="sm" className="self-start sm:self-auto">
                           <MoreHorizontal className="h-4 w-4" />
                         </Button>
                       </div>
@@ -939,14 +939,16 @@ export default function CandidatesPage() {
               </Tabs>
 
               {/* Action Buttons */}
-              <div className="flex space-x-3 pt-6 border-t">
+              <div className="flex flex-col sm:flex-row gap-3 pt-6 border-t">
                 <Button className="flex-1">
                   <Send className="h-4 w-4 mr-2" />
-                  Send Message
+                  <span className="hidden sm:inline">Send Message</span>
+                  <span className="sm:hidden">Message</span>
                 </Button>
                 <Button variant="outline" className="flex-1">
                   <Clock className="h-4 w-4 mr-2" />
-                  Schedule Interview
+                  <span className="hidden sm:inline">Schedule Interview</span>
+                  <span className="sm:hidden">Interview</span>
                 </Button>
               </div>
             </div>
