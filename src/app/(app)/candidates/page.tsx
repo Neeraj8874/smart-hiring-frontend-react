@@ -82,6 +82,14 @@ import {
 } from "lucide-react";
 import { candidatesAPI, jobsMetaAPI, type Candidate } from "@/lib/api-services";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const CANDIDATE_STATUSES = [
   { 
@@ -134,10 +142,7 @@ export default function CandidatesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("all");
   const [jobRoleFilter, setJobRoleFilter] = useState("all");
-  const [projectFilter, setProjectFilter] = useState("all");
-  const [countryFilter, setCountryFilter] = useState("all");
   const [sortBy, setSortBy] = useState("appliedAt");
   const [sortOrder, setSortOrder] = useState("desc");
   const [showFilters, setShowFilters] = useState(false);
@@ -146,12 +151,10 @@ export default function CandidatesPage() {
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
-    queryKey: ["candidates", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, projectFilter, countryFilter, sortBy, sortOrder],
+    queryKey: ["candidates", "fetch", currentPage, pageSize, searchTerm, jobRoleFilter, sortBy, sortOrder],
     queryFn: () => candidatesAPI.fetchAll({
       search: searchTerm ? [searchTerm] : undefined,
       jobRoleIds: jobRoleFilter !== "all" ? [jobRoleFilter] : undefined,
-      projectIds: projectFilter !== "all" ? [projectFilter] : undefined,
-      countryIds: countryFilter !== "all" ? [countryFilter] : undefined,
     }),
   });
 
@@ -161,15 +164,7 @@ export default function CandidatesPage() {
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: countriesResponse } = useQuery({
-    queryKey: ["candidates", "countries"],
-    queryFn: () => jobsMetaAPI.getCountries(),
-  });
 
-  const { data: projectsResponse } = useQuery({
-    queryKey: ["candidates", "projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
-  });
 
   // Helper function to get data from API responses
   const getDataFromResponse = (response: any) => {
@@ -185,8 +180,6 @@ export default function CandidatesPage() {
   const totalPages = (candidatesResponse as any)?.data?.pagination?.totalPages || 1;
   const currentPageData = (candidatesResponse as any)?.data?.pagination?.page || currentPage;
   const jobRoles = getDataFromResponse(jobRolesResponse);
-  const countries = getDataFromResponse(countriesResponse);
-  const projects = getDataFromResponse(projectsResponse);
 
   const handleViewCandidate = (candidate: any) => {
     setSelectedCandidate(candidate);
@@ -337,28 +330,12 @@ export default function CandidatesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-3xl font-bold tracking-tight">Candidates</h1>
+          <h1 className="text-xl md:text-3xl font-bold tracking-tight">All Candidates</h1>
           <p className="text-sm md:text-base text-muted-foreground">
-            Manage and track candidate applications
+            Review and manage candidate applications
           </p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
-          {selectedCandidates.size > 0 && (
-            <Button 
-              onClick={handleSendTestLinks}
-              disabled={isSendingEmails}
-              className="bg-green-600 hover:bg-green-700 text-white flex-1 sm:flex-none"
-            >
-              {isSendingEmails ? (
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4 mr-2" />
-              )}
-              <span className="hidden sm:inline">
-                {isSendingEmails ? 'Sending...' : `Send Test Links (${selectedCandidates.size})`}
-              </span>
-            </Button>
-          )}
           <Button onClick={() => refetch()} className="flex-1 sm:flex-none">
             <RefreshCw className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Refresh</span>
@@ -370,71 +347,7 @@ export default function CandidatesPage() {
         </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-l-4 border-l-blue-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-blue-500" />
-              <span className="text-sm font-medium">Total Candidates</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">{total}</div>
-              <p className="text-xs text-muted-foreground">
-                {candidates.length} visible
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-green-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
-              <span className="text-sm font-medium">Hired</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {candidates?.filter((candidate: any) => candidate.status === 'HIRED').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Successful
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-yellow-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-yellow-500" />
-              <span className="text-sm font-medium">In Progress</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {candidates?.filter((candidate: any) => ['SCREENING', 'INTERVIEWING'].includes(candidate.status)).length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Active
-              </p>
-            </div>
-          </div>
-        </Card>
-        <Card className="border-l-4 border-l-purple-500 p-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 text-purple-500" />
-              <span className="text-sm font-medium">New Applications</span>
-            </div>
-            <div className="text-right">
-              <div className="text-xl font-bold">
-                {candidates?.filter((candidate: any) => candidate.status === 'APPLIED').length || 0}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Pending review
-              </p>
-            </div>
-          </div>
-        </Card>
-      </div>
+
 
       {/* Compact Search and Filters */}
       <Card className="p-4">
@@ -456,10 +369,7 @@ export default function CandidatesPage() {
             size="sm"
             onClick={() => {
               setSearchTerm("");
-              setStatusFilter("all");
               setJobRoleFilter("all");
-              setProjectFilter("all");
-              setCountryFilter("all");
               setSortBy("appliedAt");
               setSortOrder("desc");
             }}
@@ -481,19 +391,7 @@ export default function CandidatesPage() {
             />
           </div>
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              {CANDIDATE_STATUSES.map((status) => (
-                <SelectItem key={status.value} value={status.value}>
-                  {status.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+
 
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-auto min-w-[120px] h-8">
@@ -539,184 +437,95 @@ export default function CandidatesPage() {
                 </SelectContent>
               </Select>
             </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Project</label>
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
-                <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All projects" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All projects</SelectItem>
-                  {Array.isArray(projects) && projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Country</label>
-              <Select value={countryFilter} onValueChange={setCountryFilter}>
-                <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All countries" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All countries</SelectItem>
-                  {Array.isArray(countries) && countries.map((country) => (
-                    <SelectItem key={country.id} value={country.id}>
-                      {country.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </div>
         )}
       </Card>
 
-      {/* Candidates Table */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <CardTitle>
-              Candidates ({candidates.length} of {total})
-            </CardTitle>
-            {selectedCandidates.size > 0 && (
-              <div className="flex items-center gap-2">
-                <div className="text-sm text-muted-foreground">
-                  {selectedCandidates.size} candidate{selectedCandidates.size !== 1 ? 's' : ''} selected
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setSelectedCandidates(new Set())}
-                  className="h-6 px-2 text-xs"
-                >
-                  Clear
-                </Button>
-              </div>
-            )}
+      {/* Candidates List */}
+      <div className="space-y-4">
+        {isLoading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="text-muted-foreground">Loading candidates...</div>
           </div>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="flex justify-center items-center h-64">
-              <div className="text-muted-foreground">Loading candidates...</div>
-            </div>
-          ) : candidates.length === 0 ? (
-            <div className="text-center py-12">
-              <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No candidates found</h3>
-              <p className="text-muted-foreground mb-4">
-                Get started by adding your first candidate.
-              </p>
-              <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
-                <Plus className="h-4 w-4 mr-2" />
-                Add First Candidate
-              </Button>
-            </div>
-          ) : (
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-12">
-                      <Checkbox
-                        checked={candidates.length > 0 && selectedCandidates.size === candidates.length}
-                        onCheckedChange={handleSelectAll}
-                        aria-label="Select all candidates"
-                      />
-                    </TableHead>
-                    <TableHead>Candidate</TableHead>
-                    <TableHead>Job Role</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Country</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Applied</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {candidates.map((candidate: any) => (
-                    <TableRow key={candidate.candidateJobId || candidate.id}>
-                      <TableCell>
-                        <Checkbox
-                          checked={selectedCandidates.has(candidate.candidateJobId || candidate.id)}
-                          onCheckedChange={(checked) => handleSelectCandidate(candidate.candidateJobId || candidate.id, checked as boolean)}
-                          aria-label={`Select ${getCandidateName(candidate)}`}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center space-x-3">
-                          <Avatar>
-                            <AvatarFallback className="text-lg">
-                              {getCandidateName(candidate).charAt(0)}
-                            </AvatarFallback>
-                          </Avatar>
+        ) : candidates.length === 0 ? (
+          <div className="text-center py-12">
+            <User className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No candidates found</h3>
+            <p className="text-muted-foreground mb-4">
+              Get started by adding your first candidate.
+            </p>
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground">
+              <Plus className="h-4 w-4 mr-2" />
+              Add First Candidate
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {candidates.map((candidate: any) => (
+              <Card key={candidate.candidateJobId || candidate.id} className="hover:shadow-md transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    {/* Left side - Avatar, Name, Role, Skills */}
+                    <div className="flex items-center space-x-4 flex-1">
+                      <Avatar className="h-12 w-12">
+                        <AvatarFallback className="text-lg">
+                          {getCandidateName(candidate).charAt(0)}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <div className="flex items-center space-x-4">
                           <div>
-                            <div className="font-medium">{getCandidateName(candidate)}</div>
+                            <div 
+                              className="font-semibold text-lg cursor-pointer hover:text-[#0d9488] transition-colors"
+                              onClick={() => handleViewCandidate(candidate)}
+                            >
+                              {getCandidateName(candidate)}
+                            </div>
                             <div className="text-sm text-muted-foreground">
-                              {getCandidateEmail(candidate)}
+                              {getJobTitle(candidate)}
                             </div>
                           </div>
+                          {/* Skills */}
+                          <div className="flex flex-wrap gap-2">
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                              React
+                            </Badge>
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                              TypeScript
+                            </Badge>
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                              Next.js
+                            </Badge>
+                            <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                              JavaScript
+                            </Badge>
+                          </div>
                         </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium">{getJobTitle(candidate)}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">{getProjectName(candidate)}</div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm">{getCountryName(candidate)}</div>
-                      </TableCell>
-                      <TableCell>
-                        {getStatusBadge(candidate.status)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="text-sm text-muted-foreground">
-                          {formatDate(candidate.appliedAt)}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" className="h-8 w-8 p-0">
-                              <MoreHorizontal className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => handleViewCandidate(candidate)}>
-                              <Eye className="h-4 w-4 mr-2" />
-                              View Details
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleEditCandidate(candidate)}>
-                              <Edit className="h-4 w-4 mr-2" />
-                              Edit
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              onClick={() => handleDeleteCandidate(candidate)}
-                              className="text-red-600"
-                            >
-                              <Trash2 className="h-4 w-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                      </div>
+                    </div>
+                    
+                    {/* Right side - Action Buttons */}
+                    <div className="flex items-center space-x-2">
+                      <Button variant="outline" size="sm" className="h-8 px-3">
+                        <Upload className="h-4 w-4 mr-1" />
+                        Resume
+                      </Button>
+                      <Button variant="outline" size="sm" className="h-8 px-3">
+                        <Mail className="h-4 w-4 mr-1" />
+                        Contact
+                      </Button>
+                      <Button size="sm" className="h-8 px-3 bg-[#0d9488] hover:bg-[#0d9488]/90">
+                        <Clock className="h-4 w-4 mr-1" />
+                        Schedule Interview
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Pagination */}
       {!isLoading && candidates.length > 0 && (
@@ -861,105 +670,289 @@ export default function CandidatesPage() {
         </Card>
       )}
 
-      {/* Candidate Details Dialog */}
-      <Dialog open={openDialog} onOpenChange={setOpenDialog}>
-        <DialogContent className="max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>Candidate Profile</DialogTitle>
-            <DialogDescription>
-              Detailed information about the candidate
-            </DialogDescription>
-          </DialogHeader>
+      {/* Pagination */}
+      {!isLoading && candidates.length > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                {total > 0 ? (
+                  <>
+                    Showing {((currentPageData - 1) * pageSize) + 1} to {Math.min(currentPageData * pageSize, total)} of {total} candidates
+                    {totalPages > 1 && ` (Page ${currentPageData} of ${totalPages})`}
+                  </>
+                ) : (
+                  'No candidates found'
+                )}
+              </div>
+              
+              <Pagination>
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious 
+                      onClick={() => setCurrentPage(Math.max(1, currentPageData - 1))}
+                      className={currentPageData <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                  
+                  {/* First page */}
+                  {currentPageData > 3 && (
+                    <>
+                      <PaginationItem>
+                        <PaginationLink 
+                          onClick={() => setCurrentPage(1)}
+                          className="cursor-pointer"
+                        >
+                          1
+                        </PaginationLink>
+                      </PaginationItem>
+                      {currentPageData > 4 && (
+                        <PaginationItem>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      )}
+                    </>
+                  )}
+                  
+                  {/* Page numbers around current page */}
+                  {(() => {
+                    const startPage = Math.max(1, currentPageData - 2);
+                    const endPage = Math.min(totalPages, startPage + 4);
+                    const pages = [];
+                    
+                    for (let pageNum = startPage; pageNum <= endPage; pageNum++) {
+                      pages.push(
+                        <PaginationItem key={pageNum}>
+                          <PaginationLink 
+                            onClick={() => setCurrentPage(pageNum)}
+                            isActive={pageNum === currentPageData}
+                            className="cursor-pointer"
+                          >
+                            {pageNum}
+                          </PaginationLink>
+                        </PaginationItem>
+                      );
+                    }
+                    
+                    return pages;
+                  })()}
+                  
+                  {/* Last page */}
+                  {currentPageData < totalPages - 2 && (
+                    <>
+                      {currentPageData < totalPages - 3 && (
+                        <PaginationItem>
+                          <PaginationEllipsis />
+                        </PaginationItem>
+                      )}
+                      <PaginationItem>
+                        <PaginationLink 
+                          onClick={() => setCurrentPage(totalPages)}
+                          className="cursor-pointer"
+                        >
+                          {totalPages}
+                        </PaginationLink>
+                      </PaginationItem>
+                    </>
+                  )}
+                  
+                  <PaginationItem>
+                    <PaginationNext 
+                      onClick={() => setCurrentPage(Math.min(totalPages, currentPageData + 1))}
+                      className={currentPageData >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+              
+              <div className="flex items-center space-x-4">
+                {/* Page size selector */}
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-muted-foreground">Show:</span>
+                  <Select value={pageSize.toString()} onValueChange={(value) => {
+                    setPageSize(Number(value));
+                    setCurrentPage(1);
+                  }}>
+                    <SelectTrigger className="w-20">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="10">10</SelectItem>
+                      <SelectItem value="20">20</SelectItem>
+                      <SelectItem value="50">50</SelectItem>
+                      <SelectItem value="100">100</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="text-sm text-muted-foreground">per page</span>
+                </div>
+
+                {/* Go to page input */}
+                {totalPages > 5 && (
+                  <div className="flex items-center space-x-2">
+                    <span className="text-sm text-muted-foreground">Go to:</span>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={totalPages}
+                      value={currentPageData}
+                      onChange={(e) => {
+                        const page = parseInt(e.target.value);
+                        if (page >= 1 && page <= totalPages) {
+                          setCurrentPage(page);
+                        }
+                      }}
+                      className="w-16 h-8 text-center"
+                      placeholder={currentPageData.toString()}
+                    />
+                    <span className="text-sm text-muted-foreground">of {totalPages}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Candidate Details Drawer */}
+      <Sheet open={openDialog} onOpenChange={setOpenDialog}>
+        <SheetContent className="w-[600px] sm:w-[700px] overflow-y-auto">
           {selectedCandidate && (
             <div className="space-y-6">
-              {/* Header */}
-              <div className="flex items-start space-x-4">
-                <Avatar className="h-20 w-20">
+              {/* Profile Header */}
+              <div className="flex items-start space-x-4 pb-4 border-b">
+                <Avatar className="h-16 w-16">
                   <AvatarFallback className="text-lg">
                     {getCandidateName(selectedCandidate).charAt(0)}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <h2 className="text-2xl font-bold">{getCandidateName(selectedCandidate)}</h2>
-                  <p className="text-muted-foreground">{getCandidateEmail(selectedCandidate)}</p>
-                  <div className="flex items-center space-x-2 mt-2">
-                    {getStatusBadge(selectedCandidate.status)}
-                    <span className="text-sm text-muted-foreground">
-                      Applied {formatDate(selectedCandidate.appliedAt)}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex space-x-2">
-                  <Button variant="outline" size="sm">
-                    <Mail className="h-4 w-4 mr-2" />
-                    Email
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Phone className="h-4 w-4 mr-2" />
-                    Call
-                  </Button>
+                  <h2 className="text-xl font-bold">{getCandidateName(selectedCandidate)}</h2>
+                  <p className="text-sm text-muted-foreground">Candidate • 5+ years</p>
                 </div>
               </div>
 
-              {/* Job Information */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Job Information</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Role</label>
-                      <p className="font-medium">{getJobTitle(selectedCandidate)}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Project</label>
-                      <p className="font-medium">{getProjectName(selectedCandidate)}</p>
-                    </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Country</label>
-                      <p className="font-medium">{getCountryName(selectedCandidate)}</p>
-                    </div>
-                  </CardContent>
-                </Card>
+              {/* Navigation Tabs */}
+              <Tabs defaultValue="overview" className="w-full">
+                <TabsList className="grid w-full grid-cols-4">
+                  <TabsTrigger value="overview">Overview</TabsTrigger>
+                  <TabsTrigger value="skills">Skills</TabsTrigger>
+                  <TabsTrigger value="test-results" className="relative">
+                    Test Results
+                    <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs">3</Badge>
+                  </TabsTrigger>
+                  <TabsTrigger value="history">History</TabsTrigger>
+                </TabsList>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Application Details</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Status</label>
-                      <div className="mt-1">{getStatusBadge(selectedCandidate.status)}</div>
+                <TabsContent value="overview" className="space-y-6 mt-6">
+                  {/* Contact Information */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">Contact Information</h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Mail className="h-4 w-4 text-muted-foreground" />
+                        <span>{getCandidateEmail(selectedCandidate)}</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Phone className="h-4 w-4 text-muted-foreground" />
+                        <span>+1 (555) 123-4567</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Globe className="h-4 w-4 text-muted-foreground" />
+                        <span>San Francisco, CA</span>
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Applied Date</label>
-                      <p className="font-medium">
-                        {formatDate(selectedCandidate.appliedAt)}
-                      </p>
+                  </div>
+
+                  {/* Professional Summary */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">Professional Summary</h3>
+                    <div className="space-y-2">
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Briefcase className="h-4 w-4 text-muted-foreground" />
+                        <span>5+ years experience</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm">
+                        <GraduationCap className="h-4 w-4 text-muted-foreground" />
+                        <span>Bachelor's in Computer Science</span>
+                      </div>
+                      <div className="flex items-center space-x-2 text-sm">
+                        <Star className="h-4 w-4 text-muted-foreground" />
+                        <span>AI Match Score: 85%</span>
+                      </div>
                     </div>
-                    <div>
-                      <label className="text-sm font-medium text-muted-foreground">Test Required</label>
-                      <p className="font-medium">
-                        {selectedCandidate.isTestRequired ? 'Yes' : 'No'}
-                      </p>
+                  </div>
+
+                  {/* Current Application */}
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-muted-foreground">Current Application</h3>
+                    <Card className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
+                          <div className="flex items-center space-x-2 text-sm text-muted-foreground mt-1">
+                            <Clock className="h-3 w-3" />
+                            <span>Applied on {formatDate(selectedCandidate.appliedAt)}</span>
+                          </div>
+                          <p className="text-sm text-muted-foreground mt-1">Click to view job details</p>
+                        </div>
+                        <Button variant="ghost" size="sm">
+                          <MoreHorizontal className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </Card>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="skills" className="space-y-6 mt-6">
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-medium text-muted-foreground">Technical Skills</h3>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                        React
+                      </Badge>
+                      <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                        TypeScript
+                      </Badge>
+                      <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                        Next.js
+                      </Badge>
+                      <Badge variant="secondary" className="bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                        JavaScript
+                      </Badge>
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="test-results" className="space-y-6 mt-6">
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-medium text-muted-foreground">Test Results</h3>
+                    <p className="text-sm text-muted-foreground">No test results available yet.</p>
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="history" className="space-y-6 mt-6">
+                  <div className="space-y-4">
+                    <h3 className="text-sm font-medium text-muted-foreground">Application History</h3>
+                    <p className="text-sm text-muted-foreground">No previous applications found.</p>
+                  </div>
+                </TabsContent>
+              </Tabs>
+
+              {/* Action Buttons */}
+              <div className="flex space-x-3 pt-6 border-t">
+                <Button className="flex-1">
+                  <Send className="h-4 w-4 mr-2" />
+                  Send Message
+                </Button>
+                <Button variant="outline" className="flex-1">
+                  <Clock className="h-4 w-4 mr-2" />
+                  Schedule Interview
+                </Button>
               </div>
             </div>
           )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setOpenDialog(false)}>
-              Close
-            </Button>
-            <Button onClick={() => handleEditCandidate(selectedCandidate)}>
-              <Edit className="h-4 w-4 mr-2" />
-              Edit Candidate
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
