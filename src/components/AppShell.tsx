@@ -665,7 +665,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col md:ml-0">
         {/* Top Header - Desktop & Mobile */}
-        <div className="bg-background border-b border-border px-4 md:px-6 py-3 md:py-4">
+        <div className="bg-background border-b border-border px-3 sm:px-4 md:px-6 py-3 md:py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-2 md:space-x-4">
               <div>
@@ -685,7 +685,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </div>
             
-            <div className="flex items-center space-x-2 md:space-x-4">
+            <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
               {/* Command Palette Trigger */}
               <Button
                 variant="outline"
@@ -717,13 +717,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }}
                 className="md:hidden"
               >
-                <FileSearch className="h-5 w-5" />
+                <FileSearch className="h-4 w-4" />
               </Button>
               
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
-                <Settings className="h-5 w-5" />
-                <Badge className="absolute -top-1 -right-1 h-5 w-5 rounded-full text-xs">
+                <Settings className="h-4 w-4 md:h-5 md:w-5" />
+                <Badge className="absolute -top-1 -right-1 h-4 w-4 md:h-5 md:w-5 rounded-full text-xs">
                   3
                 </Badge>
               </Button>
@@ -734,30 +734,31 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 size="sm"
                 onClick={() => setTheme(isDark ? 'default' : 'dark')}
                 title={`Switch to ${isDark ? 'default' : 'dark'} theme`}
+                className="hidden sm:flex"
               >
-                {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                {isDark ? <Sun className="h-4 w-4 md:h-5 md:w-5" /> : <Moon className="h-4 w-4 md:h-5 md:w-5" />}
               </Button>
               
               {/* Settings */}
-              <Button variant="ghost" size="sm" asChild>
+              <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                 <Link href="/settings">
-                  <Settings className="h-5 w-5" />
+                  <Settings className="h-4 w-4 md:h-5 md:w-5" />
                 </Link>
               </Button>
               
               {/* User Profile Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10">
+                  <Button variant="ghost" className="relative h-8 w-8 md:h-10 md:w-10 rounded-full">
+                    <Avatar className="h-8 w-8 md:h-10 md:w-10">
                       <AvatarImage src="/api/avatar" alt="User avatar" />
-                      <AvatarFallback className="bg-primary text-primary-foreground">
+                      <AvatarFallback className="bg-primary text-primary-foreground text-xs md:text-sm">
                         {userLoading ? "..." : getUserInitials(user?.name || "")}
                       </AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-80" align="end" forceMount>
+                <DropdownMenuContent className="w-72 md:w-80" align="end" forceMount>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
                       <p className="text-sm font-medium leading-none">
@@ -804,8 +805,6 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       <span>Settings</span>
                     </Link>
                   </DropdownMenuItem>
-                  
-
                   
                   <DropdownMenuSeparator />
                   

@@ -307,11 +307,11 @@ export default function JobsPage() {
   };
 
   return (
-    <div className="p-4 space-y-4">
+    <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-xl md:text-2xl font-bold tracking-tight">All Jobs</h1>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold tracking-tight">All Jobs</h1>
           <p className="text-sm md:text-base text-muted-foreground">
             Manage your job postings and track applications
           </p>
@@ -332,8 +332,8 @@ export default function JobsPage() {
       </div>
 
       {/* Compact Search and Filters */}
-      <Card className="p-4">
-        <div className="flex items-center justify-between mb-3">
+      <Card className="p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <h3 className="text-sm font-medium">Search & Filters</h3>
             <Button
@@ -367,8 +367,8 @@ export default function JobsPage() {
         </div>
 
         {/* Search and Quick Filters Row */}
-        <div className="flex flex-col sm:flex-row flex-wrap items-center gap-2 mb-3">
-          <div className="relative flex-1 min-w-[200px] w-full">
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 mb-3">
+          <div className="relative flex-1 min-w-0">
             <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-muted-foreground" />
             <Input
               placeholder="Search jobs..."
@@ -417,7 +417,7 @@ export default function JobsPage() {
 
         {/* Advanced Filters */}
         {showFilters && (
-          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 pt-3 border-t">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 pt-3 border-t">
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Job Role</label>
               <Select value={jobRoleFilter} onValueChange={setJobRoleFilter}>
@@ -602,59 +602,48 @@ export default function JobsPage() {
                         className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
                         onClick={() => setSelectedJob(job)}
                       >
-                        <CardContent className="p-4">
+                        <CardContent className="p-3 sm:p-4">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             {/* Left side - Job info */}
-                            <div className="flex items-center gap-3 flex-1">
-                              <Avatar className="h-10 w-10 bg-primary/10">
-                                <AvatarFallback className="bg-primary/10 text-primary font-semibold text-sm">
-                                  {(job.jobRole?.name || getJobRoleName(job.jobRoleId)).charAt(0)}
-                                </AvatarFallback>
-                              </Avatar>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2 mb-1">
+                                <h3 className="font-semibold text-base truncate">
+                                  {job.jobRole?.name || getJobRoleName(job.jobRoleId)}
+                                </h3>
+                                {getStatusBadge(job.currentStatus?.status || 'DRAFT')}
+                              </div>
                               
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 mb-1">
-                                  <h3 className="font-semibold text-base truncate">
-                                    {job.jobRole?.name || getJobRoleName(job.jobRoleId)}
-                                  </h3>
-                                  {getStatusBadge(job.currentStatus?.status || 'DRAFT')}
-                                  {!isJobEditable(job) && (
-                                    <Badge variant="outline" className="border-gray-300 text-gray-500 text-xs">
-                                      <Lock className="h-3 w-3 mr-1" />
-                                      Read Only
-                                    </Badge>
-                                  )}
-                                </div>
-                                
-                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs text-muted-foreground mb-1">
+                              <div className="flex flex-col gap-1 text-xs text-muted-foreground mb-1">
+                                <div className="flex items-center gap-4">
                                   <span className="flex items-center gap-1">
-                                    <Building className="h-3 w-3" />
-                                    {job.project?.name || getProjectName(job.projectId)}
+                                    <Building className="h-3 w-3 flex-shrink-0" />
+                                    <span className="truncate">{job.project?.name || getProjectName(job.projectId)}</span>
                                   </span>
                                   <span className="flex items-center gap-1">
-                                    <MapPin className="h-3 w-3" />
-                                    {job.country?.name || getCountryName(job.countryId)}
+                                    <MapPin className="h-3 w-3 flex-shrink-0" />
+                                    <span className="truncate">{job.country?.name || getCountryName(job.countryId)}</span>
                                   </span>
-                                  {job.createdAt && (
-                                    <span className="flex items-center gap-1">
-                                      <Calendar className="h-3 w-3" />
-                                      Posted {formatDate(job.createdAt)}
-                                    </span>
-                                  )}
                                 </div>
-                                
-                                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground">
+                                {job.createdAt && (
+                                  <span className="flex items-center gap-1">
+                                    <Calendar className="h-3 w-3 flex-shrink-0" />
+                                    <span className="truncate">Posted {formatDate(job.createdAt)}</span>
+                                  </span>
+                                )}
+                              </div>
+                              
+                              <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground">
+                                <div className="flex items-center gap-3">
                                   <span>0 applications</span>
-                                  <span className="hidden sm:inline">•</span>
                                   <span>0 interviews scheduled</span>
-                                  <span className="hidden sm:inline">•</span>
-                                  <span>0 offers pending</span>
                                 </div>
+                                <span className="hidden sm:inline">•</span>
+                                <span>0 offers pending</span>
                               </div>
                             </div>
                             
                             {/* Right side - Actions */}
-                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-center sm:justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -1043,7 +1032,7 @@ export default function JobsPage() {
                 </PaginationContent>
               </Pagination>
               
-              <div className="flex flex-col sm:flex-row items-center gap-4 sm:space-x-4">
+              <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
                 {/* Page size selector */}
                 <div className="flex items-center space-x-2">
                   <span className="text-sm text-muted-foreground">Show:</span>
