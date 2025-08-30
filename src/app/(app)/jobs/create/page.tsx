@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useTheme } from "@/lib/theme";
-import { jobsAPI } from "@/lib/api-services";
+import { jobsAPI, jobsMetaAPI } from "@/lib/api-services";
 import BasicInformation from "@/components/jobs/BasicInformation";
 import { JobFormData } from "@/types/job";
 import AdditionalRequirements from "@/components/jobs/AdditionalRequirements";
 import JobSummary from "@/components/jobs/JobSummary";
 import JobPreview from "../../../../components/jobs/JobPreview";
-
-
+import { Badge } from "@/components/ui/badge";
+import { useQuery } from "@tanstack/react-query";
 
 const steps = jobCreationSteps.map((step, index) => ({
   ...step,
@@ -45,6 +45,125 @@ export default function CreateJobPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [generatedJD, setGeneratedJD] = useState<string>("");
+
+  // Fetch metadata for data mapping
+  const { data: jobRoles } = useQuery({
+    queryKey: ["job-roles"],
+    queryFn: () => jobsMetaAPI.getJobRoles(),
+  });
+
+  const { data: projects } = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => jobsMetaAPI.getProjects(),
+  });
+
+  const { data: streamsResponse } = useQuery({
+    queryKey: ["streams", jobData.project],
+    queryFn: () => {
+      if (jobData.project) {
+        return jobsMetaAPI.getStreamsByProject(jobData.project);
+      }
+      return jobsMetaAPI.getStreams();
+    },
+    enabled: !!jobData.project,
+  });
+
+  const { data: countries } = useQuery({
+    queryKey: ["countries"],
+    queryFn: () => jobsMetaAPI.getCountries(),
+  });
+
+  const { data: jobTypes } = useQuery({
+    queryKey: ["job-types"],
+    queryFn: () => jobsMetaAPI.getJobTypes(),
+  });
+
+  const { data: employmentTypes } = useQuery({
+    queryKey: ["employment-types"],
+    queryFn: () => jobsMetaAPI.getEmploymentTypes(),
+  });
+
+  const { data: skills } = useQuery({
+    queryKey: ["skills"],
+    queryFn: () => jobsMetaAPI.getSkills(),
+  });
+
+  const { data: skillLevels } = useQuery({
+    queryKey: ["skill-levels"],
+    queryFn: () => jobsMetaAPI.getSkillLevels(),
+  });
+
+  const { data: workingConditions } = useQuery({
+    queryKey: ["working-conditions"],
+    queryFn: () => jobsMetaAPI.getWorkingConditions(),
+  });
+
+  const { data: qualifications } = useQuery({
+    queryKey: ["qualifications"],
+    queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
+  // Helper functions to map IDs to names with loading states
+  const getJobRoleName = (id: string) => {
+    if (!jobRoles) return 'Loading...';
+    const role = ((jobRoles as any)?.data?.items || (jobRoles as any)?.data || jobRoles || []).find((r: any) => r.id === id);
+    return role?.name || id;
+  };
+
+  const getProjectName = (id: string) => {
+    if (!projects) return 'Loading...';
+    const project = ((projects as any)?.data?.items || (projects as any)?.data || projects || []).find((p: any) => p.id === id);
+    return project?.name || id;
+  };
+
+  const getStreamName = (id: string) => {
+    if (!streamsResponse) return 'Loading...';
+    const stream = ((streamsResponse as any)?.data?.items || (streamsResponse as any)?.data || streamsResponse || []).find((s: any) => s.id === id);
+    return stream?.name || id;
+  };
+
+  const getCountryName = (id: string) => {
+    if (!countries) return 'Loading...';
+    const country = countries?.data?.items?.find((c: any) => c.id === id);
+    return country?.name || id;
+  };
+
+  const getJobTypeName = (id: string) => {
+    if (!jobTypes) return 'Loading...';
+    const type = ((jobTypes?.data as any)?.items || jobTypes?.data || []).find((t: any) => t.id === id);
+    return type?.name || id;
+  };
+
+  const getEmploymentTypeName = (id: string) => {
+    if (!employmentTypes) return 'Loading...';
+    const type = employmentTypes?.data?.items?.find((t: any) => t.id === id);
+    return type?.name || id;
+  };
+
+  const getSkillName = (id: string) => {
+    if (!skills) return 'Loading...';
+    const skill = ((skills as any)?.data?.items || (skills as any)?.data || skills || []).find((s: any) => s.id === id);
+    return skill?.name || id;
+  };
+
+  const getSkillLevelName = (id: string) => {
+    if (!skillLevels) return 'Loading...';
+    const level = ((skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []).find((l: any) => l.id === id);
+    return level?.name || id;
+  };
+
+  const getWorkingConditionName = (id: string) => {
+    if (!workingConditions) return 'Loading...';
+    const condition = ((workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []).find((c: any) => c.id === id);
+    return condition?.name || id;
+  };
+
+  const getQualificationName = (id: string) => {
+    if (!qualifications) return 'Loading...';
+    const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find((q: any) => q.id === id);
+    return qualification?.name || id;
+  };
 
   const handleNext = () => {
     if (currentStep < steps.length) {
@@ -208,10 +327,30 @@ export default function CreateJobPage() {
     }
   };
 
-  const handleSubmit = async () => {
-    // This function is now handled by the JobPreview component
-    // The job creation is done in handleCreateJob
-    // The generate-jd API is called from JobPreview component
+  const handleGenerateWithAI = async () => {
+    if (!jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country) {
+      alert('Please fill in all mandatory fields first.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // First create the job if not already created
+      if (!jobData.id) {
+        await handleCreateJob();
+      }
+
+      // Then generate JD
+      const response = await jobsAPI.generateJD(jobData.id || '');
+      if (response && (response as any).data) {
+        setGeneratedJD((response as any).data.description || 'Job description generated successfully!');
+      }
+    } catch (error) {
+      console.error('Error generating JD:', error);
+      alert('Failed to generate job description. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const renderStepContent = () => {
@@ -235,27 +374,166 @@ export default function CreateJobPage() {
         );
       case 3:
         return (
-          <JobSummary
-            data={jobData}
-            onUpdate={updateJobData}
-            onNext={handleNext}
-            onPrevious={handlePrevious}
-            onSubmit={handleCreateJob}
-            isSubmitting={isSubmitting}
-          />
-        );
-      case 4:
-        return (
-          <JobPreview
-            data={jobData}
-            onPrevious={handlePrevious}
-            onSubmit={handleSubmit}
-            isSubmitting={isSubmitting}
-          />
+          <div className="space-y-4">
+            <div className="bg-muted/30 p-4 rounded-lg">
+              <h3 className="text-lg font-semibold text-[#0d9488] mb-3">Review & Generate</h3>
+              {(!jobRoles || !projects || !countries || !jobTypes || !employmentTypes || !skills || !skillLevels || !workingConditions || !qualifications) && (
+                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                  <p className="text-sm text-blue-700">Loading metadata for better data display...</p>
+                </div>
+              )}
+              
+              {/* Basic Information */}
+              <div className="space-y-3">
+                <div className="border-b pb-2">
+                  <h4 className="font-medium text-sm text-muted-foreground mb-2">Basic Information</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div><strong>Job Role:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
+                    <div><strong>Project:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
+                    <div><strong>Stream:</strong> {jobData.stream ? getStreamName(jobData.stream) : 'Not specified'}</div>
+                    <div><strong>Country:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
+                    <div><strong>Job Type:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
+                    <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
+                  </div>
+                  {jobData.jobSummary && (
+                    <div className="mt-2">
+                      <strong>Job Summary:</strong>
+                      <div className="mt-1 text-sm bg-background p-2 rounded border">
+                        {jobData.jobSummary}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Skills */}
+                {jobData.skills && jobData.skills.length > 0 && (
+                  <div className="border-b pb-2">
+                    <h4 className="font-medium text-sm text-muted-foreground mb-2">Skills & Requirements</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {jobData.skills.map((skill, index) => (
+                        <Badge key={index} variant="secondary" className="text-xs bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                          {getSkillName(skill.skillId)} • {getSkillLevelName(skill.skillLevel)} • {skill.skillType}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Salary & Working Conditions */}
+                <div className="border-b pb-2">
+                  <h4 className="font-medium text-sm text-muted-foreground mb-2">Salary & Working Conditions</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                    <div><strong>Salary Range:</strong> {jobData.minSalary && jobData.maxSalary ? `$${jobData.minSalary} - $${jobData.maxSalary}` : 'Not specified'}</div>
+                    <div><strong>Working Condition:</strong> {jobData.workingCondition ? getWorkingConditionName(jobData.workingCondition) : 'Not specified'}</div>
+                    <div><strong>Test Required:</strong> {jobData.isTestRequired ? 'Yes' : 'No'}</div>
+                  </div>
+                  {jobData.workingConditionNote && (
+                    <div className="mt-2">
+                      <strong>Working Condition Notes:</strong>
+                      <div className="mt-1 text-sm bg-background p-2 rounded border">
+                        {jobData.workingConditionNote}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Qualifications */}
+                {jobData.minQualifications && jobData.minQualifications.length > 0 && (
+                  <div>
+                    <h4 className="font-medium text-sm text-muted-foreground mb-2">Minimum Qualifications</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {jobData.minQualifications.map((qualId, index) => (
+                        <Badge key={index} variant="outline" className="text-xs bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
+                          {getQualificationName(qualId)}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-4">
+              <Button variant="outline" onClick={handlePrevious} className="flex-1 sm:flex-none">
+                Previous
+              </Button>
+              <Button 
+                onClick={handleGenerateWithAI} 
+                disabled={isSubmitting} 
+                className="flex items-center gap-2 flex-1 sm:flex-none"
+              >
+                <Sparkles className="h-4 w-4" />
+                Generate with AI
+              </Button>
+            </div>
+          </div>
         );
       default:
         return null;
     }
+  };
+
+  const renderGeneratedJD = () => {
+    if (!generatedJD) {
+      return (
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
+            <div className="w-8 h-8 bg-muted-foreground/20 rounded"></div>
+          </div>
+          <h3 className="text-lg font-semibold mb-2">No job description yet</h3>
+          <p className="text-muted-foreground">
+            Complete the form and click "Generate Job Description" to create a comprehensive JD
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <Button variant="outline" size="sm" className="flex items-center gap-2">
+            <Eye className="h-4 w-4" />
+            Preview
+          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" className="flex items-center gap-2">
+              <Copy className="h-4 w-4" />
+              Copy
+            </Button>
+            <Button variant="outline" size="sm" className="flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Preview PDF
+            </Button>
+            <Button variant="outline" size="sm" className="flex items-center gap-2">
+              <Download className="h-4 w-4" />
+              Export PDF
+            </Button>
+          </div>
+        </div>
+        <div className="bg-card border rounded-lg p-6">
+          <div className="space-y-4">
+            <div><strong>Job Title:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
+            <div><strong>Seniority Level:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
+            <div><strong>Primary Technology Stack:</strong> {jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
+            <div><strong>Years of Experience:</strong> {jobData.minSalary && jobData.maxSalary ? `${jobData.minSalary}-${jobData.maxSalary} years` : 'Not specified'}</div>
+            <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
+            <div><strong>Work Location:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
+            <div><strong>Company Industry:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
+            <div><strong>Job Summary:</strong> {jobData.jobSummary || 'Not specified'}</div>
+            <div>
+              <strong>Key Responsibilities:</strong>
+              <ul className="list-disc list-inside mt-2 ml-4">
+                <li>Design and develop scalable web applications using React and Node.js</li>
+                <li>Collaborate with cross-functional teams to implement solutions</li>
+                <li>Participate in code reviews and provide constructive feedback</li>
+                <li>Troubleshoot and debug applications to optimize performance</li>
+              </ul>
+            </div>
+            <div><strong>Required Skills:</strong> Proven experience with React and Node.js, strong problem-solving skills, and excellent communication abilities.</div>
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -276,9 +554,12 @@ export default function CreateJobPage() {
               </Button>
               <Separator orientation="vertical" className="h-6" />
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Create New Job</h1>
+                <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+                  AI Job Description Generator
+                  <Zap className="h-5 w-5 text-primary" />
+                </h1>
                 <p className="text-sm text-muted-foreground">
-                  Step {currentStep} of {steps.length} - {steps[currentStep - 1].label}
+                  Create comprehensive, professional job descriptions powered by Gemini AI
                 </p>
               </div>
             </div>
@@ -295,106 +576,73 @@ export default function CreateJobPage() {
         </div>
       </div>
 
-      <div className="container mx-auto px-6 py-8 h-[calc(100vh-80px)] overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 h-full">
-          {/* Stepper Sidebar */}
-          <div className="lg:col-span-1 h-full overflow-y-auto">
-            <Card className="h-full flex flex-col">
-              <CardHeader>
-                <CardTitle className="text-lg">Job Creation Steps</CardTitle>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto">
-                <div className="space-y-4">
-                  {steps.map((step, index) => {
-                    const isCompleted = currentStep > step.id;
-                    const isCurrent = currentStep === step.id;
-                    const Icon = step.icon;
-
-                    return (
-                      <div
-                        key={step.id}
-                        className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${
-                          isCurrent
-                            ? 'bg-primary/10 border border-primary/20'
-                            : isCompleted
-                            ? 'bg-muted/50'
-                            : 'hover:bg-muted/30'
-                        }`}
-                        onClick={() => handleStepClick(step.id)}
-                      >
-                        <div
-                          className={`flex items-center justify-center w-8 h-8 rounded-full ${
-                            isCompleted
-                              ? 'bg-primary text-primary-foreground'
-                              : isCurrent
-                              ? 'bg-primary/20 text-primary'
-                              : 'bg-muted text-muted-foreground'
-                          }`}
-                        >
-                          {isCompleted ? (
-                            <CheckCircle className="h-4 w-4" />
-                          ) : step.icon ? (
-                            <step.icon className="h-4 w-4" />
-                          ) : null}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div
-                            className={`text-sm font-medium ${
-                              isCurrent
-                                ? 'text-primary'
-                                : isCompleted
-                                ? 'text-foreground'
-                                : 'text-muted-foreground'
-                            }`}
-                          >
-                            {step.label}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {step.description}
-                          </div>
-                        </div>
-                        {index < steps.length - 1 && (
-                          <div
-                            className={`w-px h-8 ml-4 ${
-                              isCompleted ? 'bg-primary/20' : 'bg-border'
-                            }`}
-                          />
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Main Content */}
-          <div className="lg:col-span-3 h-full overflow-y-auto">
-            <Card className="h-full flex flex-col">
-              <CardHeader>
-                                  <div className="flex items-center gap-3">
-                    <div
-                      className="flex items-center justify-center w-10 h-10 rounded-lg"
-                      style={{ backgroundColor: colors.primary + '20' }}
-                    >
-                                             {(() => {
-                         const Icon = steps[currentStep - 1].icon;
-                         return Icon ? <Icon className="h-5 w-5 text-primary" /> : null;
-                       })()}
-                    </div>
-                    <div>
-                      <CardTitle className="text-xl">{steps[currentStep - 1].label}</CardTitle>
-                      <p className="text-sm text-muted-foreground">
-                        {steps[currentStep - 1].description}
-                      </p>
-                    </div>
+      {/* Step Navigation */}
+      <div className="border-b bg-card">
+        <div className="container mx-auto px-6 py-4">
+          <div className="flex items-center justify-center space-x-8">
+            {steps.map((step, index) => {
+              const isCompleted = currentStep > step.id;
+              const isCurrent = currentStep === step.id;
+              
+              return (
+                <div key={step.id} className="flex items-center">
+                  <div
+                    className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                      isCompleted
+                        ? 'bg-primary text-primary-foreground'
+                        : isCurrent
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground'
+                    }`}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle className="h-4 w-4" />
+                    ) : (
+                      step.id
+                    )}
                   </div>
-              </CardHeader>
-              <CardContent className="flex-1 overflow-y-auto">
-                {renderStepContent()}
-              </CardContent>
-            </Card>
+                  <span className={`ml-2 text-sm font-medium ${
+                    isCurrent ? 'text-primary' : 'text-muted-foreground'
+                  }`}>
+                    {step.label}
+                  </span>
+                  {index < steps.length - 1 && (
+                    <div className="w-8 h-px bg-border mx-4" />
+                  )}
+                </div>
+              );
+            })}
           </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-6 py-4 h-[calc(100vh-180px)] overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-full">
+          {/* Left Panel - Job Description Details */}
+          <Card className="flex flex-col min-h-0 overflow-hidden">
+            <CardHeader className="flex-shrink-0 pb-4">
+              <CardTitle>Job Description Details</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Provide comprehensive information to generate a professional job description
+              </p>
+            </CardHeader>
+            <CardContent className="flex-1 overflow-y-auto p-6 min-h-0">
+              {renderStepContent()}
+            </CardContent>
+          </Card>
+
+          {/* Right Panel - Generated Job Description */}
+          <Card className="flex flex-col min-h-0 overflow-hidden">
+            <CardHeader className="flex-shrink-0 pb-4">
+              <CardTitle>Generated Job Description</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                AI-generated professional job description
+              </p>
+            </CardHeader>
+            <CardContent className="flex-1 overflow-y-auto p-6 min-h-0">
+              {renderGeneratedJD()}
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

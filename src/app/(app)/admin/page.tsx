@@ -507,14 +507,14 @@ export default function AdminPage() {
 
 
   return (
-    <Box p={3}>
+    <Box p={2} sx={{ '@media (min-width: 768px)': { p: 3 } }}>
       {/* Header */}
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3}>
+      <Stack direction="column" sx={{ '@media (min-width: 768px)': { direction: 'row', alignItems: 'center' } }} justifyContent="space-between" alignItems="flex-start" mb={3}>
         <Box>
-          <Typography variant="h4" fontWeight="bold" gutterBottom>
+          <Typography variant="h5" sx={{ '@media (min-width: 768px)': { variant: 'h4' } }} fontWeight="bold" gutterBottom>
             User Role Management
           </Typography>
-          <Typography variant="body1" color="text.secondary">
+          <Typography variant="body2" sx={{ '@media (min-width: 768px)': { variant: 'body1' } }} color="text.secondary">
             Manage users, roles, permissions, and resources
           </Typography>
         </Box>
@@ -525,80 +525,7 @@ export default function AdminPage() {
         </Tooltip>
       </Stack>
 
-      {/* Stats Cards */}
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3, mb: 4 }}>
-        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
-          <CardContent>
-            <Stack direction="row" alignItems="center" spacing={2}>
-              <Avatar sx={{ bgcolor: 'primary.main' }}>
-                <PeopleIcon />
-              </Avatar>
-              <Box>
-                <Typography variant="h4" fontWeight="bold">
-                  {users?.length || 0}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Total Users
-                </Typography>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
 
-        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
-          <CardContent>
-            <Stack direction="row" alignItems="center" spacing={2}>
-              <Avatar sx={{ bgcolor: 'secondary.main' }}>
-                <SecurityIcon />
-              </Avatar>
-              <Box>
-                <Typography variant="h4" fontWeight="bold">
-                  {roles?.length || 0}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Active Roles
-                </Typography>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
-
-        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
-          <CardContent>
-            <Stack direction="row" alignItems="center" spacing={2}>
-              <Avatar sx={{ bgcolor: 'success.main' }}>
-                <ShieldIcon />
-              </Avatar>
-              <Box>
-                <Typography variant="h4" fontWeight="bold">
-                  {permissions?.length || 0}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Permissions
-                </Typography>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
-
-        <Card sx={{ flex: '1 1 200px', minWidth: 0 }}>
-          <CardContent>
-            <Stack direction="row" alignItems="center" spacing={2}>
-              <Avatar sx={{ bgcolor: 'warning.main' }}>
-                <BuildIcon />
-              </Avatar>
-              <Box>
-                <Typography variant="h4" fontWeight="bold">
-                  {resources?.length || 0}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Resources
-                </Typography>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Box>
 
       {/* Tabs */}
       <Card>
@@ -606,22 +533,22 @@ export default function AdminPage() {
           <Tabs value={tabValue} onChange={handleTabChange} aria-label="admin tabs">
             <Tab 
               icon={<PeopleIcon />} 
-              label="Users" 
+              label={`Users (${users?.length || 0})`}
               iconPosition="start"
             />
             <Tab 
               icon={<SecurityIcon />} 
-              label="Roles" 
+              label={`Roles (${roles?.length || 0})`}
               iconPosition="start"
             />
             <Tab 
               icon={<ShieldIcon />} 
-              label="Permissions" 
+              label={`Permissions (${permissions?.length || 0})`}
               iconPosition="start"
             />
             <Tab 
               icon={<BuildIcon />} 
-              label="Resources" 
+              label={`Resources (${resources?.length || 0})`}
               iconPosition="start"
             />
           </Tabs>
@@ -1302,19 +1229,19 @@ export default function AdminPage() {
                   <div className="space-y-4">
               {/* Stats Overview */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Users</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Permissions</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
                       <div className="text-xs text-muted-foreground">Status</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">
                         {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
                           month: 'short',
@@ -1361,10 +1288,10 @@ export default function AdminPage() {
               </div>
 
               {/* Assigned Users */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Assigned Users ({selectedRole.userRoles?.length || 0})
-                </h3>
+              <div className="bg-card rounded-lg border border-border p-4">
+                                  <h3 className="font-semibold text-card-foreground mb-3">
+                    Assigned Users ({selectedRole.userRoles?.length || 0})
+                  </h3>
                 {selectedRole.userRoles && selectedRole.userRoles.length > 0 ? (
                   <div className="space-y-2">
                     {selectedRole.userRoles.map((userRole: any) => (
@@ -1395,10 +1322,10 @@ export default function AdminPage() {
               </div>
 
               {/* Assigned Permissions */}
-              <div className="bg-white rounded-lg border p-4">
-                <h3 className="font-semibold text-gray-900 mb-3">
-                  Assigned Permissions ({selectedRole.rolePerms?.length || 0})
-                </h3>
+              <div className="bg-card rounded-lg border border-border p-4">
+                                  <h3 className="font-semibold text-card-foreground mb-3">
+                    Assigned Permissions ({selectedRole.rolePerms?.length || 0})
+                  </h3>
                 {selectedRole.rolePerms && selectedRole.rolePerms.length > 0 ? (
                   <div className="space-y-2">
                     {selectedRole.rolePerms.map((rolePerm: any) => (
@@ -1508,27 +1435,27 @@ export default function AdminPage() {
                   <div className="space-y-4">
                     {/* Stats Overview */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                          <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                                          <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Roles</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Changes</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Actions</div>
                     </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3 shadow-sm">
+                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
                       <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
                       <div className="text-xs text-muted-foreground">Logs</div>
                     </div>
                     </div>
 
                     {/* Basic Info */}
-                    <div className="bg-white rounded-lg border p-4">
-                      <h3 className="font-semibold text-gray-900 mb-3">Basic Information</h3>
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">Basic Information</h3>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                           <label className="text-xs text-gray-500 uppercase tracking-wide">Name</label>
@@ -1562,8 +1489,8 @@ export default function AdminPage() {
                     </div>
 
                     {/* Current Roles */}
-                    <div className="bg-white rounded-lg border p-4">
-                      <h3 className="font-semibold text-gray-900 mb-3">
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">
                         Current Roles ({selectedUser.userRoles?.length || 0})
                       </h3>
                       {selectedUser.userRoles && selectedUser.userRoles.length > 0 ? (
@@ -1584,8 +1511,8 @@ export default function AdminPage() {
                     </div>
 
                     {/* Recent Activity */}
-                    <div className="bg-white rounded-lg border p-4">
-                      <h3 className="font-semibold text-gray-900 mb-3">
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">
                         Recent Activity ({Math.min(selectedUser.histories?.length || 0, 5)} of {selectedUser.histories?.length || 0})
                       </h3>
                       {selectedUser.histories && selectedUser.histories.length > 0 ? (
@@ -1643,8 +1570,8 @@ export default function AdminPage() {
                     </div>
 
                     {/* Recent Actions */}
-                    <div className="bg-white rounded-lg border p-4">
-                      <h3 className="font-semibold text-gray-900 mb-3">
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">
                         Recent Actions ({Math.min(selectedUser.changedHistories?.length || 0, 3)} of {selectedUser.changedHistories?.length || 0})
                       </h3>
                       {selectedUser.changedHistories && selectedUser.changedHistories.length > 0 ? (

@@ -85,27 +85,21 @@ export const adminTabs: TabConfig[] = [
 export const jobCreationSteps: TabConfig[] = [
   {
     id: "basic",
-    label: "Basic Information",
+    label: "Basic Info",
     icon: UserCheck,
-    description: "Job details and requirements"
+    description: "Basic job information"
   },
   {
-    id: "requirements",
-    label: "Additional Requirements",
+    id: "details",
+    label: "Details",
     icon: Settings,
-    description: "Skills, employment type, and conditions"
+    description: "Additional details and job summary"
   },
   {
-    id: "summary",
-    label: "Job Summary",
+    id: "generate",
+    label: "AI Generate",
     icon: Activity,
-    description: "Review and confirm details"
-  },
-  {
-    id: "preview",
-    label: "Preview & Submit",
-    icon: Award,
-    description: "Final review and submission"
+    description: "Review and generate job description"
   }
 ];
 

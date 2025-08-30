@@ -816,7 +816,7 @@ export const candidatesAPI = {
     return api.get('/api/candidates/export');
   },
   
-  sendTestLinks: async (data: { jobId: string; userId: string; candidateIds: string[] }) => {
+  sendTestLinks: async (data: Array<{ jobId: string; userId: string; candidateIds: string[] }>) => {
     return api.post('/api/candidates/send-email/testLinks', data);
   },
   

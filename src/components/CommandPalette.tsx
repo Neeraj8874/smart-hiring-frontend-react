@@ -392,8 +392,8 @@ export function CommandPalette() {
                           onClick={() => handleAction(action)}
                           className={cn(
                             "w-full flex items-center justify-between p-3 rounded-lg text-left transition-colors",
-                            "hover:bg-accent hover:text-accent-foreground",
-                            "focus:bg-accent focus:text-accent-foreground focus:outline-none"
+                            "hover:bg-accent/50 hover:text-accent-foreground",
+                            "focus:bg-accent/50 focus:text-accent-foreground focus:outline-none"
                           )}
                         >
                           <div className="flex items-center gap-3">
