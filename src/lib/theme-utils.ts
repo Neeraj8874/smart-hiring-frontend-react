@@ -44,8 +44,8 @@ export function useThemeClasses() {
       secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/90",
       accent: "bg-accent text-accent-foreground hover:bg-accent/90",
       destructive: "bg-destructive text-white hover:bg-destructive/90",
-      outline: "border border-border bg-background hover:bg-accent hover:text-accent-foreground",
-      ghost: "hover:bg-accent hover:text-accent-foreground",
+      outline: "border border-border bg-background hover:bg-accent/50 hover:text-accent-foreground",
+      ghost: "hover:bg-accent/50 hover:text-accent-foreground",
     },
     
     // Card styles

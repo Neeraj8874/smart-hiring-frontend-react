@@ -18,6 +18,11 @@ export interface JobFormData {
   workingCondition: string;
   workingConditionNote: string;
   minQualifications: string[];
+  minSalary?: number;
+  maxSalary?: number;
+  
+  // Job Summary
+  jobSummary: string;
   
   // Metadata
   id?: string;

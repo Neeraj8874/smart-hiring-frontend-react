@@ -34,7 +34,7 @@ export default function TestApiPage() {
         credentials: 'include'
       });
       const data = await response.json();
-      console.log('Login Test:', data);
+
       
       if (data.token) {
         localStorage.setItem('vrize_token', data.token);
@@ -52,7 +52,7 @@ export default function TestApiPage() {
     try {
       // Get token from localStorage
       const token = localStorage.getItem('vrize_token');
-      console.log('Token:', token);
+      
       
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -67,7 +67,7 @@ export default function TestApiPage() {
         credentials: 'include'
       });
       const data = await response.json();
-      console.log('Direct API Test:', data);
+      
       alert(`API Test: ${response.status} - ${JSON.stringify(data).slice(0, 100)}...`);
     } catch (err) {
       console.error('API Test Error:', err);

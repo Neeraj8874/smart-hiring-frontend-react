@@ -275,279 +275,241 @@ export default function ProfilePage() {
         </div>
 
         {/* Main Content */}
-        <div className="lg:col-span-3">
-          <DynamicTabs
-            tabs={profileTabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            gridCols={4}
-          >
-            <DynamicTabsContent tabs={profileTabs}>
-              <TabContent tabId="overview">
-              {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-blue-100 rounded-lg">
-                        <Activity className="h-4 w-4 text-blue-600" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Total Jobs</p>
-                        <p className="text-2xl font-bold">{profileStats.totalJobs}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-green-100 rounded-lg">
-                        <Users className="h-4 w-4 text-green-600" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Candidates</p>
-                        <p className="text-2xl font-bold">{profileStats.totalCandidates}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-purple-100 rounded-lg">
-                        <Calendar className="h-4 w-4 text-purple-600" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Interviews</p>
-                        <p className="text-2xl font-bold">{profileStats.interviewsConducted}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardContent className="p-4">
-                    <div className="flex items-center space-x-2">
-                      <div className="p-2 bg-orange-100 rounded-lg">
-                        <Award className="h-4 w-4 text-orange-600" />
-                      </div>
-                      <div>
-                        <p className="text-sm text-muted-foreground">Offers</p>
-                        <p className="text-2xl font-bold">{profileStats.offersExtended}</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Performance Chart */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Activity className="h-5 w-5" />
-                    Performance Overview
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="h-64 flex items-center justify-center bg-muted/20 rounded-lg">
-                    <div className="text-center">
-                      <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-2" />
-                      <p className="text-muted-foreground">Performance chart will be displayed here</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              </TabContent>
-
-              <TabContent tabId="activity">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Clock className="h-5 w-5" />
-                    Recent Activity
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {recentActivity.map((activity) => (
-                      <div key={activity.id} className="flex items-start space-x-3 p-3 rounded-lg hover:bg-muted/50 transition-colors">
-                        <div className="flex-shrink-0 mt-1">
-                          {getActivityIcon(activity.type)}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <h4 className="text-sm font-medium text-foreground">{activity.title}</h4>
-                            <Badge className={cn("text-xs", getStatusColor(activity.status))}>
-                              {activity.status}
-                            </Badge>
+        <div className="lg:col-span-2 space-y-4 md:space-y-6">
+          {/* Tabs */}
+          <Card>
+            <CardContent className="p-0">
+              <DynamicTabs
+                tabs={[
+                  { id: "overview", label: "Overview", icon: Activity },
+                  { id: "personal", label: "Personal Info", icon: Users },
+                  { id: "security", label: "Security", icon: Shield },
+                  { id: "notifications", label: "Notifications", icon: Bell }
+                ]}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
+                className="w-full"
+              >
+                <DynamicTabsContent
+                  tabs={[
+                    { id: "overview", label: "Overview", icon: Activity },
+                    { id: "personal", label: "Personal Info", icon: Users },
+                    { id: "security", label: "Security", icon: Shield },
+                    { id: "notifications", label: "Notifications", icon: Bell }
+                  ]}
+                >
+                  <TabContent tabId="overview">
+                    <div className="space-y-6">
+                      {/* Stats Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="p-4 border rounded-lg">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <BarChart3 className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium">Active Jobs</span>
                           </div>
-                          <p className="text-sm text-muted-foreground">{activity.description}</p>
-                          <p className="text-xs text-muted-foreground mt-1">{activity.timestamp}</p>
+                          <p className="text-2xl font-bold text-foreground">{profileStats.activeJobs}</p>
+                          <p className="text-xs text-muted-foreground">Currently open</p>
+                        </div>
+                        
+                        <div className="p-4 border rounded-lg">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Clock className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium">Avg Response</span>
+                          </div>
+                          <p className="text-2xl font-bold text-foreground">{profileStats.avgResponseTime}</p>
+                          <p className="text-xs text-muted-foreground">Response time</p>
+                        </div>
+                        
+                        <div className="p-4 border rounded-lg">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Users className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium">Candidates</span>
+                          </div>
+                          <p className="text-2xl font-bold text-foreground">{profileStats.totalCandidates}</p>
+                          <p className="text-xs text-muted-foreground">Total processed</p>
+                        </div>
+                        
+                        <div className="p-4 border rounded-lg">
+                          <div className="flex items-center space-x-2 mb-2">
+                            <Award className="h-4 w-4 text-primary" />
+                            <span className="text-sm font-medium">Interviews</span>
+                          </div>
+                          <p className="text-2xl font-bold text-foreground">{profileStats.interviewsConducted}</p>
+                          <p className="text-xs text-muted-foreground">Conducted</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-              </TabContent>
 
-              <TabContent tabId="settings">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5" />
-                    Notification Preferences
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="flex items-center justify-between">
+                      {/* Recent Activity */}
                       <div>
-                        <Label htmlFor="email-notifications">Email Notifications</Label>
-                        <p className="text-sm text-muted-foreground">Receive updates via email</p>
+                        <h3 className="text-lg font-semibold mb-4">Recent Activity</h3>
+                        <div className="space-y-3">
+                          {recentActivity.map((activity) => (
+                            <div key={activity.id} className="flex items-start space-x-3 p-3 border rounded-lg">
+                              <div className="h-8 w-8 bg-primary/10 rounded-full flex items-center justify-center flex-shrink-0">
+                                <Activity className="h-4 w-4 text-primary" />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-foreground truncate">{activity.title}</p>
+                                <p className="text-xs text-muted-foreground">{activity.description}</p>
+                                <p className="text-xs text-muted-foreground mt-1">{activity.timestamp}</p>
+                              </div>
+                              <Badge variant="outline" className="text-xs flex-shrink-0">
+                                {activity.status}
+                              </Badge>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <Switch id="email-notifications" checked={notifications.email} />
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label htmlFor="push-notifications">Push Notifications</Label>
-                        <p className="text-sm text-muted-foreground">Browser push notifications</p>
-                      </div>
-                      <Switch id="push-notifications" checked={notifications.push} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label htmlFor="weekly-digest">Weekly Digest</Label>
-                        <p className="text-sm text-muted-foreground">Weekly summary report</p>
-                      </div>
-                      <Switch id="weekly-digest" checked={notifications.weeklyDigest} />
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <Label htmlFor="job-alerts">Job Alerts</Label>
-                        <p className="text-sm text-muted-foreground">New job notifications</p>
-                      </div>
-                      <Switch id="job-alerts" checked={notifications.jobAlerts} />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+                  </TabContent>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Globe className="h-5 w-5" />
-                    Social Links
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="linkedin">LinkedIn</Label>
-                      <Input id="linkedin" placeholder="https://linkedin.com/in/username" />
+                  <TabContent tabId="personal">
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="fullName">Full Name</Label>
+                          <Input
+                            id="fullName"
+                            defaultValue={user?.name || ""}
+                            disabled={!isEditing}
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="email">Email</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            defaultValue={user?.email || ""}
+                            disabled={!isEditing}
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="phone">Phone</Label>
+                          <Input
+                            id="phone"
+                            type="tel"
+                            defaultValue="+1 (555) 123-4567"
+                            disabled={!isEditing}
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="location">Location</Label>
+                          <Input
+                            id="location"
+                            defaultValue="San Francisco, CA"
+                            disabled={!isEditing}
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="space-y-2 sm:col-span-2">
+                          <Label htmlFor="bio">Bio</Label>
+                          <textarea
+                            id="bio"
+                            rows={3}
+                            defaultValue="Experienced hiring manager with expertise in technical recruitment and team building."
+                            disabled={!isEditing}
+                            className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground resize-none"
+                          />
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="github">GitHub</Label>
-                      <Input id="github" placeholder="https://github.com/username" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="twitter">Twitter</Label>
-                      <Input id="twitter" placeholder="https://twitter.com/username" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="website">Website</Label>
-                      <Input id="website" placeholder="https://yourwebsite.com" />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-              </TabContent>
+                  </TabContent>
 
-              <TabContent tabId="security">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Shield className="h-5 w-5" />
-                    Change Password
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="current-password">Current Password</Label>
-                    <div className="relative">
-                      <Input
-                        id="current-password"
-                        type={showPassword ? "text" : "password"}
-                        placeholder="Enter current password"
-                      />
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                        onClick={() => setShowPassword(!showPassword)}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </Button>
+                  <TabContent tabId="security">
+                    <div className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="currentPassword">Current Password</Label>
+                          <div className="relative">
+                            <Input
+                              id="currentPassword"
+                              type={showPassword ? "text" : "password"}
+                              className="w-full pr-10"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="absolute right-0 top-0 h-full px-3"
+                              onClick={() => setShowPassword(!showPassword)}
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </Button>
+                          </div>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="newPassword">New Password</Label>
+                          <Input
+                            id="newPassword"
+                            type="password"
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="confirmPassword">Confirm New Password</Label>
+                          <Input
+                            id="confirmPassword"
+                            type="password"
+                            className="w-full"
+                          />
+                        </div>
+                        
+                        <div className="flex items-center space-x-2">
+                          <Switch id="twoFactor" />
+                          <Label htmlFor="twoFactor">Enable Two-Factor Authentication</Label>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="new-password">New Password</Label>
-                    <Input
-                      id="new-password"
-                      type="password"
-                      placeholder="Enter new password"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="confirm-password">Confirm New Password</Label>
-                    <Input
-                      id="confirm-password"
-                      type="password"
-                      placeholder="Confirm new password"
-                    />
-                  </div>
-                  <Button className="w-full">
-                    <Save className="h-4 w-4 mr-2" />
-                    Update Password
-                  </Button>
-                </CardContent>
-              </Card>
+                  </TabContent>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5" />
-                    Security Settings
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label htmlFor="two-factor">Two-Factor Authentication</Label>
-                      <p className="text-sm text-muted-foreground">Add an extra layer of security</p>
+                  <TabContent tabId="notifications">
+                    <div className="space-y-6">
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div className="space-y-1">
+                            <Label htmlFor="emailNotifications" className="text-sm font-medium">
+                              Email Notifications
+                            </Label>
+                            <p className="text-xs text-muted-foreground">Receive updates via email</p>
+                          </div>
+                          <Switch id="emailNotifications" defaultChecked />
+                        </div>
+                        
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div className="space-y-1">
+                            <Label htmlFor="pushNotifications" className="text-sm font-medium">
+                              Push Notifications
+                            </Label>
+                            <p className="text-xs text-muted-foreground">Browser push notifications</p>
+                          </div>
+                          <Switch id="pushNotifications" />
+                        </div>
+                        
+                        <div className="flex items-center justify-between p-4 border rounded-lg">
+                          <div className="space-y-1">
+                            <Label htmlFor="smsNotifications" className="text-sm font-medium">
+                              SMS Notifications
+                            </Label>
+                            <p className="text-xs text-muted-foreground">Text message alerts</p>
+                          </div>
+                          <Switch id="smsNotifications" />
+                        </div>
+                      </div>
                     </div>
-                    <Switch id="two-factor" />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <Label htmlFor="session-timeout">Session Timeout</Label>
-                      <p className="text-sm text-muted-foreground">Auto-logout after inactivity</p>
-                    </div>
-                    <Switch id="session-timeout" />
-                  </div>
-                </CardContent>
-              </Card>
-              </TabContent>
-            </DynamicTabsContent>
-          </DynamicTabs>
+                  </TabContent>
+                </DynamicTabsContent>
+              </DynamicTabs>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
