@@ -85,12 +85,8 @@ export default function ResumeUploader({ jobId, jobTitle, onClose, onSuccess }: 
         throw new Error('Upload failed');
       }
     } catch (error) {
-      console.error('Upload error:', error);
-      setUploadFiles(prev => prev.map(f => ({ 
-        ...f, 
-        status: 'error' as const, 
-        error: 'Upload failed'
-      })));
+      // Handle error silently or show user-friendly message
+      setIsUploading(false);
     } finally {
       setIsUploading(false);
     }

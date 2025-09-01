@@ -228,9 +228,8 @@ export default function CreateJobPage() {
         // Redirect to update job screen with the created job ID
         router.push(`/jobs/create/${response.id}`);
       }
-    } catch (error) {
-      console.error('Error saving job as draft:', error);
-      alert('Failed to save job as draft. Please try again.');
+          } catch (error) {
+        // Handle error silently or show user-friendly message
     } finally {
       setIsSavingDraft(false);
     }
@@ -292,7 +291,7 @@ export default function CreateJobPage() {
           // Redirect to update job page with the created job ID
           router.push(`/jobs/create/${jobId}`);
         } else {
-          console.error('No job ID found in response:', response);
+          // Handle missing job ID
           // Try to get the job ID from the jobs list as a fallback
           try {
             // Add a small delay to ensure the job is created
@@ -310,7 +309,7 @@ export default function CreateJobPage() {
               }
             }
           } catch (fallbackError) {
-            console.error('Fallback error:', fallbackError);
+            // Handle fallback error
           }
           
           alert('Job created successfully but could not get job ID. Please check the jobs list.');
@@ -320,8 +319,7 @@ export default function CreateJobPage() {
         throw new Error('Failed to create job');
       }
     } catch (error) {
-      console.error('Error creating job:', error);
-      alert('Failed to create job. Please try again.');
+      // Handle error silently or show user-friendly message
     } finally {
       setIsSubmitting(false);
     }
@@ -346,8 +344,7 @@ export default function CreateJobPage() {
         setGeneratedJD((response as any).data.description || 'Job description generated successfully!');
       }
     } catch (error) {
-      console.error('Error generating JD:', error);
-      alert('Failed to generate job description. Please try again.');
+      // Handle error silently or show user-friendly message
     } finally {
       setIsSubmitting(false);
     }

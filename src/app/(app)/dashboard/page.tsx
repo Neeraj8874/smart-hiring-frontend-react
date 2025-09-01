@@ -134,18 +134,16 @@ export default function DashboardPage() {
 
   const getJobRoleName = (jobRoleId: string) => {
     if (!Array.isArray(jobRoles)) {
-      console.warn('jobRoles is not an array:', jobRoles);
       return 'Unknown Role';
     }
-    return jobRoles.find((role: any) => role.id === jobRoleId)?.name || 'Unknown Role';
+    return jobRoles.find(role => role.id === jobRoleId)?.name || 'Unknown Role';
   };
 
   const getProjectName = (projectId: string) => {
     if (!Array.isArray(projects)) {
-      console.warn('projects is not an array:', projects);
       return 'Unknown Project';
     }
-    return projects.find((project: any) => project.id === projectId)?.name || 'Unknown Project';
+    return projects.find(project => project.id === projectId)?.name || 'Unknown Project';
   };
 
   const MetricCard = ({ 

@@ -196,7 +196,6 @@ export default function CandidatesPage() {
 
   // Selection handlers
   const handleSelectCandidate = (candidateId: string, checked: boolean) => {
-    console.log('Selecting candidate:', candidateId, 'checked:', checked);
     const newSelected = new Set(selectedCandidates);
     if (checked) {
       newSelected.add(candidateId);
@@ -209,7 +208,6 @@ export default function CandidatesPage() {
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       const allIds = candidates.map((candidate: any) => candidate.candidateJobId || candidate.id);
-      console.log('All candidate IDs for selection:', allIds);
       setSelectedCandidates(new Set(allIds));
     } else {
       setSelectedCandidates(new Set());
@@ -225,15 +223,11 @@ export default function CandidatesPage() {
       // Group candidates by job
       const candidatesByJob = new Map<string, string[]>();
       
-      console.log('Selected candidates:', selectedCandidates);
-      console.log('Candidates data sample:', candidates[0]);
-      
       candidates.forEach((candidate: any) => {
         const candidateId = candidate.candidateJobId || candidate.id;
         if (selectedCandidates.has(candidateId)) {
           // Try different possible job ID fields
           const jobId = candidate.job?.id || candidate.jobId || candidate.jobId || candidate.job?.jobId;
-          console.log(`Candidate ${candidateId} - job data:`, candidate.job, 'jobId:', jobId);
           
           if (jobId) {
             if (!candidatesByJob.has(jobId)) {
@@ -253,9 +247,6 @@ export default function CandidatesPage() {
         candidateIds
       }));
 
-      console.log('Candidates by job:', candidatesByJob);
-      console.log('Final payload:', payload);
-
       // Validate payload before sending
       if (payload.length === 0) {
         throw new Error('No valid candidates found to send test links');
@@ -268,7 +259,6 @@ export default function CandidatesPage() {
       setSelectedCandidates(new Set());
       
       // Show success message (you can add a toast notification here)
-      console.log('Test links sent successfully');
     } catch (error) {
       console.error('Error sending test links:', error);
       // Show error message (you can add a toast notification here)
