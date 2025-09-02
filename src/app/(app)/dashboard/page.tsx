@@ -69,7 +69,28 @@ export default function DashboardPage() {
   // Get user name from user context
   const userName = userLoading ? "User" : user?.name || "User";
 
-  // Fetch dashboard data
+  // Fetch dashboard analytics data
+  const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useQuery({
+    queryKey: ["dashboard", "analytics", refreshKey],
+    queryFn: () => dashboardAPI.getAnalytics(),
+    retry: 2,
+    retryDelay: 1000,
+  });
+
+  // Debug: Log analytics data
+  useEffect(() => {
+    if (analytics) {
+      console.log('Analytics data received:', analytics);
+      console.log('Top skills data:', analytics.topSkillsInDemand);
+    }
+    if (analyticsError) {
+      console.error('Analytics error:', analyticsError);
+    }
+  }, [analytics, analyticsError]);
+
+
+
+  // Fetch dashboard metrics data (fallback)
   const { data: metrics, isLoading: metricsLoading } = useQuery({
     queryKey: ["dashboard", "metrics", refreshKey],
     queryFn: () => dashboardAPI.getMetrics(),
@@ -106,30 +127,32 @@ export default function DashboardPage() {
     setRefreshKey(prev => prev + 1);
   };
 
-  // Mock data for charts (replace with real data when available)
+  // Analytics data is now fetched from the backend API
+
+  // Mock data for charts (keeping original data)
   const applicationsByStatus = [
-    { name: 'Applied', value: 45, color: '#0088FE' },
-    { name: 'Screening', value: 25, color: '#00C49F' },
-    { name: 'Interviewing', value: 15, color: '#FFBB28' },
-    { name: 'Offered', value: 10, color: '#FF8042' },
-    { name: 'Hired', value: 5, color: '#8884D8' }
+    { status: 'Applied', count: 45 },
+    { status: 'Screening', count: 23 },
+    { status: 'Interviewing', count: 18 },
+    { status: 'Offered', count: 8 },
+    { status: 'Hired', count: 12 }
   ];
 
   const topDepartments = [
-    { name: 'Engineering', applications: 120, growth: 12 },
-    { name: 'Sales', applications: 85, growth: 8 },
-    { name: 'Marketing', applications: 65, growth: -3 },
-    { name: 'HR', applications: 45, growth: 15 },
-    { name: 'Finance', applications: 35, growth: 5 }
+    { name: 'Engineering', count: 25 },
+    { name: 'Sales', count: 18 },
+    { name: 'Marketing', count: 15 },
+    { name: 'HR', count: 12 },
+    { name: 'Finance', count: 8 }
   ];
 
   const hiringTrends = [
-    { month: 'Jan', hired: 12, applied: 150 },
-    { month: 'Feb', hired: 18, applied: 180 },
-    { month: 'Mar', hired: 15, applied: 160 },
-    { month: 'Apr', hired: 22, applied: 200 },
-    { month: 'May', hired: 25, applied: 220 },
-    { month: 'Jun', hired: 30, applied: 250 }
+    { month: 'Jan', applications: 65, hires: 12 },
+    { month: 'Feb', applications: 78, hires: 15 },
+    { month: 'Mar', applications: 92, hires: 18 },
+    { month: 'Apr', applications: 85, hires: 16 },
+    { month: 'May', applications: 103, hires: 22 },
+    { month: 'Jun', applications: 95, hires: 19 }
   ];
 
   const getJobRoleName = (jobRoleId: string) => {
@@ -236,225 +259,231 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           title="Total Applications"
-          value={metrics?.totalApplications || 10}
-          subtitle="This month"
+          value={analytics?.summary?.totalCandidates || 0}
+          subtitle="Total candidates"
           icon={FileText}
           color="blue"
-          trend={12}
-          loading={metricsLoading}
+          trend={0}
+          loading={analyticsLoading}
         />
         <MetricCard
           title="Active Jobs"
-          value={metrics?.totalJobs || 0}
+          value={analytics?.summary?.activeJobs || 0}
           subtitle="Open positions"
           icon={Briefcase}
           color="green"
           trend={0}
+          loading={analyticsLoading}
+        />
+        <MetricCard
+          title="Total Jobs"
+          value={metrics?.totalJobs || 0}
+          subtitle="All job postings"
+          icon={Briefcase}
+          color="purple"
+          trend={0}
           loading={metricsLoading}
         />
         <MetricCard
-          title="Avg. Time to Hire"
-          value={`${metrics?.averageTimeToHire || 18} days`}
-          subtitle="Average duration"
-          icon={Clock}
-          color="gray"
-          trend={-2}
-          loading={metricsLoading}
-        />
-        <MetricCard
-          title="Success Rate"
-          value={`${metrics?.hiringRate || 0}%`}
-          subtitle="Hiring efficiency"
-          icon={TrendingUp}
-          color="gray"
-          trend={1.2}
+          title="Draft Jobs"
+          value={metrics?.activeJobs || 0}
+          subtitle="In preparation"
+          icon={FileText}
+          color="orange"
+          trend={0}
           loading={metricsLoading}
         />
       </div>
 
-      {/* Charts Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        {/* Hiring Trends */}
-        <Card className="border border-border rounded-lg">
-          <CardHeader>
-            <CardTitle className="text-lg sm:text-xl">Hiring Trends</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 sm:h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <RechartsLineChart data={hiringTrends}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <RechartsTooltip />
-                  <Line 
-                    type="monotone" 
-                    dataKey="applied" 
-                    stroke="#3B82F6" 
-                    strokeWidth={2}
-                    name="Applications"
-                  />
-                  <Line 
-                    type="monotone" 
-                    dataKey="hired" 
-                    stroke="#ccfbf1" 
-                    strokeWidth={2}
-                    name="Hires"
-                  />
-                </RechartsLineChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
+      
 
-        {/* Top Skills in Demand */}
-        <Card className="border border-border rounded-lg">
-          <CardHeader>
-            <CardTitle className="text-lg sm:text-xl">Top Skills in Demand</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64 sm:h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topDepartments}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <RechartsTooltip />
-                  <Bar dataKey="applications" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+             {/* Charts Section */}
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+         {/* Hiring Trends */}
+         <Card className="border border-border rounded-lg">
+           <CardHeader>
+             <CardTitle className="text-lg sm:text-xl">Hiring Trends</CardTitle>
+           </CardHeader>
+           <CardContent>
+             <div className="h-64 sm:h-80">
+               <ResponsiveContainer width="100%" height="100%">
+                 <RechartsLineChart data={hiringTrends}>
+                   <CartesianGrid strokeDasharray="3 3" />
+                   <XAxis dataKey="month" />
+                   <YAxis />
+                   <RechartsTooltip />
+                   <Line type="monotone" dataKey="applications" stroke="#3B82F6" strokeWidth={2} />
+                   <Line type="monotone" dataKey="hires" stroke="#10B981" strokeWidth={2} />
+                 </RechartsLineChart>
+               </ResponsiveContainer>
+             </div>
+           </CardContent>
+         </Card>
 
-      {/* Recent Activity */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        {/* Recent Jobs */}
-        <Card className="border border-border rounded-lg">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Job Postings</CardTitle>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/jobs">
-                  <Eye className="h-4 w-4 mr-2" />
-                  <span className="hidden sm:inline">View All</span>
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {jobsLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 bg-muted rounded animate-pulse" />
-                ))}
-              </div>
-            ) : (jobsData?.data?.data || []).length === 0 ? (
-              <div className="text-center py-8">
-                <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">No recent jobs</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {(jobsData?.data?.data || []).slice(0, 5).map((job: any) => (
-                  <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-foreground truncate">
-                        {getJobRoleName(job.jobRoleId)}
-                      </h4>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {getProjectName(job.projectId)}
-                      </p>
-                      <div className="flex items-center space-x-2 mt-2">
-                        <Badge variant={job.status === 'OPEN' ? 'default' : 'secondary'}>
-                          {job.status}
-                        </Badge>
-                        {job.isTestRequired && (
-                          <Badge variant="outline">Test Required</Badge>
-                        )}
-                      </div>
-                    </div>
-                    <Button variant="ghost" size="sm">
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+         {/* Top Skills in Demand */}
+         <Card className="border border-border rounded-lg">
+           <CardHeader>
+             <CardTitle className="text-lg sm:text-xl">Top Skills in Demand</CardTitle>
+           </CardHeader>
+           <CardContent>
+             <div className="h-64 sm:h-80">
+               {analyticsLoading ? (
+                 <div className="h-full flex items-center justify-center">
+                   <div className="text-center">
+                     <div className="w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"></div>
+                     <p className="text-sm text-muted-foreground">Loading chart...</p>
+                   </div>
+                 </div>
+               ) : analytics?.topSkillsInDemand?.skills?.length ? (
+                 <ResponsiveContainer width="100%" height="100%">
+                   <BarChart data={analytics.topSkillsInDemand.skills.slice(0, 5)}>
+                     <CartesianGrid strokeDasharray="3 3" />
+                     <XAxis dataKey="skillName" />
+                     <YAxis />
+                     <RechartsTooltip />
+                     <Bar dataKey="totalUsage" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
+                   </BarChart>
+                 </ResponsiveContainer>
+               ) : (
+                 <div className="h-full flex items-center justify-center">
+                   <div className="text-center">
+                     <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                     <p className="text-sm text-muted-foreground">No skills data available</p>
+                   </div>
+                 </div>
+               )}
+             </div>
+           </CardContent>
+         </Card>
+       </div>
 
-        {/* Recent Candidates */}
-        <Card className="border border-border rounded-lg">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Candidates</CardTitle>
-              <Button variant="outline" size="sm" asChild>
-                <Link href="/candidates">
-                  <Users className="h-4 w-4 mr-2" />
-                  <span className="hidden sm:inline">View All</span>
-                </Link>
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {candidatesLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 bg-muted rounded animate-pulse" />
-                ))}
-              </div>
-            ) : (candidatesData?.data?.candidates || []).length === 0 ? (
-              <div className="text-center py-8">
-                <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                <p className="text-muted-foreground">No recent candidates</p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {(candidatesData?.data?.candidates || []).slice(0, 5).map((candidate: any) => (
-                  <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
-                    <Avatar>
-                      <AvatarFallback>
-                        {candidate?.name?.charAt(0) || 'C'}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1 min-w-0">
-                      <h4 className="font-medium text-foreground truncate">
-                        {candidate?.name || 'Unknown Candidate'}
-                      </h4>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {candidate?.email || 'No email'}
-                      </p>
-                      <div className="flex items-center space-x-2 mt-2">
-                        <Badge 
-                          variant={
-                            candidate?.status === 'HIRED' ? 'default' : 
-                            candidate?.status === 'INTERVIEWING' ? 'secondary' : 'outline'
-                          }
-                        >
-                          {candidate?.status || 'Unknown'}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {candidate?.experience || 0} years exp
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex space-x-1">
-                      <Button variant="ghost" size="sm">
-                        <Mail className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="sm">
-                        <Phone className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+             {/* Recent Activity */}
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
+         {/* Recent Jobs */}
+         <Card className="border border-border rounded-lg">
+           <CardHeader>
+             <div className="flex items-center justify-between">
+               <CardTitle className="text-lg sm:text-xl">Recent Job Postings</CardTitle>
+               <Button variant="outline" size="sm" asChild>
+                 <Link href="/jobs">
+                   <Eye className="h-4 w-4 mr-2" />
+                   <span className="hidden sm:inline">View All</span>
+                 </Link>
+               </Button>
+             </div>
+           </CardHeader>
+           <CardContent>
+             {jobsLoading ? (
+               <div className="space-y-4">
+                 {[1, 2, 3].map((i) => (
+                   <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+                 ))}
+               </div>
+             ) : (jobsData?.data?.data || []).length === 0 ? (
+               <div className="text-center py-8">
+                 <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                 <p className="text-muted-foreground">No recent jobs</p>
+               </div>
+             ) : (
+               <div className="space-y-4">
+                 {(jobsData?.data?.data || []).slice(0, 5).map((job: any) => (
+                   <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
+                     <div className="flex-1 min-w-0">
+                       <h4 className="font-medium text-foreground truncate">
+                         {getJobRoleName(job.jobRoleId)}
+                       </h4>
+                       <p className="text-sm text-muted-foreground truncate">
+                         {getProjectName(job.projectId)}
+                       </p>
+                       <div className="flex items-center space-x-2 mt-2">
+                         <Badge variant={job.status === 'OPEN' ? 'default' : 'secondary'}>
+                           {job.status}
+                         </Badge>
+                         {job.isTestRequired && (
+                           <Badge variant="outline">Test Required</Badge>
+                         )}
+                       </div>
+                     </div>
+                     <Button variant="ghost" size="sm">
+                       <Eye className="h-4 w-4" />
+                     </Button>
+                   </div>
+                 ))}
+               </div>
+             )}
+           </CardContent>
+         </Card>
+
+         {/* Recent Candidates */}
+         <Card className="border border-border rounded-lg">
+           <CardHeader>
+             <div className="flex items-center justify-between">
+               <CardTitle className="text-lg sm:text-xl">Recent Candidates</CardTitle>
+               <Button variant="outline" size="sm" asChild>
+                 <Link href="/candidates">
+                   <Users className="h-4 w-4 mr-2" />
+                   <span className="hidden sm:inline">View All</span>
+                 </Link>
+               </Button>
+             </div>
+           </CardHeader>
+           <CardContent>
+             {candidatesLoading ? (
+               <div className="space-y-4">
+                 {[1, 2, 3].map((i) => (
+                   <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+                 ))}
+               </div>
+             ) : (candidatesData?.data?.candidates || []).length === 0 ? (
+               <div className="text-center py-8">
+                 <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                 <p className="text-muted-foreground">No recent candidates</p>
+               </div>
+             ) : (
+               <div className="space-y-4">
+                 {(candidatesData?.data?.candidates || []).slice(0, 5).map((candidate: any) => (
+                   <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
+                     <Avatar>
+                       <AvatarFallback>
+                         {candidate?.name?.charAt(0) || 'C'}
+                       </AvatarFallback>
+                     </Avatar>
+                     <div className="flex-1 min-w-0">
+                       <h4 className="font-medium text-foreground truncate">
+                         {candidate?.name || 'Unknown Candidate'}
+                       </h4>
+                       <p className="text-sm text-muted-foreground truncate">
+                         {candidate?.email || 'No email'}
+                       </p>
+                       <div className="flex items-center space-x-2 mt-2">
+                         <Badge 
+                           variant={
+                             candidate?.status === 'HIRED' ? 'default' : 
+                             candidate?.status === 'INTERVIEWING' ? 'secondary' : 'outline'
+                           }
+                         >
+                           {candidate?.status || 'Unknown'}
+                         </Badge>
+                         <span className="text-xs text-muted-foreground">
+                           {candidate?.experience || 0} years exp
+                         </span>
+                       </div>
+                     </div>
+                     <div className="flex space-x-1">
+                       <Button variant="ghost" size="sm">
+                         <Mail className="h-4 w-4" />
+                       </Button>
+                       <Button variant="ghost" size="sm">
+                         <Phone className="h-4 w-4" />
+                       </Button>
+                     </div>
+                   </div>
+                 ))}
+               </div>
+             )}
+           </CardContent>
+         </Card>
+       </div>
 
       {/* Quick Actions */}
       <Card>
