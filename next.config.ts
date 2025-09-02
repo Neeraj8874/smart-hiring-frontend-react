@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Ensure Turbopack treats this directory as the workspace root
+  async rewrites() {
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`, // proxy to backend
+      },
+    ];
+  },
   turbopack: {
     root: __dirname,
   },
