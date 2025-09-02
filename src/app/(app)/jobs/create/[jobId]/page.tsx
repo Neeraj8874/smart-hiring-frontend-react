@@ -52,10 +52,9 @@ export default function UpdateJobPage() {
     // Fetch existing job data
   useEffect(() => {
     const fetchJobData = async () => {
-      if (!jobId || jobId === 'undefined') {
-        console.error('Invalid job ID:', jobId);
-        alert('Invalid job ID. Redirecting to jobs list.');
-        router.push('/jobs');
+      if (!jobId || jobId === 'new') {
+        // Handle invalid job ID
+        router.push('/jobs/create');
         return;
       }
       
@@ -66,12 +65,12 @@ export default function UpdateJobPage() {
         try {
           response = await jobsAPI.getById(jobId);
         } catch (apiError) {
-          console.error('API call failed:', apiError);
+          // Handle API error
           // Try alternative endpoint
           try {
             response = await jobsAPI.getPreviewById(jobId);
           } catch (altError) {
-            console.error('Alternative API call also failed:', altError);
+            // Handle alternative API error
             throw apiError; // Throw the original error
           }
         }
@@ -112,7 +111,6 @@ export default function UpdateJobPage() {
           
           // Check if we have the essential data
           if (!transformedData.jobRole && !transformedData.project && !transformedData.country && !transformedData.jobType) {
-            console.warn('Essential job data is missing. This might indicate an API response structure issue.');
             // Set minimal data to prevent errors
             setJobData({
               ...transformedData,
@@ -126,7 +124,7 @@ export default function UpdateJobPage() {
           }
         }
       } catch (error) {
-        console.error('Error fetching job data:', error);
+        // Handle error silently or show user-friendly message
         
         // For debugging, create some test data
         const testData: JobFormData = {

@@ -197,8 +197,7 @@ export default function AdminPage() {
             }
             rolesMap[user.id] = roleIds;
           } catch (error) {
-            console.error(`Error fetching roles for user ${user.name}:`, error);
-            rolesMap[user.id] = [];
+            // Handle error silently or show user-friendly message
           }
         }
         setUserRoles(rolesMap);
@@ -426,7 +425,6 @@ export default function AdminPage() {
       return [];
     }
     if (!Array.isArray(roles)) {
-      console.warn('roles is not an array:', roles);
       return roleIds.map(() => 'Unknown Role');
     }
     

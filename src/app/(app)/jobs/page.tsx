@@ -41,7 +41,6 @@ import {
   MoreHorizontal, 
   Eye, 
   Edit, 
-  Trash2, 
   Plus,
   MapPin,
   Building,
@@ -62,15 +61,15 @@ import {
   TrendingUp,
   TrendingDown,
   Upload,
-  Lock,
   Send,
   ArrowUp,
-  X,
-  Star
+  Star,
+  Check
 } from "lucide-react";
-import { jobsAPI, jobsMetaAPI, type Job } from "@/lib/api-services";
+import { jobsAPI, jobsMetaAPI, candidatesAPI, type Job, type CandidatesResponse } from "@/lib/api-services";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import ResumeUploader from "@/components/resume/ResumeUploader";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Pagination,
   PaginationContent,
@@ -80,6 +79,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+
 
 const JOB_STATUSES = [
   { 
@@ -135,6 +135,11 @@ export default function JobsPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'candidates'>('overview');
 
+  // Candidates state
+  const [candidateSearchTerm, setCandidateSearchTerm] = useState("");
+  const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
+  const [isSendingTests, setIsSendingTests] = useState(false);
+
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
     queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, projectFilter, employmentTypeFilter, testRequiredFilter, sortBy, sortOrder],
@@ -172,6 +177,13 @@ export default function JobsPage() {
   const { data: employmentTypesResponse } = useQuery({
     queryKey: ["employment-types"],
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
+  });
+
+  // Fetch candidates for the selected job
+  const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
+    queryKey: ["candidates", selectedJob?.id],
+    queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
+    enabled: !!selectedJob && activeTab === 'candidates',
   });
 
   // Helper function to get data from API responses
@@ -682,7 +694,14 @@ export default function JobsPage() {
                         </CardContent>
                       </Card>
                     </SheetTrigger>
-                    <SheetContent side="right" className="w-full sm:w-[80vw] md:w-[70vw] lg:w-[60vw] xl:w-[50vw] max-w-[900px] p-0">
+                    <SheetContent 
+                      side="right" 
+                      className="w-full sm:w-[85vw] md:w-[75vw] lg:w-[70vw] xl:w-[65vw] !max-w-[1200px] !sm:max-w-[85vw] !md:max-w-[75vw] !lg:max-w-[70vw] !xl:max-w-[65vw] p-0 job-details-drawer"
+                      style={{
+                        maxWidth: '1200px !important',
+                        width: '85vw !important'
+                      }}
+                    >
                       {selectedJob && (
                         <div className="flex flex-col h-full">
                           {/* Header */}
@@ -830,9 +849,41 @@ export default function JobsPage() {
                                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                                       <Input 
                                         placeholder="Search candidates..." 
+                                        value={candidateSearchTerm}
+                                        onChange={(e) => setCandidateSearchTerm(e.target.value)}
                                         className="pl-10"
                                       />
                                     </div>
+                                    <Button 
+                                      className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                                      disabled={selectedCandidates.size === 0 || isSendingTests}
+                                      onClick={async () => {
+                                        if (selectedCandidates.size === 0) return;
+                                        setIsSendingTests(true);
+                                        try {
+                                          await candidatesAPI.sendTestLinks([{
+                                            jobId: selectedJob!.id,
+                                            userId: "current-user-id", // Replace with actual user ID
+                                            candidateIds: Array.from(selectedCandidates)
+                                          }]);
+                                          setSelectedCandidates(new Set());
+                                          // Show success message
+                                        } catch (error) {
+
+                                          // Show error message
+                                        } finally {
+                                          setIsSendingTests(false);
+                                        }
+                                      }}
+                                    >
+                                      <Send className="h-4 w-4 mr-2" />
+                                      <span className="hidden sm:inline">
+                                        {isSendingTests ? 'Sending...' : `Send Tests (${selectedCandidates.size})`}
+                                      </span>
+                                      <span className="sm:hidden">
+                                        {isSendingTests ? 'Sending...' : `Send (${selectedCandidates.size})`}
+                                      </span>
+                                    </Button>
                                     <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
                                       <Upload className="h-4 w-4 mr-2" />
                                       <span className="hidden sm:inline">Upload Resume</span>
@@ -844,83 +895,116 @@ export default function JobsPage() {
                                 {/* Candidates Table */}
                                 <div className="space-y-3">
                                   {/* Table Header - Hidden on mobile */}
-                                  <div className="hidden sm:grid grid-cols-4 gap-4 text-sm font-medium text-muted-foreground pb-2 border-b">
-                                    <div>Candidate</div>
+                                  <div className="hidden sm:grid grid-cols-5 gap-4 text-sm font-medium text-muted-foreground pb-2 border-b">
+                                    <div className="flex items-center gap-2">
+                                      <Checkbox 
+                                        checked={selectedCandidates.size > 0 && selectedCandidates.size === (candidatesResponse?.data?.candidates?.length || 0)}
+                                        onCheckedChange={(checked) => {
+                                          if (checked) {
+                                            setSelectedCandidates(new Set(candidatesResponse?.data?.candidates?.map((c: any) => c.id) || []));
+                                          } else {
+                                            setSelectedCandidates(new Set());
+                                          }
+                                        }}
+                                      />
+                                      <span>Candidate</span>
+                                    </div>
                                     <div>AI Match</div>
                                     <div>Status</div>
                                     <div>Applied</div>
+                                    <div>Actions</div>
                                   </div>
 
                                   {/* Candidate Rows */}
                                   <div className="space-y-3">
-                                    {/* John Doe */}
-                                    <div className="sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-3 border-b">
-                                      <div className="flex items-center gap-3 mb-2 sm:mb-0">
-                                        <Avatar className="h-8 w-8">
-                                          <AvatarFallback className="bg-gray-200 text-gray-700">J</AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                          <div className="font-medium">John Doe</div>
-                                          <div className="text-sm text-muted-foreground">john.doe@email.com</div>
-                                        </div>
+                                    {candidatesLoading ? (
+                                      <div className="text-center py-8">
+                                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0d9488] mx-auto"></div>
+                                        <p className="text-sm text-muted-foreground mt-2">Loading candidates...</p>
                                       </div>
-                                      <div className="flex items-center gap-1 mb-2 sm:mb-0">
-                                        <Star className="h-4 w-4 text-yellow-500" />
-                                        <span className="text-sm">92%</span>
+                                    ) : candidatesResponse?.data?.candidates && candidatesResponse.data.candidates.length > 0 ? (
+                                      candidatesResponse.data.candidates
+                                    .filter((candidate: any) => 
+                                          candidateSearchTerm === "" || 
+                                          candidate.name?.toLowerCase().includes(candidateSearchTerm.toLowerCase()) ||
+                                          candidate.email?.toLowerCase().includes(candidateSearchTerm.toLowerCase())
+                                        )
+                                        .map((candidate: any) => (
+                                          <div key={candidate.id} className="sm:grid sm:grid-cols-5 sm:gap-4 sm:items-center py-3 border-b">
+                                            <div className="flex items-center gap-3 mb-2 sm:mb-0">
+                                              <Checkbox 
+                                                checked={selectedCandidates.has(candidate.id)}
+                                                onCheckedChange={(checked) => {
+                                                  const newSelected = new Set(selectedCandidates);
+                                                  if (checked) {
+                                                    newSelected.add(candidate.id);
+                                                  } else {
+                                                    newSelected.delete(candidate.id);
+                                                  }
+                                                  setSelectedCandidates(newSelected);
+                                                }}
+                                              />
+                                              <Avatar className="h-8 w-8">
+                                                <AvatarFallback className="bg-gray-200 text-gray-700">
+                                                  {candidate.name?.charAt(0) || 'C'}
+                                                </AvatarFallback>
+                                              </Avatar>
+                                              <div>
+                                                <div className="font-medium">{candidate.name || 'Unknown'}</div>
+                                                <div className="text-sm text-muted-foreground">{candidate.email || 'No email'}</div>
+                                              </div>
+                                            </div>
+                                            <div className="flex items-center gap-1 mb-2 sm:mb-0">
+                                              <Star className="h-4 w-4 text-yellow-500" />
+                                                                                             <span className="text-sm">{candidate.experience || 'N/A'} years</span>
+                                            </div>
+                                            <div className="mb-2 sm:mb-0">
+                                                                                             <Badge className={`${
+                                                 candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
+                                                 candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                                                 candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                                                 'bg-gray-100 text-gray-800 border-gray-200'
+                                               }`}>
+                                                 {candidate.status || 'Unknown'}
+                                               </Badge>
+                                            </div>
+                                                                                         <div className="text-sm text-muted-foreground mb-2 sm:mb-0">
+                                               {candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString() : 'N/A'}
+                                             </div>
+                                            <div className="flex items-center gap-2 mb-2 sm:mb-0">
+                                              <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-7 px-2 text-xs"
+                                                onClick={() => {
+                                                  // Handle view candidate details
+                                                }}
+                                              >
+                                                <Eye className="h-3 w-3" />
+                                              </Button>
+                                              <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-7 px-2 text-xs"
+                                                onClick={() => {
+                                                  // Handle send individual test
+                                                  const newSelected = new Set(selectedCandidates);
+                                                  newSelected.add(candidate.id);
+                                                  setSelectedCandidates(newSelected);
+                                                }}
+                                              >
+                                                <Send className="h-3 w-3" />
+                                              </Button>
+                                            </div>
+                                          </div>
+                                        ))
+                                    ) : (
+                                      <div className="text-center py-8">
+                                        <Users className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                                        <p className="text-sm text-muted-foreground">No candidates found for this job.</p>
+                                        <p className="text-xs text-muted-foreground mt-1">Upload resumes to get started.</p>
                                       </div>
-                                      <div className="mb-2 sm:mb-0">
-                                        <Badge className="bg-green-100 text-green-800 border-green-200">Applied</Badge>
-                                      </div>
-                                      <div className="text-sm text-muted-foreground">2024-01-15</div>
-                                    </div>
-
-                                    {/* Jane Smith */}
-                                    <div className="sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-3 border-b">
-                                      <div className="flex items-center gap-3 mb-2 sm:mb-0">
-                                        <Avatar className="h-8 w-8">
-                                          <AvatarFallback className="bg-gray-200 text-gray-700">J</AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                          <div className="font-medium">Jane Smith</div>
-                                          <div className="text-sm text-muted-foreground">jane.smith@email.com</div>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-1 mb-2 sm:mb-0">
-                                        <Star className="h-4 w-4 text-yellow-500" />
-                                        <span className="text-sm">88%</span>
-                                      </div>
-                                      <div className="mb-2 sm:mb-0">
-                                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">Interview</Badge>
-                                      </div>
-                                      <div className="text-sm text-muted-foreground">2024-01-14</div>
-                                    </div>
-
-                                    {/* Mike Johnson */}
-                                    <div className="sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-3 border-b">
-                                      <div className="flex items-center gap-3 mb-2 sm:mb-0">
-                                        <Avatar className="h-8 w-8">
-                                          <AvatarFallback className="bg-gray-200 text-gray-700">M</AvatarFallback>
-                                        </Avatar>
-                                        <div>
-                                          <div className="font-medium">Mike Johnson</div>
-                                          <div className="text-sm text-muted-foreground">mike.johnson@email.com</div>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-1 mb-2 sm:mb-0">
-                                        <Star className="h-4 w-4 text-yellow-500" />
-                                        <span className="text-sm">85%</span>
-                                      </div>
-                                      <div className="mb-2 sm:mb-0">
-                                        <Badge className="bg-gray-100 text-gray-800 border-gray-200">Review</Badge>
-                                      </div>
-                                      <div className="text-sm text-muted-foreground">2024-01-13</div>
-                                    </div>
-                                  </div>
-
-                                  {/* Pagination */}
-                                  <div className="flex justify-center sm:justify-end gap-2 mt-6">
-                                    <Button variant="outline" size="sm">Previous</Button>
-                                    <Button variant="outline" size="sm">Next</Button>
+                                    )}
                                   </div>
                                 </div>
                               </>
@@ -1087,7 +1171,7 @@ export default function JobsPage() {
           jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
           onClose={() => setShowResumeUploader(false)}
           onSuccess={(data) => {
-            console.log('Resume upload successful:', data);
+  
             setShowResumeUploader(false);
             // Optionally refresh the page or show a success message
           }}

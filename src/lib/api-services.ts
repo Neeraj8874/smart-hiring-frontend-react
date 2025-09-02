@@ -201,6 +201,116 @@ export interface Candidate {
   updatedAt: string;
 }
 
+export interface JobCandidate {
+  id: string;
+  candidateId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  status: string;
+  testLink: string | null;
+  testSentAt: string | null;
+  testCompletedAt: string | null;
+  appliedAt: string;
+  updatedAt: string;
+  job: {
+    id: string;
+    jobId: string;
+    description: string | null;
+    jobSummary: string;
+    isTestRequired: boolean;
+    jobRole: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    jobType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    country: { id: string; name: string; currency: string; currencySymbol: string; isActive: boolean; createdAt: string; updatedAt: string };
+    project: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    employmentType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    workingCondition: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    currentStatus: { id: string; isActive: boolean; status: string; jobId: string; createdById: string; updatedById: string; createdAt: string; updatedAt: string };
+  };
+  resumes: Array<{
+    id: string;
+    resumeUrl: string;
+    uploadedAt: string;
+    parsedData: {
+      name: string;
+      email: string;
+      phone: string;
+      skills: string[];
+      rawText: string;
+      education: string;
+      experience: string;
+    };
+  }>;
+  latestResume: {
+    id: string;
+    resumeUrl: string;
+    uploadedAt: string;
+    parsedData: {
+      name: string;
+      email: string;
+      phone: string;
+      skills: string[];
+      rawText: string;
+      education: string;
+      experience: string;
+    };
+  };
+  testReports: any[];
+  latestTestReport: any;
+  latestTestScore: any;
+  latestTestPassed: any;
+  hasResume: boolean;
+  hasTestReport: boolean;
+  latestResumeDate: string;
+  daysSinceApplied: number;
+  testStatus: string;
+}
+
+export interface CandidatesSummary {
+  totalCandidates: number;
+  candidatesWithResumes: number;
+  candidatesWithTestReports: number;
+  candidatesWithPassedTests: number;
+  candidatesByStatus: Record<string, number>;
+}
+
+export interface JobDetails {
+  id: string;
+  jobId: string;
+  description: string | null;
+  jobSummary: string;
+  isTestRequired: boolean;
+  jobRole: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  jobType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  country: { id: string; name: string; currency: string; currencySymbol: string; isActive: boolean; createdAt: string; updatedAt: string };
+  project: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  employmentType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  workingCondition: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  currentStatus: { id: string; isActive: boolean; status: string; jobId: string; createdById: string; updatedById: string; createdAt: string; updatedAt: string };
+}
+
+export interface CandidatesResponse {
+  success: boolean;
+  data: {
+    job: JobDetails;
+    pagination: {
+      page: number;
+      limit: number;
+      totalPages: number;
+      totalItems: number;
+      hasNextPage: boolean;
+      hasPrevPage: boolean;
+    };
+    appliedFilters: Record<string, any>;
+    sorting: Record<string, any>;
+    candidates: JobCandidate[];
+    summary: CandidatesSummary;
+  };
+  message: string;
+  error: Record<string, unknown>;
+}
+
 export interface Application {
   id: string;
   jobId: string;
@@ -772,6 +882,10 @@ export const candidatesAPI = {
     formData.append('jobId', jobId);
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
+  },
+  
+  getByJobId: async (jobId: string) => {
+    return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}`);
   },
   
   getAll: async (params?: { sortBy?: string; order?: 'asc' | 'desc' }) => {

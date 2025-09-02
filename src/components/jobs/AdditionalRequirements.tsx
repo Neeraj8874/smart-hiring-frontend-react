@@ -125,10 +125,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   };
 
   const removeSkill = (index: number) => {
-    console.log('Removing skill at index:', index);
-    console.log('Current skills:', data.skills);
     const newSkills = data.skills.filter((_, i) => i !== index);
-    console.log('New skills:', newSkills);
     onUpdate({ skills: newSkills });
   };
 
@@ -228,7 +225,6 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      console.log('X clicked for skill at index:', index);
                       removeSkill(index);
                     }}
                   >
@@ -415,10 +411,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      console.log('X clicked for qualification:', qualificationId);
-                      console.log('Current qualifications:', data.minQualifications);
                       const newQualifications = data.minQualifications.filter(id => id !== qualificationId);
-                      console.log('New qualifications:', newQualifications);
                       onUpdate({
                         minQualifications: newQualifications
                       });

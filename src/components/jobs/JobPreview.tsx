@@ -170,12 +170,11 @@ export default function JobPreview({
         }
       }
       
-      if (!jobId) {
-        console.error('No job ID found. Cannot generate JD without a job ID.');
-        alert('No job ID found. Please ensure the job is created first.');
-        setSubmissionStep('idle');
-        return;
-      }
+              if (!jobId) {
+          // Handle missing job ID
+          setSubmissionStep('idle');
+          return;
+        }
 
       // Call the generate-jd API using the API service
       const response = await jobsAPI.generateJD(jobId);
@@ -187,10 +186,9 @@ export default function JobPreview({
       } else {
         throw new Error('Failed to generate job description');
       }
-    } catch (error) {
-      console.error('Error generating job description:', error);
-      setSubmissionStep('idle');
-      alert('Failed to generate job description. Please try again.');
+          } catch (error) {
+        setSubmissionStep('idle');
+        // Handle error silently or show user-friendly message
     }
   };
 
