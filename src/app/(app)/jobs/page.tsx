@@ -713,6 +713,9 @@ export default function JobsPage() {
                         width: '85vw !important'
                       }}
                     >
+                      <SheetTitle className="sr-only">
+                        Job Details - {selectedJob?.jobRole?.name || 'Untitled Job'}
+                      </SheetTitle>
                       {selectedJob && (
                         <div className="flex flex-col h-full">
                           {/* Header */}
@@ -765,7 +768,9 @@ export default function JobsPage() {
                               >
                                 <span className="hidden sm:inline">Candidates</span>
                                 <span className="sm:hidden">Candidates</span>
-                                <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">3</Badge>
+                                <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
+                                  {candidatesResponse?.data?.candidates?.length || 0}
+                                </Badge>
                               </button>
                             </div>
                           </div>
@@ -776,9 +781,17 @@ export default function JobsPage() {
                               <>
                                 {/* Status Tag */}
                                 <div className="mb-6">
-                                  <Badge className="bg-green-500 text-white px-3 py-1">
-                                    Draft
-                                  </Badge>
+                                  <div className="flex items-center justify-between">
+                                    <Badge className="bg-green-500 text-white px-3 py-1">
+                                      {selectedJob.currentStatus?.status || 'Draft'}
+                                    </Badge>
+                                    <div className="text-right">
+                                      <p className="text-sm text-muted-foreground">Job ID</p>
+                                      <p className="text-lg font-mono font-semibold">
+                                        {candidatesResponse?.data?.job?.jobId || selectedJob.id}
+                                      </p>
+                                    </div>
+                                  </div>
                                 </div>
 
                                 {/* Summary Cards */}
@@ -788,7 +801,9 @@ export default function JobsPage() {
                                       <Users className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
                                       <div>
                                         <p className="text-sm font-medium">Applications</p>
-                                        <p className="text-xl sm:text-2xl font-bold">0</p>
+                                        <p className="text-xl sm:text-2xl font-bold">
+                                          {candidatesResponse?.data?.candidates?.length || 0}
+                                        </p>
                                       </div>
                                     </div>
                                   </Card>
@@ -797,7 +812,46 @@ export default function JobsPage() {
                                       <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
                                       <div>
                                         <p className="text-sm font-medium">Posted</p>
-                                        <p className="text-xl sm:text-2xl font-bold">N/A</p>
+                                        <p className="text-xl sm:text-2xl font-bold">
+                                          {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleDateString() : 'N/A'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                </div>
+
+                                {/* Additional Analytics Cards */}
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                                  <Card className="p-4">
+                                    <div className="flex items-center gap-3">
+                                      <MapPin className="h-5 w-5 text-muted-foreground" />
+                                      <div>
+                                        <p className="text-sm font-medium">Location</p>
+                                        <p className="text-lg font-semibold">
+                                          {selectedJob.country?.name || 'Remote'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                  <Card className="p-4">
+                                    <div className="flex items-center gap-3">
+                                      <Clock className="h-5 w-5 text-muted-foreground" />
+                                      <div>
+                                        <p className="text-sm font-medium">Job Type</p>
+                                        <p className="text-lg font-semibold">
+                                          {selectedJob.jobType?.name || 'Full-time'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                  <Card className="p-4">
+                                    <div className="flex items-center gap-3">
+                                      <DollarSign className="h-5 w-5 text-muted-foreground" />
+                                      <div>
+                                        <p className="text-sm font-medium">Salary Range</p>
+                                        <p className="text-lg font-semibold">
+                                          {getSalaryRange(selectedJob) || 'Competitive'}
+                                        </p>
                                       </div>
                                     </div>
                                   </Card>
@@ -806,18 +860,52 @@ export default function JobsPage() {
                                 {/* Job Information */}
                                 <div className="mb-6">
                                   <h3 className="text-lg font-semibold mb-3">Job Information</h3>
-                                  <div className="space-y-2">
-                                    <div className="flex items-center gap-2 text-sm">
-                                      <MapPin className="h-4 w-4 text-muted-foreground" />
-                                      <span>{selectedJob.workingCondition?.name || 'Remote'}</span>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div className="space-y-3">
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Working Condition</p>
+                                          <p className="text-sm font-medium">{selectedJob.workingCondition?.name || 'Remote'}</p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <Clock className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Employment Type</p>
+                                          <p className="text-sm font-medium">{selectedJob.employmentType?.name || 'Full-time'}</p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Salary Range</p>
+                                          <p className="text-sm font-medium">{getSalaryRange(selectedJob) || 'Competitive'}</p>
+                                        </div>
+                                      </div>
                                     </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                      <Clock className="h-4 w-4 text-muted-foreground" />
-                                      <span>{selectedJob.jobType?.name || 'Full-time'}</span>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-sm">
-                                      <DollarSign className="h-4 w-4 text-muted-foreground" />
-                                      <span>{getSalaryRange(selectedJob) || 'Competitive'}</span>
+                                    <div className="space-y-3">
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <Users className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Job Role</p>
+                                          <p className="text-sm font-medium">{selectedJob.jobRole?.name || 'N/A'}</p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Country</p>
+                                          <p className="text-sm font-medium">{selectedJob.country?.name || 'Remote'}</p>
+                                        </div>
+                                      </div>
+                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
+                                        <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                                        <div>
+                                          <p className="text-xs text-muted-foreground">Test Required</p>
+                                          <p className="text-sm font-medium">{selectedJob.isTestRequired ? 'Yes' : 'No'}</p>
+                                        </div>
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
@@ -829,6 +917,62 @@ export default function JobsPage() {
                                     {selectedJob.project?.name || 'N/A'}
                                   </Badge>
                                 </div>
+
+                                {/* Candidate Analytics Summary */}
+                                {candidatesResponse?.data?.summary && (
+                                  <div className="mb-6">
+                                    <h3 className="text-lg font-semibold mb-3">Candidate Analytics</h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                      <Card className="p-4 bg-blue-50 border-blue-200">
+                                        <div className="text-center">
+                                          <p className="text-sm text-blue-600 font-medium">Total Candidates</p>
+                                          <p className="text-2xl font-bold text-blue-800">
+                                            {candidatesResponse.data.summary.totalCandidates}
+                                          </p>
+                                        </div>
+                                      </Card>
+                                      <Card className="p-4 bg-green-50 border-green-200">
+                                        <div className="text-center">
+                                          <p className="text-sm text-green-600 font-medium">With Resumes</p>
+                                          <p className="text-2xl font-bold text-green-800">
+                                            {candidatesResponse.data.summary.candidatesWithResumes}
+                                          </p>
+                                        </div>
+                                      </Card>
+                                      <Card className="p-4 bg-purple-50 border-purple-200">
+                                        <div className="text-center">
+                                          <p className="text-sm text-purple-600 font-medium">Test Reports</p>
+                                          <p className="text-2xl font-bold text-purple-800">
+                                            {candidatesResponse.data.summary.candidatesWithTestReports}
+                                          </p>
+                                        </div>
+                                      </Card>
+                                      <Card className="p-4 bg-orange-50 border-orange-200">
+                                        <div className="text-center">
+                                          <p className="text-sm text-orange-600 font-medium">Passed Tests</p>
+                                          <p className="text-2xl font-bold text-orange-800">
+                                            {candidatesResponse.data.summary.candidatesWithPassedTests}
+                                          </p>
+                                        </div>
+                                      </Card>
+                                    </div>
+                                    
+                                    {/* Status Breakdown */}
+                                    {candidatesResponse.data.summary.candidatesByStatus && 
+                                     Object.keys(candidatesResponse.data.summary.candidatesByStatus).length > 0 && (
+                                      <div className="mt-4">
+                                        <h4 className="text-md font-medium mb-2 text-gray-700">Status Breakdown</h4>
+                                        <div className="flex flex-wrap gap-2">
+                                          {Object.entries(candidatesResponse.data.summary.candidatesByStatus).map(([status, count]) => (
+                                            <Badge key={status} variant="secondary" className="px-3 py-1">
+                                              {status}: {count}
+                                            </Badge>
+                                          ))}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
 
                                 {/* Description */}
                                 <div className="mb-6">
@@ -906,13 +1050,13 @@ export default function JobsPage() {
                                 {/* Candidates Table */}
                                 <div className="space-y-3">
                                   {/* Table Header - Hidden on mobile */}
-                                  <div className="hidden sm:grid grid-cols-5 gap-4 text-sm font-medium text-muted-foreground pb-2 border-b">
+                                  <div className="hidden sm:grid grid-cols-4 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b border-gray-200">
                                     <div className="flex items-center gap-2">
                                       <Checkbox 
                                         checked={selectedCandidates.size > 0 && selectedCandidates.size === (candidatesResponse?.data?.candidates?.length || 0)}
                                         onCheckedChange={(checked) => {
                                           if (checked) {
-                                            setSelectedCandidates(new Set(candidatesResponse?.data?.candidates?.map((c: any) => c.id) || []));
+                                            setSelectedCandidates(new Set(candidatesResponse?.data?.candidates?.map((c: any) => c.candidateId) || []));
                                           } else {
                                             setSelectedCandidates(new Set());
                                           }
@@ -920,9 +1064,8 @@ export default function JobsPage() {
                                       />
                                       <span>Candidate</span>
                                     </div>
-                                    <div>AI Match</div>
+                                    <div>Skills</div>
                                     <div>Status</div>
-                                    <div>Applied</div>
                                     <div>Actions</div>
                                   </div>
 
@@ -935,77 +1078,108 @@ export default function JobsPage() {
                                       </div>
                                     ) : candidatesResponse?.data?.candidates && candidatesResponse.data.candidates.length > 0 ? (
                                       candidatesResponse.data.candidates
-                                    .filter((candidate: { id: string; name?: string; email?: string }) => 
+                                    .filter((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string }) => 
                                           candidateSearchTerm === "" || 
-                                          candidate.name?.toLowerCase().includes(candidateSearchTerm.toLowerCase()) ||
+                                          (candidate.firstName && candidate.lastName && 
+                                           `${candidate.firstName} ${candidate.lastName}`.toLowerCase().includes(candidateSearchTerm.toLowerCase())) ||
                                           candidate.email?.toLowerCase().includes(candidateSearchTerm.toLowerCase())
                                         )
-                                        .map((candidate: { id: string; name?: string; email?: string; experience?: string; status?: string; createdAt?: string }) => (
-                                          <div key={candidate.id} className="sm:grid sm:grid-cols-5 sm:gap-4 sm:items-center py-3 border-b">
+                                        .map((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string; status?: string; latestResume?: any; hasResume?: boolean; phone?: string }) => (
+                                          <div key={candidate.id} className="block sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                             <div className="flex items-center gap-3 mb-2 sm:mb-0">
                                               <Checkbox 
-                                                checked={selectedCandidates.has(candidate.id)}
+                                                checked={selectedCandidates.has(candidate.candidateId)}
                                                 onCheckedChange={(checked) => {
                                                   const newSelected = new Set(selectedCandidates);
                                                   if (checked) {
-                                                    newSelected.add(candidate.id);
+                                                    newSelected.add(candidate.candidateId);
                                                   } else {
-                                                    newSelected.delete(candidate.id);
+                                                    newSelected.delete(candidate.candidateId);
                                                   }
                                                   setSelectedCandidates(newSelected);
                                                 }}
                                               />
                                               <Avatar className="h-8 w-8">
                                                 <AvatarFallback className="bg-gray-200 text-gray-700">
-                                                  {candidate.name?.charAt(0) || 'C'}
+                                                  {candidate.firstName?.charAt(0) || candidate.lastName?.charAt(0) || 'C'}
                                                 </AvatarFallback>
                                               </Avatar>
                                               <div>
-                                                <div className="font-medium">{candidate.name || 'Unknown'}</div>
-                                                <div className="text-sm text-muted-foreground">{candidate.email || 'No email'}</div>
+                                                <div className="font-medium">
+                                                  {candidate.firstName && candidate.lastName 
+                                                    ? `${candidate.firstName} ${candidate.lastName}` 
+                                                    : candidate.email?.split('@')[0] || 'Unknown'
+                                                  }
+                                                </div>
+                                                <div className="text-sm text-muted-foreground">
+                                                  {candidate.email || 'No email'}
+                                                </div>
+                                                <div className="text-xs text-muted-foreground">
+                                                  {candidate.hasResume ? 'Resume Available' : 'No Resume'}
+                                                </div>
                                               </div>
                                             </div>
-                                            <div className="flex items-center gap-1 mb-2 sm:mb-0">
-                                              <Star className="h-4 w-4 text-yellow-500" />
-                                                                                             <span className="text-sm">{candidate.experience || 'N/A'} years</span>
+                                            <div className="mb-2 sm:mb-0">
+                                              <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Skills:</div>
+                                              <div className="space-y-1">
+                                                {candidate.latestResume?.parsedData?.skills && candidate.latestResume.parsedData.skills.length > 0 ? (
+                                                  <>
+                                                    <div className="flex flex-wrap gap-1">
+                                                      {candidate.latestResume.parsedData.skills.slice(0, 3).map((skill: string, index: number) => (
+                                                        <Badge key={index} variant="outline" className="text-xs px-2 py-0.5 bg-gray-50 border-gray-200 text-gray-700">
+                                                          {skill}
+                                                        </Badge>
+                                                      ))}
+                                                    </div>
+                                                    {candidate.latestResume.parsedData.skills.length > 3 && (
+                                                      <div className="text-xs text-muted-foreground">
+                                                        +{candidate.latestResume.parsedData.skills.length - 3} more skills
+                                                      </div>
+                                                    )}
+                                                  </>
+                                                ) : (
+                                                  <span className="text-xs text-muted-foreground">No skills listed</span>
+                                                )}
+                                              </div>
                                             </div>
                                             <div className="mb-2 sm:mb-0">
-                                                                                             <Badge className={`${
-                                                 candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
-                                                 candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                                                 candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                                                 'bg-gray-100 text-gray-800 border-gray-200'
-                                               }`}>
-                                                 {candidate.status || 'Unknown'}
-                                               </Badge>
+                                              <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
+                                              <Badge className={`${
+                                                candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
+                                                candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                                                candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                                                'bg-gray-100 text-gray-800 border-gray-200'
+                                              } px-3 py-1 text-xs font-medium`}>
+                                                {candidate.status || 'Unknown'}
+                                              </Badge>
                                             </div>
-                                                                                         <div className="text-sm text-muted-foreground mb-2 sm:mb-0">
-                                               {candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString() : 'N/A'}
-                                             </div>
-                                            <div className="flex items-center gap-2 mb-2 sm:mb-0">
-                                              <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="h-7 px-2 text-xs"
-                                                onClick={() => {
-                                                  // Handle view candidate details
-                                                }}
-                                              >
-                                                <Eye className="h-3 w-3" />
-                                              </Button>
-                                              <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="h-7 px-2 text-xs"
-                                                onClick={() => {
-                                                  // Handle send individual test
-                                                  const newSelected = new Set(selectedCandidates);
-                                                  newSelected.add(candidate.id);
-                                                  setSelectedCandidates(newSelected);
-                                                }}
-                                              >
-                                                <Send className="h-3 w-3" />
-                                              </Button>
+                                            <div className="mb-2 sm:mb-0">
+                                              <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Actions:</div>
+                                              <div className="flex items-center gap-2">
+                                                <Button
+                                                  variant="outline"
+                                                  size="sm"
+                                                  className="h-8 w-8 p-0"
+                                                  onClick={() => {
+                                                    // Handle view candidate details
+                                                  }}
+                                                >
+                                                  <Eye className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                  variant="outline"
+                                                  size="sm"
+                                                  className="h-8 w-8 p-0"
+                                                  onClick={() => {
+                                                    // Handle send individual test
+                                                    const newSelected = new Set(selectedCandidates);
+                                                    newSelected.add(candidate.candidateId);
+                                                    setSelectedCandidates(newSelected);
+                                                  }}
+                                                >
+                                                  <Send className="h-4 w-4" />
+                                                </Button>
+                                              </div>
                                             </div>
                                           </div>
                                         ))
