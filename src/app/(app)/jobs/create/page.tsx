@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2 } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,6 +46,8 @@ export default function CreateJobPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
+  const [jdUrl, setJdUrl] = useState<string | null>(null);
+  const [showJDPanel, setShowJDPanel] = useState(false);
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -225,8 +227,8 @@ export default function CreateJobPage() {
       const response = await jobsAPI.create(createJobPayload);
       
       if (response) {
-        // Redirect to update job screen with the created job ID
-        router.push(`/jobs/create/${response.id}`);
+        // Save the job ID to jobData instead of redirecting
+        setJobData(prev => ({ ...prev, id: response.id }));
       }
           } catch (error) {
         // Handle error silently or show user-friendly message
@@ -237,10 +239,10 @@ export default function CreateJobPage() {
 
   const handleCreateJob = async () => {
     // Validate job summary
-    if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
-      alert('Job summary must be at least 10 characters long.');
-      return;
-    }
+    // if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
+    //   alert('Job summary must be at least 10 characters long.');
+    //   return;
+    // }
 
     setIsSubmitting(true);
     try {
@@ -288,8 +290,8 @@ export default function CreateJobPage() {
         }
         
         if (jobId) {
-          // Redirect to update job page with the created job ID
-          router.push(`/jobs/create/${jobId}`);
+          // Save the job ID to jobData instead of redirecting
+          setJobData(prev => ({ ...prev, id: jobId }));
         } else {
           // Handle missing job ID
           // Try to get the job ID from the jobs list as a fallback
@@ -304,7 +306,8 @@ export default function CreateJobPage() {
               const latestJob = jobsResponse.data.jobs[0];
               
               if (latestJob && latestJob.id) {
-                router.push(`/jobs/create/${latestJob.id}`);
+                // Save the job ID instead of redirecting
+                setJobData(prev => ({ ...prev, id: latestJob.id }));
                 return;
               }
             }
@@ -342,6 +345,8 @@ export default function CreateJobPage() {
       const response = await jobsAPI.generateJD(jobData.id || '');
       if (response && (response as any).data) {
         setGeneratedJD((response as any).data.description || 'Job description generated successfully!');
+        setJdUrl((response as any).data.descriptionUrl || null);
+        setShowJDPanel(true);
       }
     } catch (error) {
       // Handle error silently or show user-friendly message
@@ -459,8 +464,17 @@ export default function CreateJobPage() {
                 disabled={isSubmitting} 
                 className="flex items-center gap-2 flex-1 sm:flex-none"
               >
-                <Sparkles className="h-4 w-4" />
-                Generate with AI
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Creating & Generating...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    Generate With AI
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -471,7 +485,7 @@ export default function CreateJobPage() {
   };
 
   const renderGeneratedJD = () => {
-    if (!generatedJD) {
+    if (!showJDPanel) {
       return (
         <div className="text-center py-12">
           <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
@@ -488,45 +502,44 @@ export default function CreateJobPage() {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <Button variant="outline" size="sm" className="flex items-center gap-2">
-            <Eye className="h-4 w-4" />
-            Preview
+          <h3 className="text-lg font-semibold text-[#0d9488]">Generated Job Description</h3>
+          <Button variant="outline" size="sm" onClick={() => setShowJDPanel(false)} className="flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Details
           </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Copy className="h-4 w-4" />
-              Copy
-            </Button>
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Eye className="h-4 w-4" />
-              Preview PDF
-            </Button>
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              Export PDF
-            </Button>
-          </div>
         </div>
+        
         <div className="bg-card border rounded-lg p-6">
           <div className="space-y-4">
             <div><strong>Job Title:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
             <div><strong>Seniority Level:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
-            <div><strong>Primary Technology Stack:</strong> {jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
+            <div><strong>Primary Technology Stack:</strong> {jobData.skills && jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
             <div><strong>Years of Experience:</strong> {jobData.minSalary && jobData.maxSalary ? `${jobData.minSalary}-${jobData.maxSalary} years` : 'Not specified'}</div>
             <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
             <div><strong>Work Location:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
             <div><strong>Company Industry:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
             <div><strong>Job Summary:</strong> {jobData.jobSummary || 'Not specified'}</div>
-            <div>
-              <strong>Key Responsibilities:</strong>
-              <ul className="list-disc list-inside mt-2 ml-4">
-                <li>Design and develop scalable web applications using React and Node.js</li>
-                <li>Collaborate with cross-functional teams to implement solutions</li>
-                <li>Participate in code reviews and provide constructive feedback</li>
-                <li>Troubleshoot and debug applications to optimize performance</li>
-              </ul>
-            </div>
-            <div><strong>Required Skills:</strong> Proven experience with React and Node.js, strong problem-solving skills, and excellent communication abilities.</div>
+            
+            {generatedJD && (
+              <div>
+                <strong>Generated Description:</strong>
+                <div className="mt-2 p-4 bg-muted/30 rounded-lg">
+                  <div dangerouslySetInnerHTML={{ __html: generatedJD }} />
+                </div>
+              </div>
+            )}
+            
+            {jdUrl && (
+              <div>
+                <strong>JD Document:</strong>
+                <div className="mt-2">
+                  <Button variant="outline" size="sm" onClick={() => window.open(jdUrl, '_blank')}>
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    View JD Document
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
