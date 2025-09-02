@@ -187,10 +187,16 @@ export default function JobsPage() {
   });
 
   // Helper function to get data from API responses
-  const getDataFromResponse = (response: any) => {
+  const getDataFromResponse = (response: unknown): unknown[] => {
     if (Array.isArray(response)) return response;
-    if (response?.data?.items) return response.data.items;
-    if (response?.data) return Array.isArray(response.data) ? response.data : response.data;
+    if (response && typeof response === 'object' && 'data' in response) {
+      const data = (response as { data: unknown }).data;
+      if (data && typeof data === 'object' && 'items' in data) {
+        const items = (data as { items: unknown }).items;
+        return Array.isArray(items) ? items : [];
+      }
+      if (data) return Array.isArray(data) ? data : [];
+    }
     return [];
   };
 
@@ -210,10 +216,15 @@ export default function JobsPage() {
   };
 
   // Extract data from nested responses
-  const jobRoles = getDataFromResponse(jobRolesResponse);
-  const countries = getDataFromResponse(countriesResponse);
-  const projects = getDataFromResponse(projectsResponse);
-  const employmentTypes = getDataFromResponse(employmentTypesResponse);
+  interface MetadataItem {
+    id: string;
+    name: string;
+  }
+  
+  const jobRoles = getDataFromResponse(jobRolesResponse) as MetadataItem[];
+  const countries = getDataFromResponse(countriesResponse) as MetadataItem[];
+  const projects = getDataFromResponse(projectsResponse) as MetadataItem[];
+  const employmentTypes = getDataFromResponse(employmentTypesResponse) as MetadataItem[];
 
   // Extract jobs from the nested response structure with better error handling
   const jobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
@@ -924,12 +935,12 @@ export default function JobsPage() {
                                       </div>
                                     ) : candidatesResponse?.data?.candidates && candidatesResponse.data.candidates.length > 0 ? (
                                       candidatesResponse.data.candidates
-                                    .filter((candidate: any) => 
+                                    .filter((candidate: { id: string; name?: string; email?: string }) => 
                                           candidateSearchTerm === "" || 
                                           candidate.name?.toLowerCase().includes(candidateSearchTerm.toLowerCase()) ||
                                           candidate.email?.toLowerCase().includes(candidateSearchTerm.toLowerCase())
                                         )
-                                        .map((candidate: any) => (
+                                        .map((candidate: { id: string; name?: string; email?: string; experience?: string; status?: string; createdAt?: string }) => (
                                           <div key={candidate.id} className="sm:grid sm:grid-cols-5 sm:gap-4 sm:items-center py-3 border-b">
                                             <div className="flex items-center gap-3 mb-2 sm:mb-0">
                                               <Checkbox 

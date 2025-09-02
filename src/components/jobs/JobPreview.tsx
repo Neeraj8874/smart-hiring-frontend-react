@@ -14,7 +14,8 @@ import {
   Download,
   Eye,
   Send,
-  Loader2
+  Loader2,
+  Sparkles
 } from "lucide-react";
 import { jobsMetaAPI, jobsAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
@@ -484,8 +485,8 @@ export default function JobPreview({
               </>
             ) : (
               <>
-                <Send className="h-4 w-4 mr-2" />
-                Generate
+                <Sparkles className="h-4 w-4 mr-2" />
+                Generate with AI
               </>
             )}
           </Button>
@@ -501,7 +502,7 @@ export default function JobPreview({
               </>
             ) : (
               <>
-                <Send className="h-4 w-4 mr-2" />
+                <Sparkles className="h-4 w-4 mr-2" />
                 Generate with AI
               </>
             )}
