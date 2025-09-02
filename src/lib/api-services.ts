@@ -522,6 +522,40 @@ export const jobsAPI = {
   }) => {
     return api.post<Job>('/api/jobs', jobData);
   },
+
+  createWithJD: async (jobData: {
+    jobRoleId: string;
+    jobTypeId: string;
+    projectId: string;
+    countryId: string;
+    isTestRequired: boolean;
+    description?: string;
+    descriptionUrl?: string;
+    jobSummary?: string;
+    employmentTypeId?: string;
+    workingConditionId?: string;
+    skills?: Array<{
+      skillId: string;
+      skillLevelId: string;
+      type: 'PRIMARY' | 'SECONDARY';
+    }>;
+    jobDetails?: {
+      minSalary?: number;
+      maxSalary?: number;
+      workingConditionNote?: string;
+      minQualificationIds?: string[];
+    };
+  }) => {
+    return api.post<{
+      success: boolean;
+      data: {
+        job: Job;
+        jdGenerated: boolean;
+        jdUrl: string | null;
+      };
+      message: string;
+    }>('/api/jobs/create-with-jd', jobData);
+  },
   
   update: async (id: string, jobData: Partial<Job>) => {
     return api.put<Job>(`/api/jobs/update/${id}`, jobData);

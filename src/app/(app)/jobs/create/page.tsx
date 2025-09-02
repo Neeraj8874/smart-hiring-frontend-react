@@ -28,12 +28,7 @@ interface CreateJobResponse {
   };
 }
 
-interface GenerateJDResponse {
-  data?: {
-    description?: string;
-    descriptionUrl?: string;
-  };
-}
+
 
 interface MetadataItem {
   id: string;
@@ -369,23 +364,54 @@ export default function CreateJobPage() {
 
     setIsSubmitting(true);
     try {
-      // First create the job if not already created
-      if (!jobData.id) {
-        await handleCreateJob();
-      }
+      // Create job and generate JD in a single API call
+      const createJobPayload = {
+        jobRoleId: jobData.jobRole,
+        jobTypeId: jobData.jobType,
+        projectId: jobData.project,
+        countryId: jobData.country,
+        isTestRequired: jobData.isTestRequired,
+        description: jobData.jobDescription || undefined,
+        descriptionUrl: undefined,
+        jobSummary: jobData.jobSummary,
+        employmentTypeId: jobData.employmentType || undefined,
+        workingConditionId: jobData.workingCondition || undefined,
+        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
+          skillId: skill.skillId,
+          skillLevelId: skill.skillLevel,
+          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
+        })) : undefined,
+        jobDetails: {
+          minSalary: jobData.minSalary || undefined,
+          maxSalary: jobData.maxSalary || undefined,
+          workingConditionNote: jobData.workingConditionNote || undefined,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+        }
+      };
 
-      // Then generate JD
-      const response = await jobsAPI.generateJD(jobData.id || '');
-      if (response && (response as GenerateJDResponse).data) {
-        const responseData = (response as GenerateJDResponse).data;
-        if (responseData) {
-          setGeneratedJD(responseData.description || 'Job description generated successfully!');
-          setJdUrl(responseData.descriptionUrl || null);
+      const response = await jobsAPI.createWithJD(createJobPayload);
+      
+      if (response && response.data) {
+        // Save the job ID to jobData
+        if (response.data.job && response.data.job.id) {
+          setJobData(prev => ({ ...prev, id: response.data.job.id }));
+        }
+        
+        // Show the generated JD in the right panel
+        if (response.data.jdGenerated && response.data.jdUrl) {
+          setGeneratedJD('Job description generated successfully!');
+          setJdUrl(response.data.jdUrl);
+          setShowJDPanel(true);
+        } else {
+          // JD generation was skipped
+          setGeneratedJD('Job created successfully but JD generation was skipped.');
+          setJdUrl(null);
           setShowJDPanel(true);
         }
       }
     } catch (error) {
-      // Handle error silently or show user-friendly message
+      console.error('Error creating job with JD:', error);
+      alert('Failed to create job and generate JD. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -503,7 +529,7 @@ export default function CreateJobPage() {
                 {isSubmitting ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating & Generating...
+                    Creating Job & Generating JD...
                   </>
                 ) : (
                   <>
@@ -529,7 +555,7 @@ export default function CreateJobPage() {
           </div>
           <h3 className="text-lg font-semibold mb-2">No job description yet</h3>
           <p className="text-muted-foreground">
-            Complete the form and click "Generate Job Description" to create a comprehensive JD
+            Complete the form and click "Create Job & Generate JD" to create a job and generate a comprehensive JD
           </p>
         </div>
       );
