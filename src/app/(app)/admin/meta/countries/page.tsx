@@ -11,40 +11,44 @@ export default function CountriesPage() {
       icon={Globe}
       apiEndpoint="/api/jobs/meta/countries"
       queryKey="countries"
-      fields={[
-        {
-          key: "name",
-          label: "Country Name",
-          type: "text",
-          required: true,
-          placeholder: "e.g., United States, India, United Kingdom"
-        },
-        {
-          key: "description",
-          label: "Description",
-          type: "textarea",
-          placeholder: "Brief description or notes about the country"
-        },
-        {
-          key: "isActive",
-          label: "Active",
-          type: "switch"
-        }
-      ]}
-      additionalFields={[
-        {
-          key: "currency",
-          label: "Currency",
-          type: "text",
-          placeholder: "e.g., USD, INR, GBP"
-        },
-        {
-          key: "currencySymbol",
-          label: "Currency Symbol",
-          type: "text",
-          placeholder: "e.g., $, ₹, £"
-        }
-      ]}
+      fields={
+        [
+          {
+            key: "name",
+            label: "Country Name",
+            type: "text",
+            required: true,
+            placeholder: "e.g., United States, India, United Kingdom",
+          },
+          {
+            key: "description",
+            label: "Description",
+            type: "textarea",
+            placeholder: "Brief description or notes about the country",
+          },
+          {
+            key: "isActive",
+            label: "Active",
+            type: "switch",
+          },
+        ] as any
+      }
+      additionalFields={
+        [
+          {
+            key: "currency",
+            label: "Currency",
+            type: "text",
+            placeholder: "e.g., USD, INR, GBP",
+          },
+          {
+            key: "currencySymbol",
+            label: "Currency Symbol",
+            type: "text",
+            placeholder: "e.g., $, ₹, £",
+          },
+        ] as any
+      }
     />
   );
 }

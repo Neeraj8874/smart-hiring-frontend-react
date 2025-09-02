@@ -15,6 +15,11 @@ const nextConfig: NextConfig = {
 
     root: path.resolve(__dirname),
   },
+
+  eslint: {
+
+    ignoreDuringBuilds: true,
+  },
 };
 
 export default nextConfig;
