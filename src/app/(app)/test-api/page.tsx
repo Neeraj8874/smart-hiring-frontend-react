@@ -35,7 +35,7 @@ export default function TestApiPage() {
       });
       const data = await response.json();
 
-      
+
       if (data.token) {
         localStorage.setItem('vrize_token', data.token);
         alert('Login successful! Token saved.');
@@ -52,22 +52,22 @@ export default function TestApiPage() {
     try {
       // Get token from localStorage
       const token = localStorage.getItem('vrize_token');
-      
-      
+
+
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
       };
-      
+
       if (token) {
         headers['Authorization'] = `Bearer ${token}`;
       }
-      
+
       const response = await fetch(`${apiUrl}/api/jobs/meta/countries`, {
         headers,
         credentials: 'include'
       });
       const data = await response.json();
-      
+
       alert(`API Test: ${response.status} - ${JSON.stringify(data).slice(0, 100)}...`);
     } catch (err) {
       console.error('API Test Error:', err);
@@ -80,7 +80,7 @@ export default function TestApiPage() {
       <Typography variant="h4" gutterBottom>
         API Test Page
       </Typography>
-      
+
       <Card sx={{ mb: 3 }}>
         <CardContent>
           <Typography variant="h6" gutterBottom>
@@ -90,14 +90,14 @@ export default function TestApiPage() {
             Base URL: {apiUrl}
           </Typography>
           <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
-            <Button 
-              variant="contained" 
+            <Button
+              variant="contained"
               onClick={testLogin}
             >
               Test Login
             </Button>
-            <Button 
-              variant="outlined" 
+            <Button
+              variant="outlined"
               onClick={testApiConnection}
             >
               Test API Connection
@@ -111,30 +111,30 @@ export default function TestApiPage() {
           <Typography variant="h6" gutterBottom>
             React Query Test
           </Typography>
-          
+
           {isLoading && (
             <Typography color="info.main">Loading countries...</Typography>
           )}
-          
+
           {error && (
             <Typography color="error">
               Error: {error.message}
             </Typography>
           )}
-          
+
           {countries && (
             <Stack spacing={1}>
               <Typography variant="body2" color="success.main">
-                ✅ Successfully loaded {countries.length} countries
+                ✅ Successfully loaded {countries.data.items.length} countries
               </Typography>
               <Typography variant="body2">
-                First country: {countries[0]?.name || 'None'}
+                First country: {countries.data.items[0]?.name || "None"}
               </Typography>
             </Stack>
           )}
-          
-          <Button 
-            variant="outlined" 
+
+          <Button
+            variant="outlined"
             onClick={() => refetch()}
             sx={{ mt: 2 }}
           >

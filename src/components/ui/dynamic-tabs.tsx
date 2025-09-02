@@ -32,7 +32,7 @@ export function DynamicTabs({
 }: DynamicTabsProps) {
   return (
     <Tabs value={activeTab} onValueChange={onTabChange} className={cn("space-y-6", className)}>
-      <TabsList 
+      <TabsList
         className={cn(
           gridCols ? `grid w-full grid-cols-${gridCols}` : "grid w-full grid-cols-4",
           tabsListClassName
@@ -64,7 +64,7 @@ export function DynamicTabs({
           );
         })}
       </TabsList>
-      
+
       {children}
     </Tabs>
   );
@@ -81,8 +81,11 @@ export function DynamicTabsContent({ tabs, children }: DynamicTabsContentProps) 
       {tabs.map((tab) => (
         <TabsContent key={tab.id} value={tab.id} className="space-y-6">
           {React.Children.map(children, (child) => {
-            if (React.isValidElement(child) && child.props['data-tab'] === tab.id) {
-              return child;
+            if (React.isValidElement(child)) {
+              const element = child as React.ReactElement<{ "data-tab"?: string }>;
+              if (element.props["data-tab"] === tab.id) {
+                return element;
+              }
             }
             return null;
           })}
