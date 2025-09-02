@@ -44,17 +44,19 @@ function LoginContent() {
     defaultValues: { email: "", password: "" },
   });
 
-  // ✅ Handle redirect from Azure callback (token in hash)
   useEffect(() => {
-    const hash = window.location.hash;
-    if (hash) {
-      const token = new URLSearchParams(hash.replace("#", "?")).get("token");
-      if (token) {
-        setAccessToken(token);
-        router.push("/dashboard");
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      if (hash) {
+        const token = new URLSearchParams(hash.replace("#", "?")).get("token");
+        if (token) {
+          setAccessToken(token);
+          router.push("/dashboard");
+        }
       }
     }
   }, [router]);
+
 
   const onSubmit = async (values: LoginValues) => {
     setError(null);
@@ -72,9 +74,11 @@ function LoginContent() {
 
       if (token) {
         setAccessToken(token);
-        document.cookie = `vrize_token=${token}; path=/; max-age=${60 * 60 * 24 * 7
-          }`;
-        window.dispatchEvent(new CustomEvent("tokenChanged", { detail: { token } }));
+        // Optionally mirror token in non-HTTPOnly cookie for client routing compatibility
+        document.cookie = `vrize_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}`;
+
+        // Trigger a custom event to notify user context about token change
+        window.dispatchEvent(new CustomEvent('tokenChanged', { detail: { token } }));
       } else if (!response.ok) {
         throw new Error("Invalid login response");
       }
