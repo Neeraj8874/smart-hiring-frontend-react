@@ -24,7 +24,7 @@ const DEFAULT_HEADERS: Record<string, string> = {
 export function getBaseUrl(): string {
   const envBase = process.env.NEXT_PUBLIC_API_URL?.trim();
   // Fallback to repo1 observed default if unset. Adjust in .env.local
-  return envBase && envBase.length > 0 ? envBase : "http://localhost:8085";
+  return envBase && envBase.length > 0 ? envBase : "http://localhost:8080";
 }
 
 export function getAccessToken(): string | null {
