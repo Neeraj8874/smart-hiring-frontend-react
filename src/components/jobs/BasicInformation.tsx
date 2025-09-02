@@ -215,7 +215,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
           value={data.jobSummary}
           onChange={(e) => onUpdate({ jobSummary: e.target.value })}
           rows={3}
-          className="resize-none"
+          className="resize-none shadow-sm"
         />
         <p className="text-xs text-muted-foreground">
           Support markdown formatting for rich text content

@@ -146,7 +146,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               value={skillInputs.skillId} 
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillId: value }))}
             >
-              <SelectTrigger>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
                 <SelectValue placeholder="Select skill" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
@@ -165,7 +165,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               value={skillInputs.skillLevel} 
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillLevel: value }))}
             >
-              <SelectTrigger>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
                 <SelectValue placeholder="Select level" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
@@ -185,7 +185,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                 value={skillInputs.skillType} 
                 onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillType: value as 'primary' | 'secondary' }))}
               >
-                <SelectTrigger>
+                <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -285,7 +285,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               Working Condition <span className="text-red-500">*</span>
             </Label>
             <Select value={data.workingCondition} onValueChange={(value) => onUpdate({ workingCondition: value })}>
-              <SelectTrigger>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
                 <SelectValue placeholder="Select working condition" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
@@ -303,7 +303,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               Test Required
             </Label>
             <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
-              <SelectTrigger>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

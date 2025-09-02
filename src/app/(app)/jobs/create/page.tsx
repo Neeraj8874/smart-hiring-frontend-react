@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2 } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,31 @@ import JobSummary from "@/components/jobs/JobSummary";
 import JobPreview from "../../../../components/jobs/JobPreview";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+
+// Helper interfaces for API responses
+interface CreateJobResponse {
+  id?: string;
+  data?: {
+    id?: string;
+    job?: {
+      id?: string;
+    };
+  };
+}
+
+
+
+interface MetadataItem {
+  id: string;
+  name: string;
+}
+
+interface MetadataResponse {
+  data?: {
+    items?: MetadataItem[];
+  };
+  items?: MetadataItem[];
+}
 
 const steps = jobCreationSteps.map((step, index) => ({
   ...step,
@@ -46,6 +71,8 @@ export default function CreateJobPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
+  const [jdUrl, setJdUrl] = useState<string | null>(null);
+  const [showJDPanel, setShowJDPanel] = useState(false);
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -107,61 +134,61 @@ export default function CreateJobPage() {
   // Helper functions to map IDs to names with loading states
   const getJobRoleName = (id: string) => {
     if (!jobRoles) return 'Loading...';
-    const role = ((jobRoles as any)?.data?.items || (jobRoles as any)?.data || jobRoles || []).find((r: any) => r.id === id);
+    const role = ((jobRoles as MetadataResponse)?.data?.items || (jobRoles as MetadataResponse)?.items || []).find((r: MetadataItem) => r.id === id);
     return role?.name || id;
   };
 
   const getProjectName = (id: string) => {
     if (!projects) return 'Loading...';
-    const project = ((projects as any)?.data?.items || (projects as any)?.data || projects || []).find((p: any) => p.id === id);
+    const project = ((projects as MetadataResponse)?.data?.items || (projects as MetadataResponse)?.items || []).find((p: MetadataItem) => p.id === id);
     return project?.name || id;
   };
 
   const getStreamName = (id: string) => {
     if (!streamsResponse) return 'Loading...';
-    const stream = ((streamsResponse as any)?.data?.items || (streamsResponse as any)?.data || streamsResponse || []).find((s: any) => s.id === id);
+    const stream = ((streamsResponse as MetadataResponse)?.data?.items || (streamsResponse as MetadataResponse)?.items || []).find((s: MetadataItem) => s.id === id);
     return stream?.name || id;
   };
 
   const getCountryName = (id: string) => {
     if (!countries) return 'Loading...';
-    const country = countries?.data?.items?.find((c: any) => c.id === id);
+    const country = countries?.data?.items?.find((c: MetadataItem) => c.id === id);
     return country?.name || id;
   };
 
   const getJobTypeName = (id: string) => {
     if (!jobTypes) return 'Loading...';
-    const type = ((jobTypes?.data as any)?.items || jobTypes?.data || []).find((t: any) => t.id === id);
+    const type = ((jobTypes as MetadataResponse)?.data?.items || jobTypes?.data || []).find((t: MetadataItem) => t.id === id);
     return type?.name || id;
   };
 
   const getEmploymentTypeName = (id: string) => {
     if (!employmentTypes) return 'Loading...';
-    const type = employmentTypes?.data?.items?.find((t: any) => t.id === id);
+    const type = employmentTypes?.data?.items?.find((t: MetadataItem) => t.id === id);
     return type?.name || id;
   };
 
   const getSkillName = (id: string) => {
     if (!skills) return 'Loading...';
-    const skill = ((skills as any)?.data?.items || (skills as any)?.data || skills || []).find((s: any) => s.id === id);
+    const skill = ((skills as MetadataResponse)?.data?.items || (skills as MetadataResponse)?.items || []).find((s: MetadataItem) => s.id === id);
     return skill?.name || id;
   };
 
   const getSkillLevelName = (id: string) => {
     if (!skillLevels) return 'Loading...';
-    const level = ((skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []).find((l: any) => l.id === id);
+    const level = ((skillLevels as MetadataResponse)?.data?.items || (skillLevels as MetadataResponse)?.items || []).find((l: MetadataItem) => l.id === id);
     return level?.name || id;
   };
 
   const getWorkingConditionName = (id: string) => {
     if (!workingConditions) return 'Loading...';
-    const condition = ((workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []).find((c: any) => c.id === id);
+    const condition = ((workingConditions as MetadataResponse)?.data?.items || (workingConditions as MetadataResponse)?.items || []).find((c: MetadataItem) => c.id === id);
     return condition?.name || id;
   };
 
   const getQualificationName = (id: string) => {
     if (!qualifications) return 'Loading...';
-    const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find((q: any) => q.id === id);
+    const qualification = ((qualifications as MetadataResponse)?.data?.items || (qualifications as MetadataResponse)?.items || []).find((q: MetadataItem) => q.id === id);
     return qualification?.name || id;
   };
 
@@ -222,11 +249,11 @@ export default function CreateJobPage() {
         }
       };
 
-      const response = await jobsAPI.create(createJobPayload);
+      const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
       
       if (response) {
-        // Redirect to update job screen with the created job ID
-        router.push(`/jobs/create/${response.id}`);
+        // Save the job ID to jobData instead of redirecting
+        setJobData(prev => ({ ...prev, id: response.id }));
       }
           } catch (error) {
         // Handle error silently or show user-friendly message
@@ -237,10 +264,10 @@ export default function CreateJobPage() {
 
   const handleCreateJob = async () => {
     // Validate job summary
-    if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
-      alert('Job summary must be at least 10 characters long.');
-      return;
-    }
+    // if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
+    //   alert('Job summary must be at least 10 characters long.');
+    //   return;
+    // }
 
     setIsSubmitting(true);
     try {
@@ -268,7 +295,7 @@ export default function CreateJobPage() {
         }
       };
 
-      const response = await jobsAPI.create(createJobPayload);
+      const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
       
       if (response) {
         // Handle different possible response structures
@@ -278,18 +305,21 @@ export default function CreateJobPage() {
         if (typeof response === 'object') {
           if ('id' in response) {
             jobId = response.id;
-          } else if ('data' in response && (response as any).data && typeof (response as any).data === 'object') {
-            if ('id' in (response as any).data) {
-              jobId = (response as any).data.id;
-            } else if ('job' in (response as any).data && (response as any).data.job && typeof (response as any).data.job === 'object' && 'id' in (response as any).data.job) {
-              jobId = (response as any).data.job.id;
+          } else if ('data' in response && response.data && typeof response.data === 'object') {
+            const data = response.data as { id?: string; job?: { id?: string } };
+            if ('id' in data && data.id) {
+              jobId = data.id;
+            } else if ('job' in data && data.job && typeof data.job === 'object') {
+              if ('id' in data.job && data.job.id) {
+                jobId = data.job.id;
+              }
             }
           }
         }
         
         if (jobId) {
-          // Redirect to update job page with the created job ID
-          router.push(`/jobs/create/${jobId}`);
+          // Save the job ID to jobData instead of redirecting
+          setJobData(prev => ({ ...prev, id: jobId }));
         } else {
           // Handle missing job ID
           // Try to get the job ID from the jobs list as a fallback
@@ -304,7 +334,8 @@ export default function CreateJobPage() {
               const latestJob = jobsResponse.data.jobs[0];
               
               if (latestJob && latestJob.id) {
-                router.push(`/jobs/create/${latestJob.id}`);
+                // Save the job ID instead of redirecting
+                setJobData(prev => ({ ...prev, id: latestJob.id }));
                 return;
               }
             }
@@ -333,18 +364,54 @@ export default function CreateJobPage() {
 
     setIsSubmitting(true);
     try {
-      // First create the job if not already created
-      if (!jobData.id) {
-        await handleCreateJob();
-      }
+      // Create job and generate JD in a single API call
+      const createJobPayload = {
+        jobRoleId: jobData.jobRole,
+        jobTypeId: jobData.jobType,
+        projectId: jobData.project,
+        countryId: jobData.country,
+        isTestRequired: jobData.isTestRequired,
+        description: jobData.jobDescription || undefined,
+        descriptionUrl: undefined,
+        jobSummary: jobData.jobSummary,
+        employmentTypeId: jobData.employmentType || undefined,
+        workingConditionId: jobData.workingCondition || undefined,
+        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
+          skillId: skill.skillId,
+          skillLevelId: skill.skillLevel,
+          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
+        })) : undefined,
+        jobDetails: {
+          minSalary: jobData.minSalary || undefined,
+          maxSalary: jobData.maxSalary || undefined,
+          workingConditionNote: jobData.workingConditionNote || undefined,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+        }
+      };
 
-      // Then generate JD
-      const response = await jobsAPI.generateJD(jobData.id || '');
-      if (response && (response as any).data) {
-        setGeneratedJD((response as any).data.description || 'Job description generated successfully!');
+      const response = await jobsAPI.createWithJD(createJobPayload);
+      
+      if (response && response.data) {
+        // Save the job ID to jobData
+        if (response.data.job && response.data.job.id) {
+          setJobData(prev => ({ ...prev, id: response.data.job.id }));
+        }
+        
+        // Show the generated JD in the right panel
+        if (response.data.jdGenerated && response.data.jdUrl) {
+          setGeneratedJD('Job description generated successfully!');
+          setJdUrl(response.data.jdUrl);
+          setShowJDPanel(true);
+        } else {
+          // JD generation was skipped
+          setGeneratedJD('Job created successfully but JD generation was skipped.');
+          setJdUrl(null);
+          setShowJDPanel(true);
+        }
       }
     } catch (error) {
-      // Handle error silently or show user-friendly message
+      console.error('Error creating job with JD:', error);
+      alert('Failed to create job and generate JD. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -459,8 +526,17 @@ export default function CreateJobPage() {
                 disabled={isSubmitting} 
                 className="flex items-center gap-2 flex-1 sm:flex-none"
               >
-                <Sparkles className="h-4 w-4" />
-                Generate with AI
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Creating Job & Generating JD...
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    Generate With AI
+                  </>
+                )}
               </Button>
             </div>
           </div>
@@ -471,7 +547,7 @@ export default function CreateJobPage() {
   };
 
   const renderGeneratedJD = () => {
-    if (!generatedJD) {
+    if (!showJDPanel) {
       return (
         <div className="text-center py-12">
           <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
@@ -479,7 +555,7 @@ export default function CreateJobPage() {
           </div>
           <h3 className="text-lg font-semibold mb-2">No job description yet</h3>
           <p className="text-muted-foreground">
-            Complete the form and click "Generate Job Description" to create a comprehensive JD
+            Complete the form and click "Create Job & Generate JD" to create a job and generate a comprehensive JD
           </p>
         </div>
       );
@@ -488,45 +564,44 @@ export default function CreateJobPage() {
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <Button variant="outline" size="sm" className="flex items-center gap-2">
-            <Eye className="h-4 w-4" />
-            Preview
+          <h3 className="text-lg font-semibold text-[#0d9488]">Generated Job Description</h3>
+          <Button variant="outline" size="sm" onClick={() => setShowJDPanel(false)} className="flex items-center gap-2">
+            <ArrowLeft className="h-4 w-4" />
+            Back to Details
           </Button>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Copy className="h-4 w-4" />
-              Copy
-            </Button>
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Eye className="h-4 w-4" />
-              Preview PDF
-            </Button>
-            <Button variant="outline" size="sm" className="flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              Export PDF
-            </Button>
-          </div>
         </div>
+        
         <div className="bg-card border rounded-lg p-6">
           <div className="space-y-4">
             <div><strong>Job Title:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
             <div><strong>Seniority Level:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
-            <div><strong>Primary Technology Stack:</strong> {jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
+            <div><strong>Primary Technology Stack:</strong> {jobData.skills && jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
             <div><strong>Years of Experience:</strong> {jobData.minSalary && jobData.maxSalary ? `${jobData.minSalary}-${jobData.maxSalary} years` : 'Not specified'}</div>
             <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
             <div><strong>Work Location:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
             <div><strong>Company Industry:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
             <div><strong>Job Summary:</strong> {jobData.jobSummary || 'Not specified'}</div>
-            <div>
-              <strong>Key Responsibilities:</strong>
-              <ul className="list-disc list-inside mt-2 ml-4">
-                <li>Design and develop scalable web applications using React and Node.js</li>
-                <li>Collaborate with cross-functional teams to implement solutions</li>
-                <li>Participate in code reviews and provide constructive feedback</li>
-                <li>Troubleshoot and debug applications to optimize performance</li>
-              </ul>
-            </div>
-            <div><strong>Required Skills:</strong> Proven experience with React and Node.js, strong problem-solving skills, and excellent communication abilities.</div>
+            
+            {generatedJD && (
+              <div>
+                <strong>Generated Description:</strong>
+                <div className="mt-2 p-4 bg-muted/30 rounded-lg">
+                  <div dangerouslySetInnerHTML={{ __html: generatedJD }} />
+                </div>
+              </div>
+            )}
+            
+            {jdUrl && (
+              <div>
+                <strong>JD Document:</strong>
+                <div className="mt-2">
+                  <Button variant="outline" size="sm" onClick={() => window.open(jdUrl, '_blank')}>
+                    <ExternalLink className="h-4 w-4 mr-2" />
+                    View JD Document
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
