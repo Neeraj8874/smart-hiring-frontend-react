@@ -17,6 +17,36 @@ import JobPreview from "../../../../components/jobs/JobPreview";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 
+// Helper interfaces for API responses
+interface CreateJobResponse {
+  id?: string;
+  data?: {
+    id?: string;
+    job?: {
+      id?: string;
+    };
+  };
+}
+
+interface GenerateJDResponse {
+  data?: {
+    description?: string;
+    descriptionUrl?: string;
+  };
+}
+
+interface MetadataItem {
+  id: string;
+  name: string;
+}
+
+interface MetadataResponse {
+  data?: {
+    items?: MetadataItem[];
+  };
+  items?: MetadataItem[];
+}
+
 const steps = jobCreationSteps.map((step, index) => ({
   ...step,
   id: index + 1,
@@ -109,61 +139,61 @@ export default function CreateJobPage() {
   // Helper functions to map IDs to names with loading states
   const getJobRoleName = (id: string) => {
     if (!jobRoles) return 'Loading...';
-    const role = ((jobRoles as any)?.data?.items || (jobRoles as any)?.data || jobRoles || []).find((r: any) => r.id === id);
+    const role = ((jobRoles as MetadataResponse)?.data?.items || (jobRoles as MetadataResponse)?.items || []).find((r: MetadataItem) => r.id === id);
     return role?.name || id;
   };
 
   const getProjectName = (id: string) => {
     if (!projects) return 'Loading...';
-    const project = ((projects as any)?.data?.items || (projects as any)?.data || projects || []).find((p: any) => p.id === id);
+    const project = ((projects as MetadataResponse)?.data?.items || (projects as MetadataResponse)?.items || []).find((p: MetadataItem) => p.id === id);
     return project?.name || id;
   };
 
   const getStreamName = (id: string) => {
     if (!streamsResponse) return 'Loading...';
-    const stream = ((streamsResponse as any)?.data?.items || (streamsResponse as any)?.data || streamsResponse || []).find((s: any) => s.id === id);
+    const stream = ((streamsResponse as MetadataResponse)?.data?.items || (streamsResponse as MetadataResponse)?.items || []).find((s: MetadataItem) => s.id === id);
     return stream?.name || id;
   };
 
   const getCountryName = (id: string) => {
     if (!countries) return 'Loading...';
-    const country = countries?.data?.items?.find((c: any) => c.id === id);
+    const country = countries?.data?.items?.find((c: MetadataItem) => c.id === id);
     return country?.name || id;
   };
 
   const getJobTypeName = (id: string) => {
     if (!jobTypes) return 'Loading...';
-    const type = ((jobTypes?.data as any)?.items || jobTypes?.data || []).find((t: any) => t.id === id);
+    const type = ((jobTypes as MetadataResponse)?.data?.items || jobTypes?.data || []).find((t: MetadataItem) => t.id === id);
     return type?.name || id;
   };
 
   const getEmploymentTypeName = (id: string) => {
     if (!employmentTypes) return 'Loading...';
-    const type = employmentTypes?.data?.items?.find((t: any) => t.id === id);
+    const type = employmentTypes?.data?.items?.find((t: MetadataItem) => t.id === id);
     return type?.name || id;
   };
 
   const getSkillName = (id: string) => {
     if (!skills) return 'Loading...';
-    const skill = ((skills as any)?.data?.items || (skills as any)?.data || skills || []).find((s: any) => s.id === id);
+    const skill = ((skills as MetadataResponse)?.data?.items || (skills as MetadataResponse)?.items || []).find((s: MetadataItem) => s.id === id);
     return skill?.name || id;
   };
 
   const getSkillLevelName = (id: string) => {
     if (!skillLevels) return 'Loading...';
-    const level = ((skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []).find((l: any) => l.id === id);
+    const level = ((skillLevels as MetadataResponse)?.data?.items || (skillLevels as MetadataResponse)?.items || []).find((l: MetadataItem) => l.id === id);
     return level?.name || id;
   };
 
   const getWorkingConditionName = (id: string) => {
     if (!workingConditions) return 'Loading...';
-    const condition = ((workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []).find((c: any) => c.id === id);
+    const condition = ((workingConditions as MetadataResponse)?.data?.items || (workingConditions as MetadataResponse)?.items || []).find((c: MetadataItem) => c.id === id);
     return condition?.name || id;
   };
 
   const getQualificationName = (id: string) => {
     if (!qualifications) return 'Loading...';
-    const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find((q: any) => q.id === id);
+    const qualification = ((qualifications as MetadataResponse)?.data?.items || (qualifications as MetadataResponse)?.items || []).find((q: MetadataItem) => q.id === id);
     return qualification?.name || id;
   };
 
@@ -224,7 +254,7 @@ export default function CreateJobPage() {
         }
       };
 
-      const response = await jobsAPI.create(createJobPayload);
+      const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
       
       if (response) {
         // Save the job ID to jobData instead of redirecting
@@ -270,7 +300,7 @@ export default function CreateJobPage() {
         }
       };
 
-      const response = await jobsAPI.create(createJobPayload);
+      const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
       
       if (response) {
         // Handle different possible response structures
@@ -280,11 +310,14 @@ export default function CreateJobPage() {
         if (typeof response === 'object') {
           if ('id' in response) {
             jobId = response.id;
-          } else if ('data' in response && (response as any).data && typeof (response as any).data === 'object') {
-            if ('id' in (response as any).data) {
-              jobId = (response as any).data.id;
-            } else if ('job' in (response as any).data && (response as any).data.job && typeof (response as any).data.job === 'object' && 'id' in (response as any).data.job) {
-              jobId = (response as any).data.job.id;
+          } else if ('data' in response && response.data && typeof response.data === 'object') {
+            const data = response.data as { id?: string; job?: { id?: string } };
+            if ('id' in data && data.id) {
+              jobId = data.id;
+            } else if ('job' in data && data.job && typeof data.job === 'object') {
+              if ('id' in data.job && data.job.id) {
+                jobId = data.job.id;
+              }
             }
           }
         }
@@ -343,10 +376,13 @@ export default function CreateJobPage() {
 
       // Then generate JD
       const response = await jobsAPI.generateJD(jobData.id || '');
-      if (response && (response as any).data) {
-        setGeneratedJD((response as any).data.description || 'Job description generated successfully!');
-        setJdUrl((response as any).data.descriptionUrl || null);
-        setShowJDPanel(true);
+      if (response && (response as GenerateJDResponse).data) {
+        const responseData = (response as GenerateJDResponse).data;
+        if (responseData) {
+          setGeneratedJD(responseData.description || 'Job description generated successfully!');
+          setJdUrl(responseData.descriptionUrl || null);
+          setShowJDPanel(true);
+        }
       }
     } catch (error) {
       // Handle error silently or show user-friendly message

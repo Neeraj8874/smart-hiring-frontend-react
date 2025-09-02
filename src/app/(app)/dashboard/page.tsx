@@ -99,22 +99,14 @@ export default function DashboardPage() {
   });
 
   // Extract data from nested responses
-  const jobRoles = Array.isArray(jobRolesResponse) ? jobRolesResponse : (jobRolesResponse as any)?.data || [];
-  const projects = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse as any)?.data || [];
+  const jobRoles = Array.isArray(jobRolesResponse) ? jobRolesResponse : (jobRolesResponse as { data?: unknown })?.data || [];
+  const projects = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse as { data?: unknown })?.data || [];
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
   };
 
   // Mock data for charts (replace with real data when available)
-  const applicationsByStatus = [
-    { name: 'Applied', value: 45, color: '#0088FE' },
-    { name: 'Screening', value: 25, color: '#00C49F' },
-    { name: 'Interviewing', value: 15, color: '#FFBB28' },
-    { name: 'Offered', value: 10, color: '#FF8042' },
-    { name: 'Hired', value: 5, color: '#8884D8' }
-  ];
-
   const topDepartments = [
     { name: 'Engineering', applications: 120, growth: 12 },
     { name: 'Sales', applications: 85, growth: 8 },
