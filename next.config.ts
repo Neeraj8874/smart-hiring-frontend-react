@@ -1,19 +1,9 @@
 import type { NextConfig } from "next";
-import path from "path";
 
 const nextConfig: NextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: "/api/:path*",
-        destination: `${process.env.NEXT_PUBLIC_API_URL}/api/:path*`,
-      },
-    ];
-  },
-
+  // Ensure Turbopack treats this directory as the workspace root
   turbopack: {
-
-    root: path.resolve(__dirname),
+    root: __dirname,
   },
 
   eslint: {
