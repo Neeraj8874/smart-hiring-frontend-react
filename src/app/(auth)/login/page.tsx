@@ -6,7 +6,7 @@ import { z } from "zod";
 import { api, apiFetchRaw, setAccessToken } from "@/lib/api";
 import { Button, TextField, Typography, Stack, Box, Alert, Paper, Link as MuiLink } from "@mui/material";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const LoginSchema = z.object({
@@ -31,6 +31,20 @@ export default function LoginPage() {
     defaultValues: { email: "", password: "" },
   });
 
+  // ✅ Handle redirect from Azure callback (token in hash)
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const hash = window.location.hash;
+      if (hash) {
+        const token = new URLSearchParams(hash.replace("#", "?")).get("token");
+        if (token) {
+          setAccessToken(token);
+          router.push("/dashboard");
+        }
+      }
+    }
+  }, [router]);
+
   const onSubmit = async (values: LoginValues) => {
     setError(null);
     try {
@@ -51,7 +65,7 @@ export default function LoginPage() {
         setAccessToken(token);
         // Optionally mirror token in non-HTTPOnly cookie for client routing compatibility
         document.cookie = `vrize_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}`;
-        
+
         // Trigger a custom event to notify user context about token change
         window.dispatchEvent(new CustomEvent('tokenChanged', { detail: { token } }));
       } else if (!response.ok) {
