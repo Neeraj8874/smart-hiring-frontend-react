@@ -19,6 +19,7 @@ export interface ApiRequestOptions<TBody = unknown> {
 
 const DEFAULT_HEADERS: Record<string, string> = {
   "Content-Type": "application/json",
+  "ngrok-skip-browser-warning": "true",
 };
 
 export function getBaseUrl(): string {
