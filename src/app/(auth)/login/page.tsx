@@ -51,7 +51,8 @@ function LoginContent() {
         const token = new URLSearchParams(hash.replace("#", "?")).get("token");
         if (token) {
           setAccessToken(token);
-          router.push("/dashboard");
+          window.history.replaceState({}, document.title, window.location.pathname);
+          router.replace("/dashboard");
         }
       }
     }

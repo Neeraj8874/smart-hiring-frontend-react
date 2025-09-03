@@ -2,11 +2,12 @@
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
+import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,6 @@ import {
   Users,
   Briefcase,
   FileText,
-  Clock,
   RefreshCw,
   Eye,
   Mail,
@@ -25,67 +25,111 @@ import {
   Plus,
   Upload,
   Settings,
-  LogOut,
-  Brain,
-  Target,
-  FileSearch,
   BarChart3,
-  LineChart,
-  User,
-  Building
 } from "lucide-react";
-import { 
-  PieChart, 
-  Pie, 
-  Cell, 
-  BarChart, 
-  Bar, 
-  XAxis, 
-  YAxis, 
-  CartesianGrid, 
-  Tooltip as RechartsTooltip, 
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
   ResponsiveContainer,
   LineChart as RechartsLineChart,
   Line,
-  Area,
-  AreaChart
+  Tooltip,
+  Legend,
 } from "recharts";
-import { jobsAPI, jobsMetaAPI, candidatesAPI, dashboardAPI } from "@/lib/api-services";
-import { useTheme } from "@/lib/theme";
+import { jobsMetaAPI, dashboardAPI } from "@/lib/api-services";
+
 import { useUser } from "@/lib/user-context";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import Link from "next/link";
 
-const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884D8', '#82CA9D'];
+const COLORS = [
+  "#0088FE",
+  "#00C49F",
+  "#FFBB28",
+  "#FF8042",
+  "#8884D8",
+  "#82CA9D",
+];
+
+// Define proper types for job and candidate data
+interface JobData {
+  jobId: string;
+  jobRole?: string;
+  projectName?: string;
+  hasTestRequired?: boolean;
+}
+
+interface CandidateData {
+  candidateId: string;
+  candidateName?: string;
+  email?: string;
+  status?: string;
+}
 
 export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
-  const { theme, isDark } = useTheme();
   const { user, isLoading: userLoading } = useUser();
-  
+
   // Set page title
   usePageTitle("Dashboard - Vrize Smart Hiring");
 
   // Get user name from user context
   const userName = userLoading ? "User" : user?.name || "User";
 
-  // Fetch dashboard data
+  // Fetch dashboard analytics data
+  const {
+    data: analytics,
+    isLoading: analyticsLoading,
+    error: analyticsError,
+  } = useQuery({
+    queryKey: ["dashboard", "analytics", refreshKey],
+    queryFn: () => dashboardAPI.getAnalytics(),
+    retry: 2,
+    retryDelay: 1000,
+  });
+
+  // Debug: Log analytics data
+  useEffect(() => {
+    if (analytics) {
+      console.log("Analytics data received:", analytics);
+      console.log("Top skills data:", analytics.topSkillsInDemand);
+      console.log(
+        "Candidate distribution data:",
+        analytics.candidateDistribution
+      );
+    }
+    if (analyticsError) {
+      console.error("Analytics error:", analyticsError);
+    }
+  }, [analytics, analyticsError]);
+
+  // Fetch dashboard metrics data (fallback)
   const { data: metrics, isLoading: metricsLoading } = useQuery({
     queryKey: ["dashboard", "metrics", refreshKey],
     queryFn: () => dashboardAPI.getMetrics(),
   });
 
-  // Fetch recent jobs
-  const { data: jobsData, isLoading: jobsLoading } = useQuery({
-    queryKey: ["jobs", "recent", refreshKey],
-    queryFn: () => jobsAPI.getPreview({ page: 1, limit: 5 }),
-  });
+  // Recent jobs data from analytics
+  const recentJobs =
+    analytics?.jobsDistribution?.projectJobs
+      ?.flatMap((project) =>
+        project.jobs.map((job) => ({
+          ...job,
+          projectName: project.projectName,
+        }))
+      )
+      .slice(0, 5) || [];
 
-  // Fetch recent candidates
-  const { data: candidatesData, isLoading: candidatesLoading } = useQuery({
-    queryKey: ["candidates", "recent", refreshKey],
-    queryFn: () => candidatesAPI.fetchAll({}),
-  });
+  // Recent candidates data from analytics
+  const recentCandidates =
+    analytics?.recentCandidates?.candidates?.slice(0, 5) || [];
 
   // Fetch metadata for enhanced display
   const { data: jobRolesResponse } = useQuery({
@@ -99,53 +143,95 @@ export default function DashboardPage() {
   });
 
   // Extract data from nested responses
-  const jobRoles = Array.isArray(jobRolesResponse) ? jobRolesResponse : (jobRolesResponse as { data?: unknown })?.data || [];
-  const projects = Array.isArray(projectsResponse) ? projectsResponse : (projectsResponse as { data?: unknown })?.data || [];
+  const jobRoles = Array.isArray(jobRolesResponse)
+    ? jobRolesResponse
+    : (jobRolesResponse as any)?.data || [];
+  const projects = Array.isArray(projectsResponse)
+    ? projectsResponse
+    : (projectsResponse as any)?.data || [];
 
   const handleRefresh = () => {
-    setRefreshKey(prev => prev + 1);
+    setRefreshKey((prev) => prev + 1);
   };
 
-  // Mock data for charts (replace with real data when available)
+  // Analytics data is now fetched from the backend API
+
+  // Mock data for charts (keeping original data)
+  const applicationsByStatus = [
+    { status: "Applied", count: 45 },
+    { status: "Screening", count: 23 },
+    { status: "Interviewing", count: 18 },
+    { status: "Offered", count: 8 },
+    { status: "Hired", count: 12 },
+  ];
+
   const topDepartments = [
-    { name: 'Engineering', applications: 120, growth: 12 },
-    { name: 'Sales', applications: 85, growth: 8 },
-    { name: 'Marketing', applications: 65, growth: -3 },
-    { name: 'HR', applications: 45, growth: 15 },
-    { name: 'Finance', applications: 35, growth: 5 }
+    { name: "Engineering", count: 25 },
+    { name: "Sales", count: 18 },
+    { name: "Marketing", count: 15 },
+    { name: "HR", count: 12 },
+    { name: "Finance", count: 8 },
   ];
 
   const hiringTrends = [
-    { month: 'Jan', hired: 12, applied: 150 },
-    { month: 'Feb', hired: 18, applied: 180 },
-    { month: 'Mar', hired: 15, applied: 160 },
-    { month: 'Apr', hired: 22, applied: 200 },
-    { month: 'May', hired: 25, applied: 220 },
-    { month: 'Jun', hired: 30, applied: 250 }
+    { month: "Jan", applications: 65, hires: 12 },
+    { month: "Feb", applications: 78, hires: 15 },
+    { month: "Mar", applications: 92, hires: 18 },
+    { month: "Apr", applications: 85, hires: 16 },
+    { month: "May", applications: 103, hires: 22 },
+    { month: "Jun", applications: 95, hires: 19 },
   ];
+
+  // Chart data for the new charts
+  const chartData = {
+    candidatesByRole: analytics?.candidateDistribution?.byJobRole?.map(
+      (role: any, index: number) => ({
+        name: role.jobRoleName,
+        value: role.candidateCount,
+        fill: COLORS[index % COLORS.length],
+      })
+    ) || [
+      { name: "Software Engineer", value: 25, fill: "#38b2ac" },
+      { name: "Product Manager", value: 18, fill: "#9f7aea" },
+      { name: "Data Analyst", value: 15, fill: "#ed8936" },
+      { name: "UX Designer", value: 12, fill: "#f56565" },
+      { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
+    ],
+    jobOpenings: [
+      { name: "Onsite", value: 20, fill: "#38b2ac" },
+      { name: "Remote", value: 20, fill: "#9f7aea" },
+      { name: "Offsite", value: 30, fill: "#ed8936" },
+      { name: "Hybrid", value: 30, fill: "#f56565" },
+    ],
+  };
 
   const getJobRoleName = (jobRoleId: string) => {
     if (!Array.isArray(jobRoles)) {
-      return 'Unknown Role';
+      return "Unknown Role";
     }
-    return jobRoles.find(role => role.id === jobRoleId)?.name || 'Unknown Role';
+    return (
+      jobRoles.find((role) => role.id === jobRoleId)?.name || "Unknown Role"
+    );
   };
 
   const getProjectName = (projectId: string) => {
     if (!Array.isArray(projects)) {
-      return 'Unknown Project';
+      return "Unknown Project";
     }
-    return projects.find(project => project.id === projectId)?.name || 'Unknown Project';
+    return (
+      projects.find((project) => project.id === projectId)?.name ||
+      "Unknown Project"
+    );
   };
 
-  const MetricCard = ({ 
-    title, 
-    value, 
-    subtitle, 
-    icon: Icon, 
-    color = 'blue', 
+  const MetricCard = ({
+    title,
+    value,
+    subtitle,
+    icon: Icon,
+    color = "blue",
     trend = 0,
-    loading = false 
+    loading = false,
   }: {
     title: string;
     value: string | number;
@@ -170,9 +256,7 @@ export default function DashboardPage() {
               </p>
             )}
             {subtitle && (
-              <p className="text-xs text-muted-foreground mb-2">
-                {subtitle}
-              </p>
+              <p className="text-xs text-muted-foreground mb-2">{subtitle}</p>
             )}
             {trend !== 0 && (
               <div className="flex items-center space-x-1">
@@ -181,9 +265,9 @@ export default function DashboardPage() {
                 ) : (
                   <TrendingDown className="h-3 w-3 text-red-600" />
                 )}
-                <span 
+                <span
                   className={`text-xs font-medium ${
-                    trend > 0 ? 'text-green-600' : 'text-red-600'
+                    trend > 0 ? "text-green-600" : "text-red-600"
                   }`}
                 >
                   {Math.abs(trend)}% from last month
@@ -199,21 +283,21 @@ export default function DashboardPage() {
     </Card>
   );
 
-
-
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">Welcome back, {userName}! 👋</h1>
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">
+            Welcome back, {userName}! 👋
+          </h1>
           <p className="text-sm md:text-base text-muted-foreground mt-1">
             Here's what's happening with your hiring process today.
           </p>
         </div>
         <div className="flex items-center space-x-2 w-full sm:w-auto">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             size="sm"
             onClick={handleRefresh}
             className="flex-1 sm:flex-none"
@@ -228,38 +312,38 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           title="Total Applications"
-          value={metrics?.totalApplications || 10}
-          subtitle="This month"
+          value={analytics?.summary?.totalCandidates || 0}
+          subtitle="Total candidates"
           icon={FileText}
           color="blue"
-          trend={12}
-          loading={metricsLoading}
+          trend={0}
+          loading={analyticsLoading}
         />
         <MetricCard
           title="Active Jobs"
-          value={metrics?.totalJobs || 0}
+          value={analytics?.summary?.activeJobs || 0}
           subtitle="Open positions"
           icon={Briefcase}
           color="green"
           trend={0}
-          loading={metricsLoading}
+          loading={analyticsLoading}
         />
         <MetricCard
           title="Avg. Time to Hire"
-          value={`${metrics?.averageTimeToHire || 18} days`}
-          subtitle="Average duration"
-          icon={Clock}
-          color="gray"
-          trend={-2}
+          value={metrics?.totalJobs || "0 days"}
+          subtitle="-2 days improvement"
+          icon={Briefcase}
+          color="purple"
+          trend={0}
           loading={metricsLoading}
         />
         <MetricCard
           title="Success Rate"
-          value={`${metrics?.hiringRate || 0}%`}
-          subtitle="Hiring efficiency"
-          icon={TrendingUp}
-          color="gray"
-          trend={1.2}
+          value={metrics?.activeJobs || "0%"}
+          subtitle="+1.2% from last month"
+          icon={FileText}
+          color="orange"
+          trend={0}
           loading={metricsLoading}
         />
       </div>
@@ -279,19 +363,17 @@ export default function DashboardPage() {
                   <XAxis dataKey="month" />
                   <YAxis />
                   <RechartsTooltip />
-                  <Line 
-                    type="monotone" 
-                    dataKey="applied" 
-                    stroke="#3B82F6" 
+                  <Line
+                    type="monotone"
+                    dataKey="applications"
+                    stroke="#3B82F6"
                     strokeWidth={2}
-                    name="Applications"
                   />
-                  <Line 
-                    type="monotone" 
-                    dataKey="hired" 
-                    stroke="#ccfbf1" 
+                  <Line
+                    type="monotone"
+                    dataKey="hires"
+                    stroke="#10B981"
                     strokeWidth={2}
-                    name="Hires"
                   />
                 </RechartsLineChart>
               </ResponsiveContainer>
@@ -302,19 +384,182 @@ export default function DashboardPage() {
         {/* Top Skills in Demand */}
         <Card className="border border-border rounded-lg">
           <CardHeader>
-            <CardTitle className="text-lg sm:text-xl">Top Skills in Demand</CardTitle>
+            <CardTitle className="text-lg sm:text-xl">
+              Top Skills in Demand
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="h-64 sm:h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topDepartments}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="name" />
-                  <YAxis />
-                  <RechartsTooltip />
-                  <Bar dataKey="applications" fill="#8B5CF6" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-8 h-8 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">
+                      Loading chart...
+                    </p>
+                  </div>
+                </div>
+              ) : analytics?.topSkillsInDemand?.skills?.length ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={analytics.topSkillsInDemand.skills.slice(0, 5)}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" />
+                    <XAxis dataKey="skillName" />
+                    <YAxis />
+                    <RechartsTooltip />
+                    <Bar
+                      dataKey="totalUsage"
+                      fill="#8B5CF6"
+                      radius={[4, 4, 0, 0]}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-sm text-muted-foreground">
+                      No skills data available
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Additional Charts */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Candidates by Job Role</CardTitle>
+            <CardDescription>
+              Distribution of candidates across different roles
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px] md:h-[350px]">
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">
+                      Loading chart...
+                    </p>
+                  </div>
+                </div>
+              ) : chartData.candidatesByRole.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={chartData.candidatesByRole}
+                    margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis
+                      dataKey="name"
+                      angle={-45}
+                      textAnchor="end"
+                      height={80}
+                      fontSize={12}
+                      interval={0}
+                    />
+                    <YAxis
+                      fontSize={12}
+                      label={{
+                        value: "Number of Candidates",
+                        angle: -90,
+                        position: "insideLeft",
+                      }}
+                    />
+                    <Tooltip
+                      formatter={(value, name) => [
+                        `${value} candidates`,
+                        "Count",
+                      ]}
+                      labelFormatter={(label) => `Role: ${label}`}
+                      contentStyle={{
+                        backgroundColor: "#fff",
+                        border: "1px solid #ccc",
+                        borderRadius: "8px",
+                        boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                      }}
+                    />
+                    <Bar
+                      dataKey="value"
+                      fill="#38b2ac"
+                      radius={[4, 4, 0, 0]}
+                      name="Candidates"
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  <div className="text-center">
+                    <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-sm text-muted-foreground">
+                      No candidate data available
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Job Openings Distribution</CardTitle>
+            <CardDescription>
+              Current job openings by work location
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="h-[300px] md:h-[350px]">
+              {chartData.jobOpenings.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={chartData.jobOpenings}
+                      cx="50%"
+                      cy="45%"
+                      outerRadius={90}
+                      dataKey="value"
+                      label={({ name, percent }) =>
+                        `${name}: (${((percent as any) * 100).toFixed(1)}%)`
+                      }
+                      labelLine={false}
+                    >
+                      {chartData.jobOpenings.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.fill} />
+                      ))}
+                    </Pie>
+
+                    <Tooltip
+                      formatter={(value) => [`${value} positions`, "Count"]}
+                      contentStyle={{
+                        backgroundColor: "#fff",
+                        border: "1px solid #ccc",
+                        borderRadius: "8px",
+                        boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                      }}
+                    />
+                    <Legend
+                      verticalAlign="bottom"
+                      height={36}
+                      formatter={(value, entry) =>
+                        `${value}: ${entry?.payload?.value || 0} positions`
+                      }
+                      wrapperStyle={{ paddingTop: "20px", fontSize: "12px" }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  No job data available
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -326,7 +571,9 @@ export default function DashboardPage() {
         <Card className="border border-border rounded-lg">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Job Postings</CardTitle>
+              <CardTitle className="text-lg sm:text-xl">
+                Recent Job Postings
+              </CardTitle>
               <Button variant="outline" size="sm" asChild>
                 <Link href="/jobs">
                   <Eye className="h-4 w-4 mr-2" />
@@ -336,33 +583,36 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            {jobsLoading ? (
+            {analyticsLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+                  <div
+                    key={i}
+                    className="h-16 bg-muted rounded animate-pulse"
+                  />
                 ))}
               </div>
-            ) : (jobsData?.data?.data || []).length === 0 ? (
+            ) : recentJobs.length === 0 ? (
               <div className="text-center py-8">
                 <Briefcase className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">No recent jobs</p>
               </div>
             ) : (
               <div className="space-y-4">
-                {(jobsData?.data?.data || []).slice(0, 5).map((job: any) => (
-                  <div key={job.id} className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
+                {recentJobs.map((job: JobData) => (
+                  <div
+                    key={job.jobId}
+                    className="flex items-center justify-between p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200"
+                  >
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium text-foreground truncate">
-                        {getJobRoleName(job.jobRoleId)}
+                        {job.jobRole || "Unknown Role"}
                       </h4>
                       <p className="text-sm text-muted-foreground truncate">
-                        {getProjectName(job.projectId)}
+                        {job.projectName || "Unknown Project"}
                       </p>
                       <div className="flex items-center space-x-2 mt-2">
-                        <Badge variant={job.status === 'OPEN' ? 'default' : 'secondary'}>
-                          {job.status}
-                        </Badge>
-                        {job.isTestRequired && (
+                        {job.hasTestRequired && (
                           <Badge variant="outline">Test Required</Badge>
                         )}
                       </div>
@@ -381,7 +631,9 @@ export default function DashboardPage() {
         <Card className="border border-border rounded-lg">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg sm:text-xl">Recent Candidates</CardTitle>
+              <CardTitle className="text-lg sm:text-xl">
+                Recent Candidates
+              </CardTitle>
               <Button variant="outline" size="sm" asChild>
                 <Link href="/candidates">
                   <Users className="h-4 w-4 mr-2" />
@@ -391,45 +643,51 @@ export default function DashboardPage() {
             </div>
           </CardHeader>
           <CardContent>
-            {candidatesLoading ? (
+            {analyticsLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-16 bg-muted rounded animate-pulse" />
+                  <div
+                    key={i}
+                    className="h-16 bg-muted rounded animate-pulse"
+                  />
                 ))}
               </div>
-            ) : (candidatesData?.data?.candidates || []).length === 0 ? (
+            ) : recentCandidates.length === 0 ? (
               <div className="text-center py-8">
                 <Users className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <p className="text-muted-foreground">No recent candidates</p>
               </div>
             ) : (
               <div className="space-y-4">
-                {(candidatesData?.data?.candidates || []).slice(0, 5).map((candidate: any) => (
-                  <div key={candidate.candidateJobId || candidate.candidate?.id || candidate.id} className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200">
+                {recentCandidates.map((candidate: CandidateData) => (
+                  <div
+                    key={candidate.candidateId}
+                    className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200"
+                  >
                     <Avatar>
                       <AvatarFallback>
-                        {candidate?.name?.charAt(0) || 'C'}
+                        {candidate.candidateName?.charAt(0) || "C"}
                       </AvatarFallback>
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium text-foreground truncate">
-                        {candidate?.name || 'Unknown Candidate'}
+                        {candidate.candidateName || "Unknown Candidate"}
                       </h4>
                       <p className="text-sm text-muted-foreground truncate">
-                        {candidate?.email || 'No email'}
+                        {candidate.email || "No email"}
                       </p>
                       <div className="flex items-center space-x-2 mt-2">
-                        <Badge 
+                        <Badge
                           variant={
-                            candidate?.status === 'HIRED' ? 'default' : 
-                            candidate?.status === 'INTERVIEWING' ? 'secondary' : 'outline'
+                            candidate.status === "Test Sent"
+                              ? "default"
+                              : candidate.status === "Applied"
+                              ? "secondary"
+                              : "outline"
                           }
                         >
-                          {candidate?.status || 'Unknown'}
+                          {candidate.status || "Unknown"}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {candidate?.experience || 0} years exp
-                        </span>
                       </div>
                     </div>
                     <div className="flex space-x-1">
@@ -455,25 +713,41 @@ export default function DashboardPage() {
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <Button variant="outline" className="h-auto p-4 flex flex-col items-center space-y-2" asChild>
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center space-y-2"
+              asChild
+            >
               <Link href="/jobs/create">
                 <Plus className="h-6 w-6" />
                 <span className="text-sm font-medium">Create Job</span>
               </Link>
             </Button>
-            <Button variant="outline" className="h-auto p-4 flex flex-col items-center space-y-2" asChild>
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center space-y-2"
+              asChild
+            >
               <Link href="/candidates">
                 <Upload className="h-6 w-6" />
                 <span className="text-sm font-medium">Upload Resume</span>
               </Link>
             </Button>
-            <Button variant="outline" className="h-auto p-4 flex flex-col items-center space-y-2" asChild>
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center space-y-2"
+              asChild
+            >
               <Link href="/analytics">
                 <BarChart3 className="h-6 w-6" />
                 <span className="text-sm font-medium">View Analytics</span>
               </Link>
             </Button>
-            <Button variant="outline" className="h-auto p-4 flex flex-col items-center space-y-2" asChild>
+            <Button
+              variant="outline"
+              className="h-auto p-4 flex flex-col items-center space-y-2"
+              asChild
+            >
               <Link href="/settings">
                 <Settings className="h-6 w-6" />
                 <span className="text-sm font-medium">Settings</span>
@@ -485,5 +759,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-

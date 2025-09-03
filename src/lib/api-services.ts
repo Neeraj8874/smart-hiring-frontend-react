@@ -522,7 +522,7 @@ export const jobsAPI = {
   }) => {
     return api.post<Job>('/api/jobs', jobData);
   },
-
+  
   createWithJD: async (jobData: {
     jobRoleId: string;
     jobTypeId: string;
@@ -1105,7 +1105,143 @@ export const adminAPI = {
   }
 };
 
-// Dashboard API - placeholder for now
+// Analytics types based on the backend response
+export interface JobAnalyticsResponse {
+  success: boolean;
+  data: JobAnalytics;
+  message: string;
+  error: Record<string, unknown>;
+}
+
+export interface JobAnalytics {
+  summary: {
+    totalJobs: number;
+    activeJobs: number;
+    draftJobs: number;
+    closedJobs: number;
+    totalCandidates: number;
+    jobsWithoutCandidates: number;
+    totalProjects: number;
+    totalJobRole: number;
+    totalJobType: number;
+    totalCountries: number;
+  };
+  jobsDistribution: {
+    projectJobs: Array<{
+      projectId: string;
+      projectName: string;
+      totalJobs: number;
+      jobsByStatus: {
+        draft: number;
+        open: number;
+        closed: number;
+      };
+      totalCandidates: number;
+      avgSalaryRange: {
+        min: number | null;
+        max: number | null;
+        currency: string;
+        currencySymbol: string;
+      };
+      jobs: Array<{
+        jobId: string;
+        jobRole: string;
+        jobType: string;
+        status: string;
+        candidateCount: number;
+        hasJD: boolean;
+        hasTestRequired: boolean;
+        daysOpen: number | null;
+        salaryRange: {
+          min: number | null;
+          max: number | null;
+          currency: string;
+        };
+      }>;
+    }>;
+    roleDistribution: Array<{
+      jobRoleId: string;
+      jobRoleName: string;
+      jobCount: number;
+      statusBreakdown: {
+        draft: number;
+        open: number;
+        closed: number;
+      };
+    }>;
+    typeDistribution: Array<{
+      jobTypeId: string;
+      jobTypeName: string;
+      jobCount: number;
+      statusBreakdown: {
+        draft: number;
+        open: number;
+        closed: number;
+      };
+    }>;
+  };
+  topSkillsInDemand: {
+    totalSkills: number;
+    skills: Array<{
+      skillId: string;
+      skillName: string;
+      totalUsage: number;
+      primaryUsage: number;
+      secondaryUsage: number;
+      skillLevels: Record<string, number>;
+      averageExperienceRange: {
+        min: number;
+        max: number;
+      };
+    }>;
+    summary: {
+      mostDemandedSkill: {
+        skillId: string;
+        skillName: string;
+        totalUsage: number;
+        primaryUsage: number;
+        secondaryUsage: number;
+        skillLevels: Record<string, number>;
+        averageExperienceRange: {
+          min: number;
+          max: number;
+        };
+      };
+      averageUsagePerSkill: number;
+      skillsWithHighDemand: number;
+      primarySkillsCount: number;
+      secondarySkillsCount: number;
+    };
+  };
+  candidateDistribution: {
+    byJobRole: Array<{
+      jobRoleId: string;
+      jobRoleName: string;
+      candidateCount: number;
+    }>;
+    byStatus: Array<{
+      status: string;
+      candidateCount: number;
+    }>;
+    byExperience: Array<{
+      experienceRange: string;
+      candidateCount: number;
+    }>;
+  };
+  recentCandidates: {
+    totalCandidates: number;
+    candidates: Array<{
+      candidateId: string;
+      candidateName: string;
+      email: string;
+      status: string;
+      jobRole: string;
+      avatarUrl: string;
+    }>;
+  };
+}
+
+// Dashboard API with analytics endpoint
 export const dashboardAPI = {
   getMetrics: async () => {
     // This would need to be implemented based on actual backend endpoints
@@ -1120,5 +1256,10 @@ export const dashboardAPI = {
       topDepartments: [],
       applicationsByStatus: []
     } as DashboardMetrics);
+  },
+
+  getAnalytics: async (): Promise<JobAnalytics> => {
+    const response = await api.get<JobAnalyticsResponse>('/api/jobs/analytics');
+    return response.data;
   }
 };
