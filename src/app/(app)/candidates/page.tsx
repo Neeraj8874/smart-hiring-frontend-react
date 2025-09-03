@@ -578,27 +578,27 @@ export default function CandidatesPage() {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {candidates.length} of {total} candidates</span>
             {searchTerm && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Search: "{searchTerm}"
               </Badge>
             )}
             {jobRoleFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Role: {getJobRoleName(jobRoleFilter)}
               </Badge>
             )}
             {projectFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Project: {getProjectNameById(projectFilter)}
               </Badge>
             )}
             {countryFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Country: {getCountryNameById(countryFilter)}
               </Badge>
             )}
             {statusFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Status: {CANDIDATE_STATUSES.find(s => s.value === statusFilter)?.label}
               </Badge>
             )}
