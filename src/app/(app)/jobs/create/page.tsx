@@ -77,6 +77,7 @@ export default function CreateJobPage() {
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
+  const [isCopied, setIsCopied] = useState(false);
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -400,8 +401,10 @@ export default function CreateJobPage() {
         descriptionUrl: undefined,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType || undefined,
-        companyIndustryId: jobData.companyIndustry || undefined,
+        domainId: jobData.companyIndustry || undefined,
         seniorityLevelId: jobData.seniorityLevel || undefined,
+        openPositions: jobData.openPositions || undefined,
+        departmentId: jobData.department || undefined,
         keyResp: jobData.keyResponsibilities || undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
@@ -412,10 +415,10 @@ export default function CreateJobPage() {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
           minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
-          departmentId: jobData.department || undefined,
-          benefitsPerks: jobData.benefitsPerks || undefined,
-          openPositions: jobData.openPositions || undefined
-        }
+          benefitsPerksIds: jobData.benefitsPerks || undefined
+        },
+        generateJD: true,
+        jdTemplate: "basic"
       };
 
       const response = await jobsAPI.createWithJD(createJobPayload);
@@ -498,31 +501,150 @@ export default function CreateJobPage() {
 
     return (
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-[#0d9488]">Generated Job Description</h3>
-          <Button variant="outline" size="sm" onClick={() => setShowJDPanel(false)} className="flex items-center gap-2">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Details
+        {/* Header Section */}
+        {/* <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold text-foreground">Generated Job Description</h3>
+            <p className="text-sm text-muted-foreground">AI-generated professional job description</p>
+          </div>
+        </div> */}
+        
+        {/* Action Buttons */}
+        <div className="flex items-center gap-3">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="flex items-center gap-2"
+            onClick={() => {
+              // Copy JD content to clipboard
+              const jdContent = `
+Job Title: ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}
+Company Overview: Join our team at a leading ${jobData.project ? getProjectName(jobData.project) : 'Healthcare IT'} company dedicated to revolutionizing ${jobData.project ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the ${jobData.project ? getProjectName(jobData.project) : 'healthcare'} industry.
+
+Job Summary: ${jobData.jobSummary || 'We are looking for a skilled professional to join our dynamic team. This position offers the opportunity to make a meaningful impact while working in a collaborative environment.'}
+
+${jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? `Key Responsibilities:\n${jobData.keyResponsibilities.map(resp => `• ${resp}`).join('\n')}` : ''}
+
+${jobData.skills && jobData.skills.length > 0 ? `Required Skills:\n${jobData.skills.map(skill => `• ${getSkillName(skill.skillId)} • ${getSkillLevelName(skill.skillLevel)} • ${skill.skillType}`).join('\n')}` : ''}
+              `.trim();
+              
+              navigator.clipboard.writeText(jdContent).then(() => {
+                // Show "Copied" state for 2 seconds
+                setIsCopied(true);
+                setTimeout(() => {
+                  setIsCopied(false);
+                }, 2000);
+                console.log('JD content copied to clipboard');
+              }).catch(err => {
+                console.error('Failed to copy: ', err);
+              });
+            }}
+          >
+            <Copy className="h-4 w-4" />
+            {isCopied ? 'Copied!' : 'Copy'}
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="flex items-center gap-2"
+            onClick={() => {
+              // Open JD PDF in new tab (same as View JD Document)
+              if (jdUrl) {
+                window.open(jdUrl, '_blank');
+              }
+            }}
+            disabled={!jdUrl}
+          >
+            <Eye className="h-4 w-4" />
+            Preview JD
+          </Button>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            className="flex items-center gap-2"
+            onClick={() => {
+              // Download JD directly
+              if (jdUrl) {
+                const link = document.createElement('a');
+                link.href = jdUrl;
+                link.download = `job-description-${jobData.jobRole ? getJobRoleName(jobData.jobRole).replace(/\s+/g, '-').toLowerCase() : 'jd'}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              }
+            }}
+            disabled={!jdUrl}
+          >
+            <Download className="h-4 w-4" />
+            Export PDF
           </Button>
         </div>
+
+        {/* Preview Badge */}
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
+            <Eye className="h-3 w-3 mr-1" />
+            Preview
+          </Badge>
+        </div>
         
+        {/* Job Description Content */}
         <div className="bg-card border rounded-lg p-6">
           <div className="space-y-4">
-            <div><strong>Job Title:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
-            <div><strong>Seniority Level:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
-            <div><strong>Primary Technology Stack:</strong> {jobData.skills && jobData.skills.length > 0 ? jobData.skills.map(s => getSkillName(s.skillId)).join(', ') : 'Not specified'}</div>
-            <div><strong>Years of Experience:</strong> {jobData.minSalary && jobData.maxSalary ? `${jobData.minSalary}-${jobData.maxSalary} years` : 'Not specified'}</div>
-            <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
-            <div><strong>Work Location:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
-            <div><strong>Company Industry:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
-            <div><strong>Job Summary:</strong> {jobData.jobSummary || 'Not specified'}</div>
-            
-            {generatedJD && (
+            {/* Job Title */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Job Title:</strong>
+              <p className="text-sm mt-1">
+                {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}
+                {jobData.employmentType && ` (${getEmploymentTypeName(jobData.employmentType)}, ${jobData.country ? getCountryName(jobData.country) : 'Remote'})`}
+              </p>
+            </div>
+
+            {/* Company Overview */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Company Overview:</strong>
+              <p className="text-sm mt-1">
+                Join our team at a leading {jobData.project ? getProjectName(jobData.project) : 'Healthcare IT'} company dedicated to revolutionizing {jobData.project ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the {jobData.project ? getProjectName(jobData.project) : 'healthcare'} industry.
+              </p>
+            </div>
+
+            {/* Job Summary */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Job Summary:</strong>
+              <p className="text-sm mt-1">
+                {jobData.jobSummary || 'We are looking for a skilled professional to join our dynamic team. This position offers the opportunity to make a meaningful impact while working in a collaborative environment.'}
+              </p>
+            </div>
+
+            {/* Key Responsibilities */}
+            {jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 && (
               <div>
-                <strong>Generated Description:</strong>
-                <div className="mt-2 p-4 bg-muted/30 rounded-lg">
-                  <div dangerouslySetInnerHTML={{ __html: generatedJD }} />
-                </div>
+                <strong className="text-sm font-semibold text-foreground">Key Responsibilities:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.keyResponsibilities.map((resp, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                      <span>{resp}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Required Skills */}
+            {jobData.skills && jobData.skills.length > 0 && (
+              <div>
+                <strong className="text-sm font-semibold text-foreground">Required Skills:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.skills.map((skill, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                      <span>
+                        {getSkillName(skill.skillId)} • {getSkillLevelName(skill.skillLevel)} • {skill.skillType}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             
@@ -547,9 +669,9 @@ export default function CreateJobPage() {
     <div className="min-h-screen bg-background fixed inset-0 overflow-hidden">
       {/* Full Screen Header */}
       <div className="border-b bg-card sticky top-0 z-50">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Button
                 variant="ghost"
                 size="sm"
@@ -557,15 +679,17 @@ export default function CreateJobPage() {
                 className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Dashboard
+                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="sm:hidden">Back</span>
               </Button>
-              <Separator orientation="vertical" className="h-6" />
-              <div>
-                <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-                  AI Job Description Generator
-                  <Zap className="h-5 w-5 text-primary" />
+              <Separator orientation="vertical" className="h-6 hidden sm:block" />
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-2">
+                  <span className="hidden sm:inline">AI Job Description Generator</span>
+                  <span className="sm:hidden">Create Job</span>
+                  <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
                 </h1>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
                   Create comprehensive, professional job descriptions powered by Gemini AI
                 </p>
               </div>
@@ -586,8 +710,8 @@ export default function CreateJobPage() {
 
       {/* Step Navigation */}
       <div className="border-b bg-card">
-        <div className="container mx-auto px-6 py-4">
-          <div className="flex items-center justify-center space-x-8">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-center space-x-2 sm:space-x-4 md:space-x-8">
             {steps.map((step, index) => {
               const isCompleted = currentStep > step.id;
               const isCurrent = currentStep === step.id;
@@ -595,7 +719,7 @@ export default function CreateJobPage() {
               return (
                 <div key={step.id} className="flex items-center">
                   <div
-                    className={`flex items-center justify-center w-8 h-8 rounded-full ${
+                    className={`flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full ${
                       isCompleted
                         ? 'bg-primary text-primary-foreground'
                         : isCurrent
@@ -604,18 +728,18 @@ export default function CreateJobPage() {
                     }`}
                   >
                     {isCompleted ? (
-                      <CheckCircle className="h-4 w-4" />
+                      <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" />
                     ) : (
-                      step.id
+                      <span className="text-xs sm:text-sm font-medium">{step.id}</span>
                     )}
                   </div>
-                  <span className={`ml-2 text-sm font-medium ${
+                  <span className={`ml-1 sm:ml-2 text-xs sm:text-sm font-medium ${
                     isCurrent ? 'text-primary' : 'text-muted-foreground'
                   }`}>
                     {step.label}
                   </span>
                   {index < steps.length - 1 && (
-                    <div className="w-8 h-px bg-border mx-4" />
+                    <div className="w-2 sm:w-4 md:w-8 h-px bg-border mx-1 sm:mx-2 md:mx-4" />
                   )}
                 </div>
               );
@@ -624,30 +748,30 @@ export default function CreateJobPage() {
         </div>
       </div>
 
-      <div className="container mx-auto px-6 py-4 h-[calc(100vh-180px)] overflow-y-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 min-h-full">
+      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-180px)] overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 min-h-full">
           {/* Left Panel - Job Description Details */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
-            <CardHeader className="flex-shrink-0 pb-4">
-              <CardTitle>Job Description Details</CardTitle>
-              <p className="text-sm text-muted-foreground">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl">Job Description Details</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 Provide comprehensive information to generate a professional job description
               </p>
             </CardHeader>
-            <CardContent className="flex-1 overflow-y-auto p-6 min-h-0">
+            <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderStepContent()}
             </CardContent>
           </Card>
 
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
-            <CardHeader className="flex-shrink-0 pb-4">
-              <CardTitle>Generated Job Description</CardTitle>
-              <p className="text-sm text-muted-foreground">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
                 AI-generated professional job description
               </p>
             </CardHeader>
-            <CardContent className="flex-1 overflow-y-auto p-6 min-h-0">
+            <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
             </CardContent>
           </Card>
