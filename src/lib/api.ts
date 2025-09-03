@@ -63,10 +63,18 @@ export async function apiFetch<TResponse = unknown, TBody = unknown>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
+  // Don't stringify FormData - it needs to be sent as-is
+  const body = options.body instanceof FormData ? options.body : (options.body ? JSON.stringify(options.body) : undefined);
+  
+  // Remove Content-Type header for FormData to let browser set it automatically
+  if (options.body instanceof FormData) {
+    delete headers["Content-Type"];
+  }
+
   const response = await fetch(`${baseUrl}${endpoint}`, {
     method: options.method || "GET",
     headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
+    body,
     signal: options.signal,
     // Send cookies by default to support httpOnly-cookie auth across API calls
     credentials: options.withCredentials === false ? "omit" : "include",

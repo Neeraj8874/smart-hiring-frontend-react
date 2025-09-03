@@ -329,18 +329,18 @@ export default function DashboardPage() {
           loading={analyticsLoading}
         />
         <MetricCard
-          title="Total Jobs"
-          value={metrics?.totalJobs || 0}
-          subtitle="All job postings"
+          title="Avg. Time to Hire"
+          value={metrics?.totalJobs || "0 days"}
+          subtitle="-2 days improvement"
           icon={Briefcase}
           color="purple"
           trend={0}
           loading={metricsLoading}
         />
         <MetricCard
-          title="Draft Jobs"
-          value={metrics?.activeJobs || 0}
-          subtitle="In preparation"
+          title="Success Rate"
+          value={metrics?.activeJobs || "0%"}
+          subtitle="+1.2% from last month"
           icon={FileText}
           color="orange"
           trend={0}

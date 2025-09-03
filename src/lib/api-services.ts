@@ -913,7 +913,6 @@ export const jobsMetaAPI = {
 export const candidatesAPI = {
   uploadResumes: async (jobId: string, files: File[]) => {
     const formData = new FormData();
-    formData.append('jobId', jobId);
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
   },
