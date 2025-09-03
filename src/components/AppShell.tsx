@@ -780,7 +780,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         <Badge variant="secondary" className="text-xs">Loading...</Badge>
                       ) : user?.userRoles && user.userRoles.length > 0 ? (
                         user.userRoles.map((userRole, index) => (
-                          <Badge key={index} variant="secondary" className="text-xs">
+                          <Badge key={index} variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                             {userRole.role?.name || userRole.role?.key || "Unknown Role"}
                           </Badge>
                         ))
