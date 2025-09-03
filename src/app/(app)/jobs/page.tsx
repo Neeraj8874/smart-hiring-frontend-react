@@ -1412,24 +1412,28 @@ export default function JobsPage() {
                     return pages;
                   })()}
                   
-                  {/* Last page */}
-                  {currentPageData < totalPages - 2 && (
-                    <>
-                      {currentPageData < totalPages - 3 && (
+                  {/* Last page - only show if not already included in the page range above */}
+                  {(() => {
+                    const startPage = Math.max(1, currentPageData - 2);
+                    const endPage = Math.min(totalPages, startPage + 4);
+                    return currentPageData < totalPages - 2 && endPage < totalPages ? (
+                      <>
+                        {currentPageData < totalPages - 3 && (
+                          <PaginationItem>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        )}
                         <PaginationItem>
-                          <PaginationEllipsis />
+                          <PaginationLink 
+                            onClick={() => setCurrentPage(totalPages)}
+                            className="cursor-pointer"
+                          >
+                            {totalPages}
+                          </PaginationLink>
                         </PaginationItem>
-                      )}
-                      <PaginationItem>
-                        <PaginationLink 
-                          onClick={() => setCurrentPage(totalPages)}
-                          className="cursor-pointer"
-                        >
-                          {totalPages}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </>
-                  )}
+                      </>
+                    ) : null;
+                  })()}
                   
                   <PaginationItem>
                     <PaginationNext 

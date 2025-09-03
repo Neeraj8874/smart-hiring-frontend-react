@@ -198,7 +198,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Connection Status Card */}
-          <div className="px-4 mb-3">
+          {/* <div className="px-4 mb-3">
             <Card className="bg-emerald-50 border-emerald-200 dark:bg-emerald-950 dark:border-emerald-800">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between">
@@ -215,10 +215,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </p>
               </CardContent>
             </Card>
-          </div>
+          </div> */}
 
           {/* Performance Overview Card */}
-          <div className="px-4 mb-4">
+          {/* <div className="px-4 mb-4">
             <Card className="bg-muted border-border">
               <CardContent className="p-3">
                 <div className="flex items-center justify-between">
@@ -256,7 +256,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 )}
               </CardContent>
             </Card>
-          </div>
+          </div> */}
 
           {/* Main Navigation */}
           <div className="px-4 mb-4">
@@ -451,7 +451,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
             <div className="flex-grow overflow-y-auto">
               {/* Connection Status Card */}
-              <div className="px-4 py-2">
+              {/* <div className="px-4 py-2">
                 <Card className="bg-emerald-50 border-emerald-200">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
@@ -468,10 +468,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     </p>
                   </CardContent>
                 </Card>
-              </div>
+              </div> */}
 
               {/* Performance Overview Card */}
-              <div className="px-4 py-2">
+              {/* <div className="px-4 py-2">
                 <Card className="bg-sidebar-accent border-sidebar-border">
                   <CardContent className="p-3">
                     <div className="flex items-center justify-between">
@@ -509,7 +509,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     )}
                   </CardContent>
                 </Card>
-              </div>
+              </div> */}
 
               {/* Main Navigation */}
               <div className="px-4 py-4">
