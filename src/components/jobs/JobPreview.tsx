@@ -316,21 +316,7 @@ export default function JobPreview({
                   {getEmploymentTypeDisplayName(data.employmentType)}
                 </p>
               </div>
-              <div>
-                <Label className="text-sm font-medium text-muted-foreground">Working Condition</Label>
-                <p className="text-sm font-medium mt-1">
-                  {getWorkingConditionDisplayName(data.workingCondition)}
-                </p>
-              </div>
             </div>
-            {data.workingConditionNote && (
-              <div className="mt-4">
-                <Label className="text-sm font-medium text-muted-foreground">Working Condition Notes</Label>
-                <p className="text-sm mt-1 whitespace-pre-wrap">
-                  {data.workingConditionNote}
-                </p>
-              </div>
-            )}
           </div>
 
           {/* Qualifications */}

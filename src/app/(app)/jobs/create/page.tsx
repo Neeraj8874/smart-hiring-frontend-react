@@ -59,10 +59,14 @@ export default function CreateJobPage() {
     jobType: "",
     isTestRequired: false,
     jobDescription: "",
+    companyIndustry: "",
+    seniorityLevel: "",
+    keyResponsibilities: [],
     skills: [],
     employmentType: "",
-    workingCondition: "",
-    workingConditionNote: "",
+    department: "",
+    benefitsPerks: [],
+    openPositions: 1,
     minQualifications: [],
     minSalary: undefined,
     maxSalary: undefined,
@@ -121,14 +125,31 @@ export default function CreateJobPage() {
     queryFn: () => jobsMetaAPI.getSkillLevels(),
   });
 
-  const { data: workingConditions } = useQuery({
-    queryKey: ["working-conditions"],
-    queryFn: () => jobsMetaAPI.getWorkingConditions(),
-  });
+
 
   const { data: qualifications } = useQuery({
     queryKey: ["qualifications"],
     queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
+  const { data: domains } = useQuery({
+    queryKey: ["domains"],
+    queryFn: () => jobsMetaAPI.getDomains(),
+  });
+
+  const { data: seniorityLevels } = useQuery({
+    queryKey: ["seniority-levels"],
+    queryFn: () => jobsMetaAPI.getSeniorityLevels(),
+  });
+
+  const { data: departments } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => jobsMetaAPI.getDepartments(),
+  });
+
+  const { data: benefitsPerks } = useQuery({
+    queryKey: ["benefits-perks"],
+    queryFn: () => jobsMetaAPI.getBenefitsPerks(),
   });
 
   // Helper functions to map IDs to names with loading states
@@ -180,11 +201,7 @@ export default function CreateJobPage() {
     return level?.name || id;
   };
 
-  const getWorkingConditionName = (id: string) => {
-    if (!workingConditions) return 'Loading...';
-    const condition = ((workingConditions as MetadataResponse)?.data?.items || (workingConditions as MetadataResponse)?.items || []).find((c: MetadataItem) => c.id === id);
-    return condition?.name || id;
-  };
+
 
   const getQualificationName = (id: string) => {
     if (!qualifications) return 'Loading...';
@@ -235,7 +252,9 @@ export default function CreateJobPage() {
         descriptionUrl: undefined, // Will be set later if needed
         jobSummary: undefined, // Will be set in update job
         employmentTypeId: jobData.employmentType || undefined,
-        workingConditionId: jobData.workingCondition || undefined,
+        companyIndustryId: jobData.companyIndustry || undefined,
+        seniorityLevelId: jobData.seniorityLevel || undefined,
+        keyResp: jobData.keyResponsibilities || undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
@@ -244,8 +263,10 @@ export default function CreateJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          workingConditionNote: jobData.workingConditionNote || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          departmentId: jobData.department || undefined,
+          benefitsPerks: jobData.benefitsPerks || undefined,
+          openPositions: jobData.openPositions || undefined
         }
       };
 
@@ -281,7 +302,9 @@ export default function CreateJobPage() {
         descriptionUrl: undefined,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType || undefined,
-        workingConditionId: jobData.workingCondition || undefined,
+        companyIndustryId: jobData.companyIndustry || undefined,
+        seniorityLevelId: jobData.seniorityLevel || undefined,
+        keyResp: jobData.keyResponsibilities || undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
@@ -290,8 +313,10 @@ export default function CreateJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          workingConditionNote: jobData.workingConditionNote || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          departmentId: jobData.department || undefined,
+          benefitsPerks: jobData.benefitsPerks || undefined,
+          openPositions: jobData.openPositions || undefined
         }
       };
 
@@ -375,7 +400,9 @@ export default function CreateJobPage() {
         descriptionUrl: undefined,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType || undefined,
-        workingConditionId: jobData.workingCondition || undefined,
+        companyIndustryId: jobData.companyIndustry || undefined,
+        seniorityLevelId: jobData.seniorityLevel || undefined,
+        keyResp: jobData.keyResponsibilities || undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
@@ -384,8 +411,10 @@ export default function CreateJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          workingConditionNote: jobData.workingConditionNote || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          departmentId: jobData.department || undefined,
+          benefitsPerks: jobData.benefitsPerks || undefined,
+          openPositions: jobData.openPositions || undefined
         }
       };
 
@@ -438,108 +467,14 @@ export default function CreateJobPage() {
         );
       case 3:
         return (
-          <div className="space-y-4">
-            <div className="bg-muted/30 p-4 rounded-lg">
-              <h3 className="text-lg font-semibold text-[#0d9488] mb-3">Review & Generate</h3>
-              {(!jobRoles || !projects || !countries || !jobTypes || !employmentTypes || !skills || !skillLevels || !workingConditions || !qualifications) && (
-                <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                  <p className="text-sm text-blue-700">Loading metadata for better data display...</p>
-                </div>
-              )}
-              
-              {/* Basic Information */}
-              <div className="space-y-3">
-                <div className="border-b pb-2">
-                  <h4 className="font-medium text-sm text-muted-foreground mb-2">Basic Information</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    <div><strong>Job Role:</strong> {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}</div>
-                    <div><strong>Project:</strong> {jobData.project ? getProjectName(jobData.project) : 'Not specified'}</div>
-                    <div><strong>Stream:</strong> {jobData.stream ? getStreamName(jobData.stream) : 'Not specified'}</div>
-                    <div><strong>Country:</strong> {jobData.country ? getCountryName(jobData.country) : 'Not specified'}</div>
-                    <div><strong>Job Type:</strong> {jobData.jobType ? getJobTypeName(jobData.jobType) : 'Not specified'}</div>
-                    <div><strong>Employment Type:</strong> {jobData.employmentType ? getEmploymentTypeName(jobData.employmentType) : 'Not specified'}</div>
-                  </div>
-                  {jobData.jobSummary && (
-                    <div className="mt-2">
-                      <strong>Job Summary:</strong>
-                      <div className="mt-1 text-sm bg-background p-2 rounded border">
-                        {jobData.jobSummary}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Skills */}
-                {jobData.skills && jobData.skills.length > 0 && (
-                  <div className="border-b pb-2">
-                    <h4 className="font-medium text-sm text-muted-foreground mb-2">Skills & Requirements</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {jobData.skills.map((skill, index) => (
-                        <Badge key={index} variant="secondary" className="text-xs bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
-                          {getSkillName(skill.skillId)} • {getSkillLevelName(skill.skillLevel)} • {skill.skillType}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Salary & Working Conditions */}
-                <div className="border-b pb-2">
-                  <h4 className="font-medium text-sm text-muted-foreground mb-2">Salary & Working Conditions</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                    <div><strong>Salary Range:</strong> {jobData.minSalary && jobData.maxSalary ? `$${jobData.minSalary} - $${jobData.maxSalary}` : 'Not specified'}</div>
-                    <div><strong>Working Condition:</strong> {jobData.workingCondition ? getWorkingConditionName(jobData.workingCondition) : 'Not specified'}</div>
-                    <div><strong>Test Required:</strong> {jobData.isTestRequired ? 'Yes' : 'No'}</div>
-                  </div>
-                  {jobData.workingConditionNote && (
-                    <div className="mt-2">
-                      <strong>Working Condition Notes:</strong>
-                      <div className="mt-1 text-sm bg-background p-2 rounded border">
-                        {jobData.workingConditionNote}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Qualifications */}
-                {jobData.minQualifications && jobData.minQualifications.length > 0 && (
-                  <div>
-                    <h4 className="font-medium text-sm text-muted-foreground mb-2">Minimum Qualifications</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {jobData.minQualifications.map((qualId, index) => (
-                        <Badge key={index} variant="outline" className="text-xs bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20">
-                          {getQualificationName(qualId)}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="flex flex-col sm:flex-row gap-4">
-              <Button variant="outline" onClick={handlePrevious} className="flex-1 sm:flex-none">
-                Previous
-              </Button>
-              <Button 
-                onClick={handleGenerateWithAI} 
-                disabled={isSubmitting} 
-                className="flex items-center gap-2 flex-1 sm:flex-none"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    Creating Job & Generating JD...
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    Generate With AI
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
+          <JobSummary
+            data={jobData}
+            onUpdate={updateJobData}
+            onNext={handleGenerateWithAI}
+            onPrevious={handlePrevious}
+            onSubmit={handleGenerateWithAI}
+            isSubmitting={isSubmitting}
+          />
         );
       default:
         return null;
@@ -635,7 +570,8 @@ export default function CreateJobPage() {
                 </p>
               </div>
             </div>
-            <Button
+            {/* TODO: Add save as draft button */}
+            {/* <Button
               variant="outline"
               onClick={handleSaveAsDraft}
               disabled={isSavingDraft || isSubmitting || !!jobData.id || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
@@ -643,7 +579,7 @@ export default function CreateJobPage() {
             >
               <Save className="h-4 w-4" />
               {isSavingDraft ? "Saving..." : jobData.id ? "Job Created" : "Save as Draft"}
-            </Button>
+            </Button> */}
           </div>
         </div>
       </div>

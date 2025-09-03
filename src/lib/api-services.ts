@@ -778,6 +778,82 @@ export const jobsMetaAPI = {
     return api.get<Stream[]>(`/api/jobs/meta/streams?projectId=${projectId}`);
   },
 
+  getDomains: async () => {
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Array<{ id: string; name: string; description?: string }>;
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/domains');
+  },
+
+  getSeniorityLevels: async () => {
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Array<{ id: string; name: string; description?: string }>;
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/seniority-levels');
+  },
+
+  getDepartments: async () => {
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Array<{ id: string; name: string; description?: string }>;
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/departments');
+  },
+
+  getBenefitsPerks: async () => {
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Array<{ id: string; name: string; description?: string }>;
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/benefits-perks');
+  },
+
   // CRUD operations for Job Roles
   createJobRole: async (data: { name: string; description?: string }) => {
     return api.post<JobRole>('/api/jobs/meta/job-roles', data);

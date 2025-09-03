@@ -7,10 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobFormData } from "@/types/job";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, AlertCircle, Edit, Loader2 } from "lucide-react";
+import { CheckCircle, AlertCircle, Edit, Loader2, Sparkles } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
-import MDEditor from '@uiw/react-md-editor';
+import { useTheme } from "@/lib/theme";
 
 
 
@@ -24,6 +24,7 @@ interface JobSummaryProps {
 }
 
 export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting }: JobSummaryProps) {
+  const { colors } = useTheme();
   // Scroll to top when component mounts
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -65,10 +66,7 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
   });
 
-  const { data: workingConditions } = useQuery({
-    queryKey: ["working-conditions"],
-    queryFn: () => jobsMetaAPI.getWorkingConditions(),
-  });
+
 
   const { data: qualifications } = useQuery({
     queryKey: ["qualifications"],
@@ -79,6 +77,26 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     queryKey: ["streams", data.project],
     queryFn: () => data.project ? jobsMetaAPI.getStreamsByProject(data.project) : jobsMetaAPI.getStreams(),
     enabled: !!data.project,
+  });
+
+  const { data: domains } = useQuery({
+    queryKey: ["domains"],
+    queryFn: () => jobsMetaAPI.getDomains(),
+  });
+
+  const { data: seniorityLevels } = useQuery({
+    queryKey: ["seniority-levels"],
+    queryFn: () => jobsMetaAPI.getSeniorityLevels(),
+  });
+
+  const { data: departments } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => jobsMetaAPI.getDepartments(),
+  });
+
+  const { data: benefitsPerks } = useQuery({
+    queryKey: ["benefits-perks"],
+    queryFn: () => jobsMetaAPI.getBenefitsPerks(),
   });
 
   // Helper functions to get display names
@@ -103,9 +121,24 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return getDisplayName(typeId, typesData);
   };
 
-  const getWorkingConditionDisplayName = (conditionId: string) => {
-    const conditionsData = (workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || [];
-    return getDisplayName(conditionId, conditionsData);
+  const getDomainDisplayName = (id: string) => {
+    const domainsData = (domains as any)?.data?.items || (domains as any)?.data || domains || [];
+    return getDisplayName(id, domainsData);
+  };
+
+  const getSeniorityLevelDisplayName = (id: string) => {
+    const levelsData = (seniorityLevels as any)?.data?.items || (seniorityLevels as any)?.data || seniorityLevels || [];
+    return getDisplayName(id, levelsData);
+  };
+
+  const getDepartmentDisplayName = (id: string) => {
+    const deptsData = (departments as any)?.data?.items || (departments as any)?.data || departments || [];
+    return getDisplayName(id, deptsData);
+  };
+
+  const getBenefitDisplayName = (id: string) => {
+    const benefitsData = (benefitsPerks as any)?.data?.items || (benefitsPerks as any)?.data || benefitsPerks || [];
+    return getDisplayName(id, benefitsData);
   };
 
   const getJobRoleDisplayName = (roleId: string) => {
@@ -150,11 +183,20 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <CheckCircle className="h-6 w-6 text-green-600" />
+            {data.id ? (
+              <CheckCircle className="h-6 w-6 text-green-600" />
+            ) : (
+              <AlertCircle className="h-6 w-6 text-blue-600" />
+            )}
             <div>
-              <CardTitle className="text-xl">Job Summary</CardTitle>
+              <CardTitle className="text-xl">
+                {data.id ? 'Job Created Successfully' : 'Review & Generate'}
+              </CardTitle>
               <p className="text-sm text-muted-foreground">
-                Review all the information before proceeding to the final step
+                {data.id 
+                  ? 'Job has been created and JD generated. Form is now read-only.'
+                  : 'Review all the information before proceeding to the final step'
+                }
               </p>
             </div>
           </div>
@@ -200,11 +242,49 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             </div>
             <div>
               <Label className="text-sm font-medium text-muted-foreground">Test Required</Label>
-              <Badge variant={data.isTestRequired ? "default" : "secondary"} className="mt-1">
+              <Badge 
+                variant={data.isTestRequired ? "default" : "secondary"} 
+                className="mt-1"
+                style={{
+                  backgroundColor: data.isTestRequired ? colors.primary : `${colors.teal}`,
+                  color: data.isTestRequired ? colors.cardForeground : colors.input,
+                  borderColor: data.isTestRequired ? colors.primary : `${colors.teal}`
+                }}
+              >
                 {data.isTestRequired ? "Yes" : "No"}
               </Badge>
             </div>
+            <div>
+              <Label className="text-sm font-medium text-muted-foreground">Company Industry/Domain</Label>
+              <p className="text-sm font-medium mt-1">
+                {data.companyIndustry ? getDomainDisplayName(data.companyIndustry) : 'Not specified'}
+              </p>
+            </div>
+            <div>
+              <Label className="text-sm font-medium text-muted-foreground">Seniority Level</Label>
+              <p className="text-sm font-medium mt-1">
+                {data.seniorityLevel ? getSeniorityLevelDisplayName(data.seniorityLevel) : 'Not specified'}
+              </p>
+            </div>
           </div>
+
+          {/* Key Responsibilities */}
+          {data.keyResponsibilities && data.keyResponsibilities.length > 0 && (
+            <>
+              <Separator />
+              <div>
+                <Label className="text-sm font-medium text-muted-foreground">Key Responsibilities</Label>
+                <div className="mt-2 space-y-1">
+                  {data.keyResponsibilities.map((resp, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                      <div className="w-2 h-2 bg-primary rounded-full"></div>
+                      <span className="text-sm">{resp}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
           
           <Separator />
           
@@ -230,7 +310,14 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               {data.skills.map((skill, index) => (
                 <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                   <div className="flex items-center gap-3">
-                    <Badge variant={skill.skillType === 'primary' ? 'default' : 'secondary'}>
+                    <Badge 
+                      variant={skill.skillType === 'primary' ? 'default' : 'secondary'}
+                      style={{
+                        backgroundColor: skill.skillType === 'primary' ? colors.primary : `${colors.teal}`,
+                        color: skill.skillType === 'primary' ? colors.cardForeground : colors.input,
+                        borderColor: skill.skillType === 'primary' ? colors.primary : `${colors.teal}`
+                      }}
+                    >
                       {skill.skillType}
                     </Badge>
                     <div>
@@ -263,21 +350,41 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </p>
             </div>
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Working Condition</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Department</Label>
               <p className="text-sm font-medium mt-1">
-                {getWorkingConditionDisplayName(data.workingCondition)}
+                {data.department ? getDepartmentDisplayName(data.department) : 'Not specified'}
+              </p>
+            </div>
+            <div>
+              <Label className="text-sm font-medium text-muted-foreground">Open Positions</Label>
+              <p className="text-sm font-medium mt-1">
+                {data.openPositions || 1}
               </p>
             </div>
           </div>
-          
-          {data.workingConditionNote && (
+
+          {/* Benefits and Perks */}
+          {data.benefitsPerks && data.benefitsPerks.length > 0 && (
             <>
               <Separator />
               <div>
-                <Label className="text-sm font-medium text-muted-foreground">Working Condition Notes</Label>
-                <p className="text-sm mt-1 whitespace-pre-wrap">
-                  {data.workingConditionNote}
-                </p>
+                <Label className="text-sm font-medium text-muted-foreground">Benefits and Perks</Label>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {data.benefitsPerks.map((benefitId, index) => (
+                    <Badge 
+                      key={index} 
+                      variant="secondary" 
+                      className="px-2 py-1"
+                      style={{
+                        backgroundColor: `${colors.teal}`,
+                        color: colors.input,
+                        borderColor: `${colors.teal}`
+                      }}
+                    >
+                      {getBenefitDisplayName(benefitId)}
+                    </Badge>
+                  ))}
+                </div>
               </div>
             </>
           )}
@@ -325,35 +432,35 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
         </CardContent>
       </Card>
 
-      {/* Job Summary Editor */}
+      {/* Job Summary Display */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Job Summary <span className="text-red-500">*</span></CardTitle>
+          <CardTitle className="text-lg">Job Summary</CardTitle>
           <p className="text-sm text-muted-foreground">
-            Write a comprehensive summary of the job position. You can use markdown formatting.
+            Review the job summary for this position
           </p>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div data-color-mode="light">
-              <MDEditor
-                value={data.jobSummary || ''}
-                onChange={(value) => onUpdate({ jobSummary: value || '' })}
-                height={300}
-                preview="edit"
-              />
-            </div>
-            {(data.jobSummary || '').length < 10 && (
-              <p className="text-xs text-red-500">
-                Job summary must be at least 10 characters long.
-              </p>
+            {data.jobSummary && data.jobSummary.trim() ? (
+              <div className="p-4 bg-muted/30 rounded-lg border">
+                <div className="prose prose-sm max-w-none">
+                  <div dangerouslySetInnerHTML={{ 
+                    __html: data.jobSummary.replace(/\n/g, '<br/>') 
+                  }} />
+                </div>
+              </div>
+            ) : (
+              <div className="p-4 bg-muted/30 rounded-lg border text-center">
+                <p className="text-muted-foreground">No job summary provided</p>
+              </div>
             )}
           </div>
         </CardContent>
       </Card>
 
       {/* Validation Status */}
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle className="text-lg">Validation Status</CardTitle>
         </CardHeader>
@@ -377,31 +484,36 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             </div>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
 
       {/* Navigation */}
       <div className="flex items-center justify-between pt-6">
         <Button
           variant="outline"
           onClick={onPrevious}
-          disabled={isSubmitting}
+          disabled={isSubmitting || !!data.id}
         >
           Previous Step
         </Button>
         <Button
           onClick={onSubmit}
-          disabled={isSubmitting || (data.jobSummary || '').length < 10}
+          disabled={isSubmitting || (data.jobSummary || '').length < 10 || !!data.id}
           className="px-8"
         >
           {isSubmitting ? (
             <>
               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Creating Job...
+              Creating Job & Generating JD...
+            </>
+          ) : data.id ? (
+            <>
+              <CheckCircle className="h-4 w-4 mr-2" />
+              Job Created Successfully
             </>
           ) : (
             <>
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Create Job
+              <Sparkles className="h-4 w-4 mr-2" />
+              Generate With AI
             </>
           )}
         </Button>

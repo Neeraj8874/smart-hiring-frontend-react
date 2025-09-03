@@ -7,6 +7,9 @@ export interface JobFormData {
   jobType: string;
   isTestRequired: boolean;
   jobDescription: string;
+  companyIndustry: string;
+  seniorityLevel: string;
+  keyResponsibilities: string[];
   
   // Additional Requirements
   skills: Array<{
@@ -15,8 +18,9 @@ export interface JobFormData {
     skillType: 'primary' | 'secondary';
   }>;
   employmentType: string;
-  workingCondition: string;
-  workingConditionNote: string;
+  department: string;
+  benefitsPerks: string[];
+  openPositions: number;
   minQualifications: string[];
   minSalary?: number;
   maxSalary?: number;

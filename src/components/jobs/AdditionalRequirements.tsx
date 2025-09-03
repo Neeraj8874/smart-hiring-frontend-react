@@ -14,22 +14,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
+import { Plus } from "lucide-react";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { JobFormData } from "@/types/job";
+import { useTheme } from "@/lib/theme";
 
 interface AdditionalRequirementsProps {
   data: JobFormData;
@@ -39,13 +27,14 @@ interface AdditionalRequirementsProps {
 }
 
 export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevious }: AdditionalRequirementsProps) {
+  const { colors } = useTheme();
   const [isValid, setIsValid] = useState(false);
   const [skillInputs, setSkillInputs] = useState({
     skillId: "",
     skillLevel: "",
     skillType: 'primary' as 'primary' | 'secondary'
   });
-  const [qualificationsOpen, setQualificationsOpen] = useState(false);
+
 
   // Fetch metadata
   const { data: skills } = useQuery({
@@ -58,10 +47,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
     queryFn: () => jobsMetaAPI.getSkillLevels(),
   });
 
-  const { data: workingConditions } = useQuery({
-    queryKey: ["working-conditions"],
-    queryFn: () => jobsMetaAPI.getWorkingConditions(),
-  });
+
 
   const { data: qualifications } = useQuery({
     queryKey: ["qualifications"],
@@ -71,6 +57,16 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   const { data: countries } = useQuery({
     queryKey: ["countries"],
     queryFn: () => jobsMetaAPI.getCountries(),
+  });
+
+  const { data: departments } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => jobsMetaAPI.getDepartments(),
+  });
+
+  const { data: benefitsPerks } = useQuery({
+    queryKey: ["benefits-perks"],
+    queryFn: () => jobsMetaAPI.getBenefitsPerks(),
   });
 
   // Get currency symbol from country data
@@ -87,12 +83,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
 
   // Validation
   useEffect(() => {
-    const requiredFields = [
-      data.workingCondition,
-    ];
-    const isValidFields = requiredFields.every(field => field && field.trim() !== "");
     const isValidQualifications = data.minQualifications && data.minQualifications.length > 0;
-    setIsValid(isValidFields && isValidQualifications);
+    setIsValid(isValidQualifications);
   }, [data]);
 
   const addSkill = () => {
@@ -216,19 +208,25 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                 <Badge
                   key={index}
                   variant="secondary"
-                  className="flex items-center gap-1 bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 hover:bg-[#0d9488]/20 transition-colors"
+                  className="flex items-center gap-1 transition-colors"
+                  style={{
+                    backgroundColor: `${colors.teal}`,
+                    color: colors.input,
+                    borderColor: `${colors.teal}`
+                  }}
                 >
                   <span>{skillName} • {skillLevelName} • {skill.skillType}</span>
                   <button
                     type="button"
-                    className="h-3 w-3 cursor-pointer hover:text-[#0d9488] hover:scale-110 transition-transform"
+                    className="h-3 w-3 cursor-pointer hover:scale-110 transition-transform"
+                    style={{ color: colors.input }}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
                       removeSkill(index);
                     }}
                   >
-                    <X className="h-3 w-3" />
+                    ×
                   </button>
                 </Badge>
               );
@@ -281,17 +279,17 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
-            <Label htmlFor="workingCondition" className="text-sm font-medium">
-              Working Condition <span className="text-red-500">*</span>
+            <Label htmlFor="department" className="text-sm font-medium">
+              Department
             </Label>
-            <Select value={data.workingCondition} onValueChange={(value) => onUpdate({ workingCondition: value })}>
+            <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
               <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
-                <SelectValue placeholder="Select working condition" />
+                <SelectValue placeholder="Select department" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
-                {((workingConditions as any)?.data?.items || (workingConditions as any)?.data || workingConditions || []).map((condition: any) => (
-                  <SelectItem key={condition.id} value={condition.id}>
-                    {condition.name}
+                {((departments as any)?.data?.items || (departments as any)?.data || departments || []).map((dept: any) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -314,18 +312,87 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           </div>
         </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="workingConditionNote" className="text-sm font-medium">
-            Working Condition Notes
-          </Label>
-          <Textarea
-            id="workingConditionNote"
-            placeholder="Enter any additional notes about working conditions..."
-            value={data.workingConditionNote}
-            onChange={(e) => onUpdate({ workingConditionNote: e.target.value })}
-            rows={2}
-            className="resize-none"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="openPositions" className="text-sm font-medium">
+              Open Positions
+            </Label>
+            <Input
+              id="openPositions"
+              type="number"
+              min="1"
+              placeholder="Enter number of positions"
+              value={data.openPositions || 1}
+              onChange={(e) => onUpdate({ openPositions: parseInt(e.target.value) || 1 })}
+              className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]"
+            />
+          </div>
+        </div>
+
+        {/* Benefits and Perks */}
+        <div className="space-y-2">
+          <Label className="text-sm font-medium">Benefits and Perks</Label>
+          <div className="flex gap-2">
+            <Select 
+              value="" 
+              onValueChange={(value) => {
+                if (value && !data.benefitsPerks.includes(value)) {
+                  onUpdate({ benefitsPerks: [...data.benefitsPerks, value] });
+                }
+              }}
+            >
+              <SelectTrigger className="flex-1 shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
+                <SelectValue placeholder="Select benefits/perks" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[200px]">
+                {((benefitsPerks as any)?.data?.items || (benefitsPerks as any)?.data || benefitsPerks || []).map((benefit: any) => (
+                  <SelectItem key={benefit.id} value={benefit.id}>
+                    {benefit.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="px-3"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+          {data.benefitsPerks.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {data.benefitsPerks.map((benefitId, index) => {
+                const benefit = ((benefitsPerks as any)?.data?.items || (benefitsPerks as any)?.data || benefitsPerks || []).find((b: any) => b.id === benefitId);
+                return (
+                                  <Badge 
+                  key={index} 
+                  variant="secondary" 
+                  className="px-3 py-1"
+                  style={{
+                    backgroundColor: `${colors.teal}`,
+                    color: colors.input,
+                    borderColor: `${colors.teal}`
+                  }}
+                >
+                  {benefit?.name || benefitId}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newBenefits = data.benefitsPerks.filter((_, i) => i !== index);
+                      onUpdate({ benefitsPerks: newBenefits });
+                    }}
+                    className="ml-2 text-gray-500 hover:text-gray-700"
+                    style={{ color: colors.input }}
+                  >
+                    ×
+                  </button>
+                </Badge>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 
@@ -334,97 +401,67 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         <Label className="text-sm font-medium">
           Minimum Qualifications <span className="text-red-500">*</span>
         </Label>
-        <Popover open={qualificationsOpen} onOpenChange={setQualificationsOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className="w-full justify-between"
-            >
-              {data.minQualifications.length === 0
-                ? "Select qualifications..."
-                : `${data.minQualifications.length} qualification(s) selected`}
-              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-[400px] p-0">
-            <Command>
-              <CommandInput placeholder="Search qualifications..." />
-              <CommandList>
-                <CommandEmpty>No qualification found.</CommandEmpty>
-                <CommandGroup>
-                  {((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).map((qualification: any) => {
-                    const isSelected = data.minQualifications.includes(qualification.id);
-                    return (
-                      <CommandItem
-                        key={qualification.id}
-                        onSelect={() => {
-                          const currentQualifications = data.minQualifications;
-                          const qualificationId = qualification.id;
-                          
-                          if (isSelected) {
-                            // Remove if already selected
-                            onUpdate({
-                              minQualifications: currentQualifications.filter(id => id !== qualificationId)
-                            });
-                          } else {
-                            // Add if not selected
-                            onUpdate({
-                              minQualifications: [...currentQualifications, qualificationId]
-                            });
-                          }
-                        }}
-                        className="cursor-pointer"
-                      >
-                        <Check
-                          className={`mr-2 h-4 w-4 ${
-                            isSelected ? "opacity-100" : "opacity-0"
-                          }`}
-                        />
-                        {qualification.name}
-                      </CommandItem>
-                    );
-                  })}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-        
-        {/* Selected Qualifications Display */}
+        <div className="flex gap-2">
+          <Select 
+            value="" 
+            onValueChange={(value) => {
+              if (value && !data.minQualifications.includes(value)) {
+                onUpdate({ minQualifications: [...data.minQualifications, value] });
+              }
+            }}
+          >
+            <SelectTrigger className="flex-1 shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
+              <SelectValue placeholder="Select qualifications" />
+            </SelectTrigger>
+            <SelectContent className="max-h-[200px]">
+              {((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).map((qualification: any) => (
+                <SelectItem key={qualification.id} value={qualification.id}>
+                  {qualification.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="px-3"
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
+        </div>
         {data.minQualifications.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {data.minQualifications.map((qualificationId) => {
-              const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find(
-                (q: any) => q.id === qualificationId
-              );
-              return qualification ? (
-                <Badge
-                  key={qualificationId}
-                  variant="secondary"
-                  className="flex items-center gap-1 bg-[#0d9488]/10 text-[#0d9488] border-[#0d9488]/20 hover:bg-[#0d9488]/20 transition-colors"
+            {data.minQualifications.map((qualificationId, index) => {
+              const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find((q: any) => q.id === qualificationId);
+              return (
+                <Badge 
+                  key={index} 
+                  variant="secondary" 
+                  className="px-3 py-1"
+                  style={{
+                    backgroundColor: `${colors.teal}`,
+                    color: colors.input,
+                    borderColor: `${colors.teal}`
+                  }}
                 >
-                  <span>{qualification.name}</span>
+                  {qualification?.name || qualificationId}
                   <button
                     type="button"
-                    className="h-3 w-3 cursor-pointer hover:text-[#0d9488] hover:scale-110 transition-transform"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      const newQualifications = data.minQualifications.filter(id => id !== qualificationId);
-                      onUpdate({
-                        minQualifications: newQualifications
-                      });
+                    onClick={() => {
+                      const newQualifications = data.minQualifications.filter((_, i) => i !== index);
+                      onUpdate({ minQualifications: newQualifications });
                     }}
+                    className="ml-2 text-gray-500 hover:text-gray-700"
+                    style={{ color: colors.input }}
                   >
-                    <X className="h-3 w-3" />
+                    ×
                   </button>
                 </Badge>
-              ) : null;
+              );
             })}
           </div>
         )}
-        
         <p className="text-xs text-muted-foreground">
           Select the minimum qualifications required for this position.
         </p>

@@ -17,6 +17,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { JobFormData } from "@/types/job";
+import { useTheme } from "@/lib/theme";
 
 interface BasicInformationProps {
   data: JobFormData;
@@ -25,6 +26,7 @@ interface BasicInformationProps {
 }
 
 export default function BasicInformation({ data, onUpdate, onNext }: BasicInformationProps) {
+  const { colors } = useTheme();
   const [isValid, setIsValid] = useState(false);
 
   // Fetch metadata
@@ -62,6 +64,16 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
   const { data: employmentTypes } = useQuery({
     queryKey: ["employment-types"],
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
+  });
+
+  const { data: domains } = useQuery({
+    queryKey: ["domains"],
+    queryFn: () => jobsMetaAPI.getDomains(),
+  });
+
+  const { data: seniorityLevels } = useQuery({
+    queryKey: ["seniority-levels"],
+    queryFn: () => jobsMetaAPI.getSeniorityLevels(),
   });
 
   // Remove scroll to top as it interferes with container scrolling
@@ -201,6 +213,109 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
               </SelectContent>
             </Select>
           </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="companyIndustry" className="text-sm font-medium">
+              Company Industry/Domain
+            </Label>
+            <Select value={data.companyIndustry} onValueChange={(value) => onUpdate({ companyIndustry: value })}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select industry/domain" />
+              </SelectTrigger>
+              <SelectContent className="w-full min-w-[200px] max-h-[200px]">
+                {((domains as any)?.data?.items || (domains as any)?.data || domains || []).map((domain: any) => (
+                  <SelectItem key={domain.id} value={domain.id}>
+                    {domain.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1">
+            <Label htmlFor="seniorityLevel" className="text-sm font-medium">
+              Seniority Level
+            </Label>
+            <Select value={data.seniorityLevel} onValueChange={(value) => onUpdate({ seniorityLevel: value })}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select seniority level" />
+              </SelectTrigger>
+              <SelectContent className="w-full min-w-[200px] max-h-[200px]">
+                {((seniorityLevels as any)?.data?.items || (seniorityLevels as any)?.data || seniorityLevels || []).map((level: any) => (
+                  <SelectItem key={level.id} value={level.id}>
+                    {level.name} ({level.minExp} - {level.maxExp} years)
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </div>
+
+      {/* Key Responsibilities */}
+      <div className="space-y-1">
+        <Label htmlFor="keyResponsibilities" className="text-sm font-medium">
+          Key Responsibilities (Top 3-5)
+        </Label>
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              placeholder="Enter key responsibility..."
+              className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#0d9488] focus:border-transparent"
+              onKeyPress={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  const input = e.target as HTMLInputElement;
+                  if (input.value.trim()) {
+                    onUpdate({ 
+                      keyResponsibilities: [...data.keyResponsibilities, input.value.trim()] 
+                    });
+                    input.value = '';
+                  }
+                }
+              }}
+            />
+            <Button
+              type="button"
+              onClick={() => {
+                const input = document.querySelector('input[placeholder="Enter key responsibility..."]') as HTMLInputElement;
+                if (input && input.value.trim()) {
+                  onUpdate({ 
+                    keyResponsibilities: [...data.keyResponsibilities, input.value.trim()] 
+                  });
+                  input.value = '';
+                }
+              }}
+              className="px-3 py-2 bg-[#0d9488] hover:bg-[#0d9488]/90 text-white rounded-md"
+            >
+              +
+            </Button>
+          </div>
+          {data.keyResponsibilities.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {data.keyResponsibilities.map((resp, index) => (
+                <Badge key={index} variant="secondary" className="px-3 py-1" style={{
+                  backgroundColor: `${colors.teal}`,
+                  color: colors.input,
+                  borderColor: `${colors.teal}`
+                }}>
+                  {resp}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newResponsibilities = data.keyResponsibilities.filter((_, i) => i !== index);
+                      onUpdate({ keyResponsibilities: newResponsibilities });
+                    }}
+                    className="ml-2 text-gray-500 hover:text-gray-700"
+                    style={{ color: colors.input }}
+                  >
+                    ×
+                  </button>
+                </Badge>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 

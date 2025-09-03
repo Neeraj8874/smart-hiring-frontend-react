@@ -6,6 +6,7 @@ export interface ThemeColors {
   primary: string;
   secondary: string;
   accent: string;
+  teal: string;
   background: string;
   foreground: string;
   card: string;
@@ -33,6 +34,7 @@ export const themes: Record<ThemeType, ThemeColors> = {
     primary: '#2b6cb0', // Blue-800 for active states
     secondary: '#ccfbf1', // Emerald-500 for teal/green accents
     accent: '#ccfbf1', // Slate-100 for light backgrounds
+    teal: '#0d9488', // Teal-600 for chips and accents
     background: '#f8fafc', // Slate-50 for main background
     foreground: '#1e293b', // Slate-800 for dark text
     card: '#f8fafc',
@@ -58,6 +60,7 @@ export const themes: Record<ThemeType, ThemeColors> = {
     primary: '#0f172a', // Slate-900
     secondary: '#2b6cb0', // Blue-600
     accent: '#f8fafc', // Slate-50
+    teal: '#0d9488', // Teal-600 for chips and accents
     background: '#ffffff',
     foreground: '#0f172a', // Slate-900
     card: '#ffffff',
@@ -83,6 +86,7 @@ export const themes: Record<ThemeType, ThemeColors> = {
     primary: '#f8fafc', // Slate-50
     secondary: '#3b82f6', // Blue-500
     accent: '#1e293b', // Slate-800
+    teal: '#0d9488', // Teal-600 for chips and accents
     background: '#0f172a', // Slate-900
     foreground: '#f8fafc', // Slate-50
     card: '#1e293b', // Slate-800
