@@ -39,7 +39,8 @@ import {
   Shield,
   CreditCard,
   HelpCircle,
-  ChevronRight
+  ChevronRight,
+  Bell
 } from "lucide-react";
 import { clearAccessToken } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -722,9 +723,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
-                <Settings className="h-4 w-4 md:h-5 md:w-5" />
+                <Bell className="h-4 w-4 md:h-5 md:w-5" />
                 <Badge className="absolute -top-1 -right-1 h-4 w-4 md:h-5 md:w-5 rounded-full text-xs">
-                  3
+                  0
                 </Badge>
               </Button>
               
