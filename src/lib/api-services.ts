@@ -52,6 +52,7 @@ export interface User {
 
 export interface Job {
   id: string;
+  jobId?: string;
   description?: string;
   descriptionUrl?: string;
   jobSummary?: string;
@@ -61,6 +62,7 @@ export interface Job {
   projectId: string;
   isActive: boolean;
   isTestRequired: boolean;
+  openPositions?: number;
   employmentTypeId?: string;
   workingConditionId?: string;
   currentStatusId: string;
@@ -98,6 +100,40 @@ export interface Job {
     createdAt: string;
     updatedAt: string;
   };
+  domain?: {
+    id: string;
+    name: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  department?: {
+    id: string;
+    name: string;
+    description?: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  seniorityLevel?: {
+    id: string;
+    name: string;
+    minExp: number;
+    maxExp?: number;
+    description?: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  benefitsPerks?: {
+    id: string;
+    name: string;
+    description?: string;
+    isActive: boolean;
+    createdAt: string;
+    updatedAt: string;
+  };
+  keyResp?: string[];
   workingCondition?: {
     id: string;
     name: string;
@@ -173,6 +209,21 @@ export interface Job {
       updatedAt: string;
     };
   }>;
+  candidateAnalytics?: {
+    totalCandidates: number;
+    applied: number;
+    testSent: number;
+    testCompleted: number;
+    testPassed: number;
+    testFailed: number;
+    shortlisted: number;
+    interviewed: number;
+    offered: number;
+    hired: number;
+    rejected: number;
+    withdrawn: number;
+    averageTestScore: number;
+  };
 }
 
 export interface JobSkill {
@@ -505,6 +556,11 @@ export const jobsAPI = {
     isTestRequired: boolean;
     description?: string;
     descriptionUrl?: string;
+    domainId?: string;
+    departmentId?: string;
+    keyResp?: string[];
+    openPositions?: number;
+    benefitsPerksIds?: string[];
     jobSummary?: string;
     employmentTypeId?: string;
     workingConditionId?: string;
@@ -607,6 +663,7 @@ export const jobsAPI = {
     hasQualifications?: boolean;
     employmentTypeIds?: string[];
     workingConditionIds?: string[];
+    domainIds?: string[];
   }) => {
     // Convert params to query string for GET request
     const searchParams = new URLSearchParams();
@@ -1006,6 +1063,8 @@ export const candidatesAPI = {
   },
   
   fetchAll: async (params: {
+    page?: number;
+    limit?: number;
     skillIds?: string[];
     skillTypes?: string[];
     minSkillExp?: number;

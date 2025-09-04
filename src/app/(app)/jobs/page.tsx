@@ -64,7 +64,9 @@ import {
   Send,
   ArrowUp,
   Star,
-  Check
+  Check,
+  Globe,
+  Minus
 } from "lucide-react";
 import { jobsAPI, jobsMetaAPI, candidatesAPI, type Job, type CandidatesResponse } from "@/lib/api-services";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -139,6 +141,9 @@ export default function JobsPage() {
   const [candidateSearchTerm, setCandidateSearchTerm] = useState("");
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [isSendingTests, setIsSendingTests] = useState(false);
+  const [selectedCandidate, setSelectedCandidate] = useState<any>(null);
+  const [showCandidateDetails, setShowCandidateDetails] = useState(false);
+  const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
@@ -179,11 +184,16 @@ export default function JobsPage() {
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
   });
 
+  const { data: domainsResponse } = useQuery({
+    queryKey: ["domains"],
+    queryFn: () => jobsMetaAPI.getDomains(),
+  });
+
   // Fetch candidates for the selected job
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
     queryKey: ["candidates", selectedJob?.id],
     queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
-    enabled: !!selectedJob && activeTab === 'candidates',
+    enabled: !!selectedJob,
   });
 
   // Helper function to get data from API responses
@@ -258,6 +268,14 @@ export default function JobsPage() {
       return 'Unknown Country';
     }
     return countries.find(country => country.id === countryId)?.name || 'Unknown Country';
+  };
+
+  const getDomainName = (domainId: string) => {
+    const domains = getDataFromResponse(domainsResponse) as MetadataItem[];
+    if (!Array.isArray(domains)) {
+      return 'Unknown Domain';
+    }
+    return domains.find(domain => domain.id === domainId)?.name || 'Unknown Domain';
   };
 
   const getStatusBadge = (status: string) => {
@@ -340,10 +358,11 @@ export default function JobsPage() {
           </p>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">
-          <Button onClick={() => refetch()} className="flex-1 sm:flex-none">
+          {/* TODO: Add refresh button if required */}
+          {/* <Button onClick={() => refetch()} className="flex-1 sm:flex-none">
             <RefreshCw className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Refresh</span>
-          </Button>
+          </Button> */}
           <Button 
             onClick={() => router.push('/jobs/create')}
             className="bg-primary hover:bg-primary/90 text-primary-foreground flex-1 sm:flex-none"
@@ -532,37 +551,37 @@ export default function JobsPage() {
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {filteredJobs.length} of {total} jobs</span>
             {searchTerm && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Search: "{searchTerm}"
               </Badge>
             )}
             {statusFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Status: {JOB_STATUSES.find(s => s.value === statusFilter)?.label}
               </Badge>
             )}
             {jobRoleFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Role: {getJobRoleName(jobRoleFilter)}
               </Badge>
             )}
             {countryFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Country: {getCountryName(countryFilter)}
               </Badge>
             )}
             {projectFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Project: {getProjectName(projectFilter)}
               </Badge>
             )}
             {employmentTypeFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Type: {employmentTypes.find((t: any) => t.id === employmentTypeFilter)?.name}
               </Badge>
             )}
             {testRequiredFilter !== "all" && (
-              <Badge variant="secondary" className="text-xs">
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Test: {testRequiredFilter === "true" ? "Required" : "Not Required"}
               </Badge>
             )}
@@ -639,8 +658,10 @@ export default function JobsPage() {
                               <div className="flex flex-col gap-1 text-xs text-muted-foreground mb-1">
                                 <div className="flex items-center gap-4">
                                   <span className="flex items-center gap-1">
-                                    <Building className="h-3 w-3 flex-shrink-0" />
-                                    <span className="truncate">{job.project?.name || getProjectName(job.projectId)}</span>
+                                    <Globe className="h-3 w-3 flex-shrink-0" />
+                                    <span className="truncate">
+                                      {job.domain?.name || 'Domain not specified'}
+                                    </span>
                                   </span>
                                   <span className="flex items-center gap-1">
                                     <MapPin className="h-3 w-3 flex-shrink-0" />
@@ -657,11 +678,12 @@ export default function JobsPage() {
                               
                               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground">
                                 <div className="flex items-center gap-3">
-                                  <span>0 applications</span>
-                                  <span>0 interviews scheduled</span>
+                                  <span>{job.candidateAnalytics?.totalCandidates || 0} applications</span>
+                                  <span className="hidden sm:inline">•</span>
+                                  <span>{job.candidateAnalytics?.interviewed || 0} interviews</span>
+                                  <span className="hidden sm:inline">•</span>
+                                  <span>{job.openPositions || 0} open positions</span>
                                 </div>
-                                <span className="hidden sm:inline">•</span>
-                                <span>0 offers pending</span>
                               </div>
                             </div>
                             
@@ -692,14 +714,15 @@ export default function JobsPage() {
                                 <FileText className="h-3 w-3 mr-1" />
                                 <span className="hidden sm:inline">View JD</span>
                               </Button>
-                              <Button
+                              {/* TODO: Add send tests button */}
+                              {/* <Button
                                 variant="outline"
                                 size="sm"
                                 className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                               >
                                 <Send className="h-3 w-3 mr-1" />
                                 <span className="hidden sm:inline">Send Tests</span>
-                              </Button>
+                              </Button> */}
                             </div>
                           </div>
                         </CardContent>
@@ -722,23 +745,31 @@ export default function JobsPage() {
                           <div className="p-4 sm:p-6 border-b flex-shrink-0">
                             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                               <div className="flex-1">
-                                <h2 className="text-xl sm:text-2xl font-bold mb-2">
-                                  {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId) || 'Untitled Job'}
-                                </h2>
-                                <p className="text-muted-foreground text-base sm:text-lg mb-4">
-                                  {selectedJob.project?.name || getProjectName(selectedJob.projectId) || 'No department'} • {selectedJob.jobType?.name || 'Full-time'}
-                                </p>
-                                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
-                                  <Button variant="outline" size="sm" className="flex items-center justify-center gap-2">
-                                    <FileText className="h-4 w-4" />
-                                    <span className="hidden sm:inline">Edit Job</span>
-                                    <span className="sm:hidden">Edit</span>
-                                  </Button>
-                                  <Button size="sm" className="flex items-center justify-center gap-2 bg-[#0d9488] hover:bg-[#0d9488]/90">
-                                    <ArrowUp className="h-4 w-4" />
-                                    <span className="hidden sm:inline">Share Job</span>
-                                    <span className="sm:hidden">Share</span>
-                                  </Button>
+                                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-3 mb-2">
+                                      <h2 className="text-xl sm:text-2xl font-bold">
+                                        {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId) || 'Untitled Job'}
+                                      </h2>
+                                      <Badge className={`px-3 py-1 text-sm font-medium ${
+                                        selectedJob.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                                        selectedJob.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                                        selectedJob.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                        'bg-orange-100 text-orange-800 border-orange-200'
+                                      }`}>
+                                        {selectedJob.currentStatus?.status || 'DRAFT'}
+                                      </Badge>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-muted-foreground text-base sm:text-lg">
+                                      <span>{selectedJob.project?.name || getProjectName(selectedJob.projectId) || 'No department'}</span>
+                                      <span>•</span>
+                                      <span>{selectedJob.jobType?.name || 'Full-time'}</span>
+                                      <span>•</span>
+                                      <span className="font-mono font-bold text-[#0d9488]">
+                                        {candidatesResponse?.data?.job?.jobId || selectedJob.jobId}
+                                      </span>
+                                    </div>
+                                  </div>
                                 </div>
                               </div>
                             </div>
@@ -769,7 +800,7 @@ export default function JobsPage() {
                                 <span className="hidden sm:inline">Candidates</span>
                                 <span className="sm:hidden">Candidates</span>
                                 <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
-                                  {candidatesResponse?.data?.candidates?.length || 0}
+                                  {selectedJob.candidateAnalytics?.totalCandidates || 0}
                                 </Badge>
                               </button>
                             </div>
@@ -779,149 +810,276 @@ export default function JobsPage() {
                           <div className="flex-1 overflow-y-auto p-4 sm:p-6">
                             {activeTab === 'overview' ? (
                               <>
-                                {/* Status Tag */}
-                                <div className="mb-6">
-                                  <div className="flex items-center justify-between">
-                                    <Badge className="bg-green-500 text-white px-3 py-1">
-                                      {selectedJob.currentStatus?.status || 'Draft'}
-                                    </Badge>
-                                    <div className="text-right">
-                                      <p className="text-sm text-muted-foreground">Job ID</p>
-                                      <p className="text-lg font-mono font-semibold">
-                                        {candidatesResponse?.data?.job?.jobId || selectedJob.id}
-                                      </p>
+
+                                {/* Key Metrics Grid */}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                                  <Card className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200">
+                                    <div className="flex items-center gap-3">
+                                      <div className="p-2 bg-blue-200 rounded-lg">
+                                        <Users className="h-5 w-5 text-blue-700" />
+                                      </div>
+                                      <div>
+                                        <p className="text-xs text-blue-600 font-medium">Applications</p>
+                                        <p className="text-xl font-bold text-blue-800">
+                                          {selectedJob.candidateAnalytics?.totalCandidates || 0}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                  
+                                  <Card className="p-4 bg-gradient-to-br from-green-50 to-green-100 border-green-200">
+                                    <div className="flex items-center gap-3">
+                                      <div className="p-2 bg-green-200 rounded-lg">
+                                        <Briefcase className="h-5 w-5 text-green-700" />
+                                      </div>
+                                      <div>
+                                        <p className="text-xs text-green-600 font-medium">Open Positions</p>
+                                        <p className="text-xl font-bold text-green-800">
+                                          {selectedJob.openPositions || 0}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                  
+                                  <Card className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
+                                    <div className="flex items-center gap-3">
+                                      <div className="p-2 bg-purple-200 rounded-lg">
+                                        <Calendar className="h-5 w-5 text-purple-700" />
+                                      </div>
+                                      <div>
+                                        <p className="text-xs text-purple-600 font-medium">Posted</p>
+                                        <p className="text-xl font-bold text-purple-800">
+                                          {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleDateString('en-US', { 
+                                            year: 'numeric', 
+                                            month: 'short', 
+                                            day: 'numeric' 
+                                          }) : 'N/A'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                  
+                                  <Card className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200">
+                                    <div className="flex items-center gap-3">
+                                      <div className="p-2 bg-orange-200 rounded-lg">
+                                        <Building className="h-5 w-5 text-orange-700" />
+                                      </div>
+                                      <div>
+                                        <p className="text-xs text-orange-600 font-medium">Department</p>
+                                        <p className="text-xl font-bold text-orange-800">
+                                          {selectedJob.department?.name || 'N/A'}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  </Card>
+                                </div>
+
+                                {/* Candidate Analytics Section */}
+                                {selectedJob.candidateAnalytics && (
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Candidate Analytics</h3>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-[#0d9488]">{selectedJob.candidateAnalytics.totalCandidates}</p>
+                                        <p className="text-xs text-gray-600">Total</p>
+                                      </div>
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-blue-600">{selectedJob.candidateAnalytics.applied}</p>
+                                        <p className="text-xs text-gray-600">Applied</p>
+                                      </div>
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-yellow-600">{selectedJob.candidateAnalytics.testSent}</p>
+                                        <p className="text-xs text-gray-600">Tests Sent</p>
+                                      </div>
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-green-600">{selectedJob.candidateAnalytics.testPassed}</p>
+                                        <p className="text-xs text-gray-600">Passed</p>
+                                      </div>
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-purple-600">{selectedJob.candidateAnalytics.shortlisted}</p>
+                                        <p className="text-xs text-gray-600">Shortlisted</p>
+                                      </div>
+                                      <div className="bg-gray-50 rounded-lg p-3 text-center">
+                                        <p className="text-2xl font-bold text-orange-600">{selectedJob.candidateAnalytics.interviewed}</p>
+                                        <p className="text-xs text-gray-600">Interviewed</p>
+                                      </div>
+                                    </div>
+                                  </div>
+                                )}
+
+                                {/* Job Details Section */}
+                                <div className="mb-8">
+                                  <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Job Details</h3>
+                                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    {/* Left Column */}
+                                    <div className="space-y-4">
+                                      <div className="bg-gray-50 rounded-lg p-4">
+                                        <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                          <Briefcase className="h-4 w-4 text-[#0d9488]" />
+                                          Position Information
+                                        </h4>
+                                        <div className="space-y-3">
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Job Role</span>
+                                            <span className="text-sm font-medium">{selectedJob.jobRole?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Job Type</span>
+                                            <span className="text-sm font-medium">{selectedJob.jobType?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Employment Type</span>
+                                            <span className="text-sm font-medium">{selectedJob.employmentType?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2">
+                                            <span className="text-sm text-gray-600">Test Required</span>
+                                            <Badge variant={selectedJob.isTestRequired ? "default" : "secondary"} className="text-xs">
+                                              {selectedJob.isTestRequired ? 'Yes' : 'No'}
+                                            </Badge>
+                                          </div>
+                                        </div>
+                                      </div>
+                                      
+                                      <div className="bg-gray-50 rounded-lg p-4">
+                                        <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                          <MapPin className="h-4 w-4 text-[#0d9488]" />
+                                          Location & Company
+                                        </h4>
+                                        <div className="space-y-3">
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Country</span>
+                                            <span className="text-sm font-medium">{selectedJob.country?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Project</span>
+                                            <span className="text-sm font-medium">{selectedJob.project?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2">
+                                            <span className="text-sm text-gray-600">Domain</span>
+                                            <span className="text-sm font-medium">{selectedJob.domain?.name || 'N/A'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </div>
+                                    
+                                    {/* Right Column */}
+                                    <div className="space-y-4">
+                                                                             <div className="bg-gray-50 rounded-lg p-4">
+                                         <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                           <Users className="h-4 w-4 text-[#0d9488]" />
+                                           Requirements
+                                         </h4>
+                                         <div className="space-y-3">
+                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                             <span className="text-sm text-gray-600">Department</span>
+                                             <span className="text-sm font-medium">{selectedJob.department?.name || 'N/A'}</span>
+                                           </div>
+                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                             <span className="text-sm text-gray-600">Seniority Level</span>
+                                             <span className="text-sm font-medium">{selectedJob.seniorityLevel?.name || 'N/A'}</span>
+                                           </div>
+                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                             <span className="text-sm text-gray-600">Working Condition</span>
+                                             <span className="text-sm font-medium">{selectedJob.workingCondition?.name || 'Remote'}</span>
+                                           </div>
+                                           <div className="flex justify-between items-center py-2">
+                                             <span className="text-sm text-gray-600">Salary Range</span>
+                                             <span className="text-sm font-medium">{getSalaryRange(selectedJob) || 'Competitive'}</span>
+                                           </div>
+                                         </div>
+                                       </div>
+                                      
+                                      <div className="bg-gray-50 rounded-lg p-4">
+                                        <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                          <Star className="h-4 w-4 text-[#0d9488]" />
+                                          Benefits & Perks
+                                        </h4>
+                                        <div className="space-y-3">
+                                          <div className="flex justify-between items-center py-2">
+                                            <span className="text-sm text-gray-600">Benefits</span>
+                                            <span className="text-sm font-medium">{selectedJob.benefitsPerks?.name || 'N/A'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
 
-                                {/* Summary Cards */}
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
-                                  <Card className="p-4">
-                                    <div className="flex items-center gap-3">
-                                      <Users className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
-                                      <div>
-                                        <p className="text-sm font-medium">Applications</p>
-                                        <p className="text-xl sm:text-2xl font-bold">
-                                          {candidatesResponse?.data?.candidates?.length || 0}
-                                        </p>
-                                      </div>
+                                {/* Key Responsibilities */}
+                                {selectedJob.keyResp && selectedJob.keyResp.length > 0 && (
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Key Responsibilities</h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                      {selectedJob.keyResp.map((resp, index) => (
+                                        <div key={index} className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                                          <div className="flex items-start gap-2">
+                                            <div className="w-2 h-2 bg-blue-500 rounded-full mt-2 flex-shrink-0"></div>
+                                            <span className="text-sm text-blue-800">{resp}</span>
+                                          </div>
+                                        </div>
+                                      ))}
                                     </div>
-                                  </Card>
-                                  <Card className="p-4">
-                                    <div className="flex items-center gap-3">
-                                      <Calendar className="h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground" />
-                                      <div>
-                                        <p className="text-sm font-medium">Posted</p>
-                                        <p className="text-xl sm:text-2xl font-bold">
-                                          {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleDateString() : 'N/A'}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </Card>
-                                </div>
+                                  </div>
+                                )}
 
-                                {/* Additional Analytics Cards */}
-                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-                                  <Card className="p-4">
-                                    <div className="flex items-center gap-3">
-                                      <MapPin className="h-5 w-5 text-muted-foreground" />
-                                      <div>
-                                        <p className="text-sm font-medium">Location</p>
-                                        <p className="text-lg font-semibold">
-                                          {selectedJob.country?.name || 'Remote'}
-                                        </p>
-                                      </div>
+                                {/* Skills Section */}
+                                {selectedJob.jobSkills && selectedJob.jobSkills.length > 0 && (
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Required Skills</h3>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                      {selectedJob.jobSkills.map((jobSkill, index) => (
+                                        <div key={index} className="bg-green-50 border border-green-200 rounded-lg p-3">
+                                          <div className="flex items-center justify-between mb-2">
+                                            <span className="text-sm font-medium text-green-800">{jobSkill.skill.name}</span>
+                                            <Badge variant="outline" className={`text-xs ${
+                                              jobSkill.type === 'PRIMARY' ? 'border-blue-300 text-blue-700 bg-blue-50' : 'border-purple-300 text-purple-700 bg-purple-50'
+                                            }`}>
+                                              {jobSkill.type}
+                                            </Badge>
+                                          </div>
+                                          <div className="flex items-center justify-between text-xs text-green-600">
+                                            <span>Level: {jobSkill.skillLevel.name}</span>
+                                            <span>Exp: {jobSkill.skillLevel.minExp}-{jobSkill.skillLevel.maxExp || '∞'} years</span>
+                                          </div>
+                                        </div>
+                                      ))}
                                     </div>
-                                  </Card>
-                                  <Card className="p-4">
-                                    <div className="flex items-center gap-3">
-                                      <Clock className="h-5 w-5 text-muted-foreground" />
-                                      <div>
-                                        <p className="text-sm font-medium">Job Type</p>
-                                        <p className="text-lg font-semibold">
-                                          {selectedJob.jobType?.name || 'Full-time'}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </Card>
-                                  <Card className="p-4">
-                                    <div className="flex items-center gap-3">
-                                      <DollarSign className="h-5 w-5 text-muted-foreground" />
-                                      <div>
-                                        <p className="text-sm font-medium">Salary Range</p>
-                                        <p className="text-lg font-semibold">
-                                          {getSalaryRange(selectedJob) || 'Competitive'}
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </Card>
-                                </div>
+                                  </div>
+                                )}
 
-                                {/* Job Information */}
-                                <div className="mb-6">
-                                  <h3 className="text-lg font-semibold mb-3">Job Information</h3>
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div className="space-y-3">
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Working Condition</p>
-                                          <p className="text-sm font-medium">{selectedJob.workingCondition?.name || 'Remote'}</p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <Clock className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Employment Type</p>
-                                          <p className="text-sm font-medium">{selectedJob.employmentType?.name || 'Full-time'}</p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <DollarSign className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Salary Range</p>
-                                          <p className="text-sm font-medium">{getSalaryRange(selectedJob) || 'Competitive'}</p>
-                                        </div>
-                                      </div>
+                                {/* Qualifications */}
+                                {selectedJob.jobDetails?.jobDetailQualifications && selectedJob.jobDetails.jobDetailQualifications.length > 0 && (
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Minimum Qualifications</h3>
+                                    <div className="flex flex-wrap gap-2">
+                                      {selectedJob.jobDetails.jobDetailQualifications.map((qual, index) => (
+                                        <Badge key={index} variant="outline" className="px-3 py-1 bg-yellow-50 border-yellow-200 text-yellow-800">
+                                          {qual.qualification.name}
+                                        </Badge>
+                                      ))}
                                     </div>
-                                    <div className="space-y-3">
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <Users className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Job Role</p>
-                                          <p className="text-sm font-medium">{selectedJob.jobRole?.name || 'N/A'}</p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <MapPin className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Country</p>
-                                          <p className="text-sm font-medium">{selectedJob.country?.name || 'Remote'}</p>
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
-                                        <CheckCircle className="h-4 w-4 text-muted-foreground" />
-                                        <div>
-                                          <p className="text-xs text-muted-foreground">Test Required</p>
-                                          <p className="text-sm font-medium">{selectedJob.isTestRequired ? 'Yes' : 'No'}</p>
-                                        </div>
+                                  </div>
+                                )}
+
+                                {/* Job Summary */}
+                                {selectedJob.jobSummary && (
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Job Summary</h3>
+                                    <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                                      <div className="prose prose-sm max-w-none">
+                                        <div 
+                                          className="text-gray-700 leading-relaxed"
+                                          dangerouslySetInnerHTML={{ __html: selectedJob.jobSummary }}
+                                        />
                                       </div>
                                     </div>
                                   </div>
-                                </div>
-
-                                {/* Department */}
-                                <div className="mb-6">
-                                  <h3 className="text-lg font-semibold mb-3">Department</h3>
-                                  <Badge variant="outline" className="bg-gray-100 text-gray-800">
-                                    {selectedJob.project?.name || 'N/A'}
-                                  </Badge>
-                                </div>
+                                )}
 
                                 {/* Candidate Analytics Summary */}
                                 {candidatesResponse?.data?.summary && (
-                                  <div className="mb-6">
-                                    <h3 className="text-lg font-semibold mb-3">Candidate Analytics</h3>
+                                  <div className="mb-8">
+                                    <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Candidate Analytics</h3>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                                       <Card className="p-4 bg-blue-50 border-blue-200">
                                         <div className="text-center">
@@ -964,34 +1122,13 @@ export default function JobsPage() {
                                         <h4 className="text-md font-medium mb-2 text-gray-700">Status Breakdown</h4>
                                         <div className="flex flex-wrap gap-2">
                                           {Object.entries(candidatesResponse.data.summary.candidatesByStatus).map(([status, count]) => (
-                                            <Badge key={status} variant="secondary" className="px-3 py-1">
+                                            <Badge key={status} variant="secondary" className="px-3 py-1" style={{ backgroundColor: status === 'APPLIED' ? '#0d9488' : status === 'INTERVIEWING' ? '#0d9488' : status === 'SCREENING' ? '#0d9488' : '#0d9488' }}>
                                               {status}: {count}
                                             </Badge>
                                           ))}
                                         </div>
                                       </div>
                                     )}
-                                  </div>
-                                )}
-
-                                {/* Description */}
-                                <div className="mb-6">
-                                  <h3 className="text-lg font-semibold mb-3">Description</h3>
-                                  <p className="text-sm text-muted-foreground">
-                                    {selectedJob.jobSummary || 'No description available.'}
-                                  </p>
-                                </div>
-
-                                {/* Job Description */}
-                                {selectedJob.description && (
-                                  <div className="mb-6">
-                                    <h3 className="text-lg font-semibold mb-3">Job Description</h3>
-                                    <div className="prose prose-sm max-w-none">
-                                      <div 
-                                        className="text-muted-foreground leading-relaxed"
-                                        dangerouslySetInnerHTML={{ __html: selectedJob.description }}
-                                      />
-                                    </div>
                                   </div>
                                 )}
                               </>
@@ -1064,9 +1201,9 @@ export default function JobsPage() {
                                       />
                                       <span>Candidate</span>
                                     </div>
-                                    <div>Skills</div>
-                                    <div>Status</div>
-                                    <div>Actions</div>
+                                    <div className="min-w-[200px]">Skills</div>
+                                    <div className="min-w-[100px]">Status</div>
+                                    <div className="min-w-[120px]">Actions</div>
                                   </div>
 
                                   {/* Candidate Rows */}
@@ -1086,7 +1223,7 @@ export default function JobsPage() {
                                         )
                                         .map((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string; status?: string; latestResume?: any; hasResume?: boolean; phone?: string }) => (
                                           <div key={candidate.id} className="block sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                                            <div className="flex items-center gap-3 mb-2 sm:mb-0">
+                                            <div className="flex items-center gap-3 mb-2 sm:mb-0 min-w-0">
                                               <Checkbox 
                                                 checked={selectedCandidates.has(candidate.candidateId)}
                                                 onCheckedChange={(checked) => {
@@ -1099,19 +1236,19 @@ export default function JobsPage() {
                                                   setSelectedCandidates(newSelected);
                                                 }}
                                               />
-                                              <Avatar className="h-8 w-8">
+                                              <Avatar className="h-8 w-8 flex-shrink-0">
                                                 <AvatarFallback className="bg-gray-200 text-gray-700">
                                                   {candidate.firstName?.charAt(0) || candidate.lastName?.charAt(0) || 'C'}
                                                 </AvatarFallback>
                                               </Avatar>
-                                              <div>
-                                                <div className="font-medium">
+                                              <div className="min-w-0 flex-1">
+                                                <div className="font-medium truncate">
                                                   {candidate.firstName && candidate.lastName 
                                                     ? `${candidate.firstName} ${candidate.lastName}` 
                                                     : candidate.email?.split('@')[0] || 'Unknown'
                                                   }
                                                 </div>
-                                                <div className="text-sm text-muted-foreground">
+                                                <div className="text-sm text-muted-foreground truncate">
                                                   {candidate.email || 'No email'}
                                                 </div>
                                                 <div className="text-xs text-muted-foreground">
@@ -1119,7 +1256,7 @@ export default function JobsPage() {
                                                 </div>
                                               </div>
                                             </div>
-                                            <div className="mb-2 sm:mb-0">
+                                            <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Skills:</div>
                                               <div className="space-y-1">
                                                 {candidate.latestResume?.parsedData?.skills && candidate.latestResume.parsedData.skills.length > 0 ? (
@@ -1142,7 +1279,7 @@ export default function JobsPage() {
                                                 )}
                                               </div>
                                             </div>
-                                            <div className="mb-2 sm:mb-0">
+                                            <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
                                               <Badge className={`${
                                                 candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
@@ -1153,7 +1290,7 @@ export default function JobsPage() {
                                                 {candidate.status || 'Unknown'}
                                               </Badge>
                                             </div>
-                                            <div className="mb-2 sm:mb-0">
+                                            <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Actions:</div>
                                               <div className="flex items-center gap-2">
                                                 <Button
@@ -1162,6 +1299,8 @@ export default function JobsPage() {
                                                   className="h-8 w-8 p-0"
                                                   onClick={() => {
                                                     // Handle view candidate details
+                                                    setSelectedCandidate(candidate);
+                                                    setShowCandidateDetails(true);
                                                   }}
                                                 >
                                                   <Eye className="h-4 w-4" />
@@ -1273,24 +1412,28 @@ export default function JobsPage() {
                     return pages;
                   })()}
                   
-                  {/* Last page */}
-                  {currentPageData < totalPages - 2 && (
-                    <>
-                      {currentPageData < totalPages - 3 && (
+                  {/* Last page - only show if not already included in the page range above */}
+                  {(() => {
+                    const startPage = Math.max(1, currentPageData - 2);
+                    const endPage = Math.min(totalPages, startPage + 4);
+                    return currentPageData < totalPages - 2 && endPage < totalPages ? (
+                      <>
+                        {currentPageData < totalPages - 3 && (
+                          <PaginationItem>
+                            <PaginationEllipsis />
+                          </PaginationItem>
+                        )}
                         <PaginationItem>
-                          <PaginationEllipsis />
+                          <PaginationLink 
+                            onClick={() => setCurrentPage(totalPages)}
+                            className="cursor-pointer"
+                          >
+                            {totalPages}
+                          </PaginationLink>
                         </PaginationItem>
-                      )}
-                      <PaginationItem>
-                        <PaginationLink 
-                          onClick={() => setCurrentPage(totalPages)}
-                          className="cursor-pointer"
-                        >
-                          {totalPages}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </>
-                  )}
+                      </>
+                    ) : null;
+                  })()}
                   
                   <PaginationItem>
                     <PaginationNext 
@@ -1361,6 +1504,280 @@ export default function JobsPage() {
             // Optionally refresh the page or show a success message
           }}
         />
+      )}
+
+      {/* Candidate Details Drawer */}
+      {showCandidateDetails && selectedCandidate && (
+        <Sheet open={showCandidateDetails} onOpenChange={setShowCandidateDetails}>
+          <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+            <SheetTitle className="sr-only">Candidate Details</SheetTitle>
+            <div className="p-6">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-3">
+                  <Avatar className="h-12 w-12">
+                    <AvatarFallback className="bg-[#0d9488] text-white text-lg">
+                      {selectedCandidate.firstName?.charAt(0) || selectedCandidate.lastName?.charAt(0) || 'C'}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <h2 className="text-xl font-bold">
+                      {selectedCandidate.firstName && selectedCandidate.lastName 
+                        ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}` 
+                        : selectedCandidate.email?.split('@')[0] || 'Unknown'
+                      }
+                    </h2>
+                    <p className="text-muted-foreground">Candidate • {selectedCandidate.latestResume?.parsedData?.experience ? '5+ years' : 'Experience not specified'}</p>
+                  </div>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCandidateDetails(false)}
+                >
+                  Close
+                </Button>
+              </div>
+
+              {/* Navigation Tabs */}
+              <div className="border-b mb-6">
+                <div className="flex items-center">
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium relative ${
+                      candidateActiveTab === 'overview' 
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                        : 'text-muted-foreground'
+                    }`}
+                    onClick={() => setCandidateActiveTab('overview')}
+                  >
+                    Overview
+                  </button>
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium relative ${
+                      candidateActiveTab === 'skills' 
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                        : 'text-muted-foreground'
+                    }`}
+                    onClick={() => setCandidateActiveTab('skills')}
+                  >
+                    Skills
+                  </button>
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium relative ${
+                      candidateActiveTab === 'testResults' 
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                        : 'text-muted-foreground'
+                    }`}
+                    onClick={() => setCandidateActiveTab('testResults')}
+                  >
+                    Test Results
+                    <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
+                      0
+                    </Badge>
+                  </button>
+                  <button 
+                    className={`px-4 py-3 text-sm font-medium relative ${
+                      candidateActiveTab === 'history' 
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                        : 'text-muted-foreground'
+                    }`}
+                    onClick={() => setCandidateActiveTab('history')}
+                  >
+                    History
+                  </button>
+                </div>
+              </div>
+
+              {/* Tab Content */}
+              {candidateActiveTab === 'overview' && (
+                <>
+                  {/* Contact Information */}
+                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Contact Information</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="text-sm font-medium text-muted-foreground">Email</label>
+                        <p className="text-sm">{selectedCandidate.email || 'Not provided'}</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium text-muted-foreground">Phone</label>
+                        <p className="text-sm">{selectedCandidate.phone || 'Not provided'}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Professional Summary */}
+                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Professional Summary</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Briefcase className="h-4 w-4 text-[#0d9488]" />
+                        <span className="text-sm">{selectedCandidate.latestResume?.parsedData?.experience ? '5+ years experience' : 'Experience not specified'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 text-[#0d9488]" />
+                        <span className="text-sm">{selectedCandidate.latestResume?.parsedData?.education || 'Education not specified'}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Star className="h-4 w-4 text-[#0d9488]" />
+                        <span className="text-sm">AI Match Score: 85%</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Current Application */}
+                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Current Application</h3>
+                    <div className="border border-blue-200 rounded-lg p-3 bg-blue-50">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-blue-900">Senior Frontend Developer</p>
+                          <p className="text-sm text-blue-700 flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            Applied on {new Date().toLocaleDateString()}
+                          </p>
+                          <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
+                        </div>
+                        <Badge className={`px-2 py-1 text-xs font-medium ${
+                          selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                          selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                          'bg-gray-100 text-gray-800 border-gray-200'
+                        }`}>
+                          {selectedCandidate.currentStatus?.status || 'DRAFT'}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {candidateActiveTab === 'skills' && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3">Skills</h3>
+                  {selectedCandidate.latestResume?.parsedData?.skills && selectedCandidate.latestResume.parsedData.skills.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {selectedCandidate.latestResume.parsedData.skills.map((skill: string, index: number) => (
+                        <Badge key={index} variant="outline" className="bg-[#0d9488] text-white border-[#0d9488]">
+                          {skill}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground">No skills listed</p>
+                  )}
+                </div>
+              )}
+
+              {candidateActiveTab === 'testResults' && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3">Test Results</h3>
+                  <div className="space-y-3">
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium">Technical Assessment</h4>
+                        <div className="flex items-center gap-2">
+                          <Star className="h-4 w-4 text-yellow-500" />
+                          <span className="font-semibold">92%</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                        <Clock className="h-3 w-3" />
+                        Completed on 2024-01-15
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="font-medium">Coding Challenge</h4>
+                        <div className="flex items-center gap-2">
+                          <Star className="h-4 w-4 text-yellow-500" />
+                          <span className="font-semibold">88%</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                        <Clock className="h-3 w-3" />
+                        Completed on 2024-01-16
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center justify-between mb-2">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-medium">System Design</h4>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Star className="h-4 w-4 text-yellow-500" />
+                          <span className="font-semibold">85%</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                        <Clock className="h-3 w-3" />
+                        Completed on 2024-01-17
+                      </div>
+                      <div className="w-full bg-gray-200 rounded-full h-2">
+                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '85%' }}></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {candidateActiveTab === 'history' && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-3">Application History</h3>
+                  <div className="space-y-3">
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-medium">Senior Frontend Developer</h4>
+                          <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
+                          <p className="text-sm text-muted-foreground flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            2024-01-15
+                          </p>
+                        </div>
+                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 rounded-lg p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h4 className="font-medium">Full Stack Developer</h4>
+                          <p className="text-sm text-muted-foreground">Stage: Technical Interview</p>
+                          <p className="text-sm text-muted-foreground flex items-center gap-1">
+                            <Calendar className="h-3 w-3" />
+                            2023-12-10
+                          </p>
+                        </div>
+                        <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Actions */}
+              <div className="flex gap-3 pt-4 border-t">
+                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
+                  <Send className="h-4 w-4 mr-2" />
+                  Send Message
+                </Button>
+                <Button variant="outline">
+                  <Calendar className="h-4 w-4 mr-2" />
+                  Schedule Interview
+                </Button>
+              </div>
+            </div>
+          </SheetContent>
+        </Sheet>
       )}
     </div>
   );

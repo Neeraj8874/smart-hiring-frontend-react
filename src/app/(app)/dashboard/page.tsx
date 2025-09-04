@@ -707,7 +707,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <Card>
+      {/* <Card>
         <CardHeader>
           <CardTitle className="text-lg sm:text-xl">Quick Actions</CardTitle>
         </CardHeader>
@@ -755,7 +755,7 @@ export default function DashboardPage() {
             </Button>
           </div>
         </CardContent>
-      </Card>
+      </Card> */}
     </div>
   );
 }

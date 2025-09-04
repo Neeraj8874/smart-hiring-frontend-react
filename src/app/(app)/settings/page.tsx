@@ -30,7 +30,7 @@ const themeOptions = [
     name: 'Default Theme',
     description: 'Our signature red and gray theme',
     icon: Palette,
-    colors: ['#dc2626', '#2b6cb0', '#f3f4f6', '#111827'],
+    colors: ['#2b6cb0', '#0d9488', '#f3f4f6', '#111827'],
     isCurrent: true,
   },
   {
