@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { 
+import {
   Card,
   CardContent,
   CardHeader,
@@ -92,46 +92,47 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import OfferLetterUploader from "./uploadOfferLetter";
 
 const CANDIDATE_STATUSES = [
-  { 
-    value: 'APPLIED', 
-    label: 'Applied', 
+  {
+    value: 'APPLIED',
+    label: 'Applied',
     color: 'bg-blue-100 text-blue-800 border-blue-200',
     icon: Clock,
     bgColor: 'bg-blue-50'
   },
-  { 
-    value: 'SCREENING', 
-    label: 'Screening', 
+  {
+    value: 'SCREENING',
+    label: 'Screening',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     icon: AlertCircle,
     bgColor: 'bg-yellow-50'
   },
-  { 
-    value: 'INTERVIEWING', 
-    label: 'Interviewing', 
+  {
+    value: 'INTERVIEWING',
+    label: 'Interviewing',
     color: 'bg-purple-100 text-purple-800 border-purple-200',
     icon: User,
     bgColor: 'bg-purple-50'
   },
-  { 
-    value: 'OFFERED', 
-    label: 'Offered', 
+  {
+    value: 'OFFERED',
+    label: 'Offered',
     color: 'bg-green-100 text-green-800 border-green-200',
     icon: CheckCircle,
     bgColor: 'bg-green-50'
   },
-  { 
-    value: 'HIRED', 
-    label: 'Hired', 
+  {
+    value: 'HIRED',
+    label: 'Hired',
     color: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     icon: Star,
     bgColor: 'bg-emerald-50'
   },
-  { 
-    value: 'REJECTED', 
-    label: 'Rejected', 
+  {
+    value: 'REJECTED',
+    label: 'Rejected',
     color: 'bg-red-100 text-red-800 border-red-200',
     icon: Circle,
     bgColor: 'bg-red-50'
@@ -155,6 +156,7 @@ export default function CandidatesPage() {
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
+  const [showOfferLetterUploader, setShowOfferLetterUploader] = useState(false);
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
@@ -198,21 +200,21 @@ export default function CandidatesPage() {
   const total = (candidatesResponse as any)?.data?.pagination?.totalItems || 0;
   const totalPages = (candidatesResponse as any)?.data?.pagination?.totalPages || 1;
   const currentPageData = (candidatesResponse as any)?.data?.pagination?.page || currentPage;
-  
+
   // Sync currentPage with API response
   useEffect(() => {
     if (candidatesResponse?.data?.pagination?.page && candidatesResponse.data.pagination.page !== currentPage) {
       setCurrentPage(candidatesResponse.data.pagination.page);
     }
   }, [candidatesResponse?.data?.pagination?.page, currentPage]);
-  
+
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
   }, [searchTerm, jobRoleFilter, sortBy, sortOrder]);
-  
 
-  
+
+
 
   const jobRoles = getDataFromResponse(jobRolesResponse);
   const projects = getDataFromResponse(projectsResponse);
@@ -259,13 +261,13 @@ export default function CandidatesPage() {
     try {
       // Group candidates by job
       const candidatesByJob = new Map<string, string[]>();
-      
+
       candidates.forEach((candidate: any) => {
         const candidateId = candidate.candidateJobId || candidate.id;
         if (selectedCandidates.has(candidateId)) {
           // Try different possible job ID fields
           const jobId = candidate.job?.id || candidate.jobId || candidate.jobId || candidate.job?.jobId;
-          
+
           if (jobId) {
             if (!candidatesByJob.has(jobId)) {
               candidatesByJob.set(jobId, []);
@@ -291,10 +293,10 @@ export default function CandidatesPage() {
 
       // Send emails for all job groups in a single API call
       await candidatesAPI.sendTestLinks(payload);
-      
+
       // Clear selection after successful send
       setSelectedCandidates(new Set());
-      
+
       // Show success message (you can add a toast notification here)
     } catch (error) {
       console.error('Error sending test links:', error);
@@ -307,10 +309,10 @@ export default function CandidatesPage() {
   const getStatusBadge = (status: string) => {
     const statusConfig = CANDIDATE_STATUSES.find(s => s.value === status);
     const Icon = statusConfig?.icon || Circle;
-    
+
     return (
-      <Badge 
-        variant="secondary" 
+      <Badge
+        variant="secondary"
         className={`${statusConfig?.color || 'bg-gray-100 text-gray-800'} flex items-center gap-1 px-3 py-1`}
       >
         <Icon className="h-3 w-3" />
@@ -327,6 +329,11 @@ export default function CandidatesPage() {
   const getCandidateEmail = (candidate: any) => {
     const candidateData = candidate.candidate || candidate;
     return candidateData.email || '';
+  };
+
+  const getCandidateId = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.id || '';
   };
 
   const getJobTitle = (candidate: any) => {
@@ -372,6 +379,10 @@ export default function CandidatesPage() {
       day: 'numeric'
     });
   };
+
+  function handleClose(): void {
+    setShowOfferLetterUploader(false)
+  }
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -652,8 +663,8 @@ export default function CandidatesPage() {
           ) : (
             <div className="space-y-3">
               {candidates.map((candidate: any) => (
-                <Card 
-                  key={candidate.candidateJobId || candidate.id} 
+                <Card
+                  key={candidate.candidateJobId || candidate.id}
                   className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
                   onClick={() => handleViewCandidate(candidate)}
                 >
@@ -667,38 +678,38 @@ export default function CandidatesPage() {
                           </AvatarFallback>
                         </Avatar>
                         <div className="flex-1 min-w-0">
-                                                  <div className="flex flex-col gap-2">
-                          <div className="min-w-0">
-                            <div className="font-semibold text-base sm:text-lg truncate">
-                              {getCandidateName(candidate)}
+                          <div className="flex flex-col gap-2">
+                            <div className="min-w-0">
+                              <div className="font-semibold text-base sm:text-lg truncate">
+                                {getCandidateName(candidate)}
+                              </div>
+                              <div className="text-sm text-muted-foreground truncate">
+                                {getCandidateEmail(candidate)}
+                              </div>
                             </div>
+                            {/* Job Title */}
                             <div className="text-sm text-muted-foreground truncate">
-                              {getCandidateEmail(candidate)}
+                              {getJobTitle(candidate)}
                             </div>
+                            {/* Skills */}
+                            {candidate.resumes && candidate.resumes.length > 0 && candidate.resumes[0]?.parsedData?.skills && candidate.resumes[0].parsedData.skills.length > 0 && (
+                              <div className="flex flex-wrap gap-1">
+                                {candidate.resumes[0].parsedData.skills.slice(0, 5).map((skill: string, index: number) => (
+                                  <Badge key={index} variant="secondary" className="bg-[#0d9488] text-[#ffffff] border-[#0d9488] text-xs">
+                                    {skill}
+                                  </Badge>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                          {/* Job Title */}
-                          <div className="text-sm text-muted-foreground truncate">
-                            {getJobTitle(candidate)}
-                          </div>
-                          {/* Skills */}
-                          {candidate.resumes && candidate.resumes.length > 0 && candidate.resumes[0]?.parsedData?.skills && candidate.resumes[0].parsedData.skills.length > 0 && (
-                            <div className="flex flex-wrap gap-1">
-                              {candidate.resumes[0].parsedData.skills.slice(0, 5).map((skill: string, index: number) => (
-                                <Badge key={index} variant="secondary" className="bg-[#0d9488] text-[#ffffff] border-[#0d9488] text-xs">
-                                  {skill}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-                        </div>
                         </div>
                       </div>
-                      
+
                       {/* Right side - Action Buttons */}
                       <div className="flex items-center justify-center sm:justify-end gap-2" onClick={(e) => e.stopPropagation()}>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                           onClick={() => {
                             if (candidate.resumes && candidate.resumes.length > 0 && candidate.resumes[0]?.resumeUrl) {
@@ -710,18 +721,30 @@ export default function CandidatesPage() {
                           <Upload className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">Resume</span>
                         </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
+                        <Button
+                          variant="outline"
+                          size="sm"
                           className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                           onClick={() => {
-                            // TODO: Open offer letter uploader
+                            setShowOfferLetterUploader(true); // Close after successful upload
+
                             console.log('Open offer letter uploader for candidate:', candidate.candidateJobId);
                           }}
                         >
                           <Upload className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">Upload Offer Letter</span>
                         </Button>
+                        {showOfferLetterUploader && (
+                          <OfferLetterUploader
+                            candidateId={getCandidateId(candidates[0])}
+                            onClose={handleClose} // This should set showUploader to false
+                            onSuccess={(data) => {
+                              console.log('Upload success:', data);
+                              setShowOfferLetterUploader(false); // Close after successful upload
+                            }}
+                          />
+                        )}
+
                         {/* Commented out for now - will enable later */}
                         {/* <Button variant="outline" size="sm" className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center">
                           <Mail className="h-3 w-3 mr-1" />
@@ -756,21 +779,21 @@ export default function CandidatesPage() {
                   'No candidates found'
                 )}
               </div>
-              
+
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
-                    <PaginationPrevious 
+                    <PaginationPrevious
                       onClick={() => setCurrentPage(Math.max(1, currentPageData - 1))}
                       className={currentPageData <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
-                  
+
                   {/* First page */}
                   {currentPageData > 3 && (
                     <>
                       <PaginationItem>
-                        <PaginationLink 
+                        <PaginationLink
                           onClick={() => setCurrentPage(1)}
                           className="cursor-pointer"
                         >
@@ -784,11 +807,11 @@ export default function CandidatesPage() {
                       )}
                     </>
                   )}
-                  
+
                   {/* Page numbers around current page */}
                   {(() => {
                     let startPage, endPage;
-                    
+
                     if (totalPages <= 5) {
                       // If 5 or fewer pages, show all pages
                       startPage = 1;
@@ -797,24 +820,24 @@ export default function CandidatesPage() {
                       // Show 5 pages centered around current page when possible
                       startPage = Math.max(1, currentPageData - 2);
                       endPage = Math.min(totalPages, startPage + 4);
-                      
+
                       // Adjust start if we're near the end
                       if (endPage === totalPages) {
                         startPage = Math.max(1, endPage - 4);
                       }
                     }
-                    
+
                     const pages = [];
                     for (let pageNum = startPage; pageNum <= endPage; pageNum++) {
                       // Only show pages that would have data
                       const pageStartIndex = (pageNum - 1) * pageSize;
                       const pageEndIndex = Math.min(total, pageStartIndex + pageSize);
                       const hasData = pageEndIndex > pageStartIndex;
-                      
+
                       if (hasData) {
                         pages.push(
                           <PaginationItem key={pageNum}>
-                            <PaginationLink 
+                            <PaginationLink
                               onClick={() => setCurrentPage(pageNum)}
                               isActive={pageNum === currentPageData}
                               className="cursor-pointer"
@@ -825,10 +848,10 @@ export default function CandidatesPage() {
                         );
                       }
                     }
-                    
+
                     return pages;
                   })()}
-                  
+
                   {/* Last page */}
                   {currentPageData < totalPages - 2 && (
                     <>
@@ -838,7 +861,7 @@ export default function CandidatesPage() {
                         </PaginationItem>
                       )}
                       <PaginationItem>
-                        <PaginationLink 
+                        <PaginationLink
                           onClick={() => setCurrentPage(totalPages)}
                           className="cursor-pointer"
                         >
@@ -847,16 +870,16 @@ export default function CandidatesPage() {
                       </PaginationItem>
                     </>
                   )}
-                  
+
                   <PaginationItem>
-                    <PaginationNext 
+                    <PaginationNext
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPageData + 1))}
                       className={currentPageData >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
                 </PaginationContent>
               </Pagination>
-              
+
               <div className="flex items-center space-x-4">
                 {/* Page size selector */}
                 <div className="flex items-center space-x-2">
@@ -938,32 +961,29 @@ export default function CandidatesPage() {
               {/* Navigation Tabs */}
               <div className="border-b mb-6">
                 <div className="flex items-center">
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'overview' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
-                        : 'text-muted-foreground'
-                    }`}
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'overview'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
+                      }`}
                     onClick={() => setCandidateActiveTab('overview')}
                   >
                     Overview
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'skills' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
-                        : 'text-muted-foreground'
-                    }`}
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'skills'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
+                      }`}
                     onClick={() => setCandidateActiveTab('skills')}
                   >
                     Skills
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'testResults' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
-                        : 'text-muted-foreground'
-                    }`}
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'testResults'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
+                      }`}
                     onClick={() => setCandidateActiveTab('testResults')}
                   >
                     Test Results
@@ -971,12 +991,11 @@ export default function CandidatesPage() {
                       0
                     </Badge>
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'history' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
-                        : 'text-muted-foreground'
-                    }`}
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
+                      }`}
                     onClick={() => setCandidateActiveTab('history')}
                   >
                     History
@@ -1034,12 +1053,11 @@ export default function CandidatesPage() {
                           </p>
                           <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
                         </div>
-                        <Badge className={`px-2 py-1 text-xs font-medium ${
-                          selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
                           selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                          selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                          'bg-gray-100 text-gray-800 border-gray-200'
-                        }`}>
+                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                              'bg-gray-100 text-gray-800 border-gray-200'
+                          }`}>
                           {selectedCandidate.currentStatus?.status || 'DRAFT'}
                         </Badge>
                       </div>
@@ -1085,7 +1103,7 @@ export default function CandidatesPage() {
                         <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-medium">Coding Challenge</h4>
@@ -1102,7 +1120,7 @@ export default function CandidatesPage() {
                         <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
@@ -1142,7 +1160,7 @@ export default function CandidatesPage() {
                         <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
