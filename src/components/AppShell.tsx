@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Card, CardContent } from "@/components/ui/card";
@@ -85,6 +85,30 @@ const NAV_ITEMS = [
     icon: Target,
     description: "Insights & reports"
   },
+        { 
+        label: "Reports", 
+        href: "/reports", 
+        icon: FileText,
+        description: "Job reports & analytics",
+        subItems: [
+          {
+            label: "Job Reports",
+            href: "/reports?type=job-reports",
+            description: "Jobs by project & role"
+          },
+          {
+            label: "Candidate Reports",
+            href: "/reports?type=candidate-reports",
+            description: "Candidates by role & work type"
+          },
+          {
+            label: "Candidate Score",
+            href: "/reports?type=candidate-score",
+            description: "Candidate evaluation & test reports"
+          }
+        ]
+      },
+
   { 
     label: "Admin", 
     href: "/admin", 
@@ -129,12 +153,20 @@ const AI_TOOLS = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme, setTheme, isDark } = useTheme();
   const { user, isLoading: userLoading, clearUser } = useUser();
   const [isPerformanceExpanded, setIsPerformanceExpanded] = useState(true);
   const [loginTime, setLoginTime] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+
+  // Auto-expand Reports section when on a reports page
+  useEffect(() => {
+    if (pathname === '/reports') {
+      setExpandedItems(prev => new Set([...prev, '/reports']));
+    }
+  }, [pathname]);
 
   // Fetch jobs and candidates data for sidebar counts
   const { data: jobsResponse } = useQuery({
@@ -339,7 +371,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     {hasSubItems && isExpanded && (
                       <div className="ml-6 mt-1 space-y-1">
                         {item.subItems.map((subItem) => {
-                          const isSubActive = pathname === subItem.href;
+                          // For Reports sub-items, check if the current URL matches the sub-item href
+                          const isSubActive = subItem.href.includes('?') 
+                            ? pathname === subItem.href.split('?')[0] && searchParams.get('type') === subItem.href.split('?')[1].split('=')[1]
+                            : pathname === subItem.href;
                           return (
                             <Link
                               key={subItem.href}
