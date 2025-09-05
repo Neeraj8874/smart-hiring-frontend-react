@@ -116,6 +116,18 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return getDisplayName(levelId, levelsData);
   };
 
+  const getSkillLevelExperienceRange = (levelId: string) => {
+    const levelsData = (skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || [];
+    const level = levelsData.find((l: any) => l.id === levelId) as any;
+    if (level && level.minExp !== undefined && level.maxExp !== undefined) {
+      if (level.maxExp === null) {
+        return `${level.minExp}+ years`;
+      }
+      return `${level.minExp} to ${level.maxExp} years`;
+    }
+    return '';
+  };
+
   const getEmploymentTypeDisplayName = (typeId: string) => {
     const typesData = (employmentTypes as any)?.data?.items || (employmentTypes as any)?.data || employmentTypes || [];
     return getDisplayName(typeId, typesData);
@@ -243,12 +255,12 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             <div>
               <Label className="text-sm font-medium text-muted-foreground">Test Required</Label>
               <Badge 
-                variant={data.isTestRequired ? "default" : "secondary"} 
+                variant="secondary" 
                 className="mt-1"
                 style={{
-                  backgroundColor: data.isTestRequired ? colors.primary : `${colors.teal}`,
-                  color: data.isTestRequired ? colors.cardForeground : colors.input,
-                  borderColor: data.isTestRequired ? colors.primary : `${colors.teal}`
+                  backgroundColor: colors.teal,
+                  color: colors.input,
+                  borderColor: colors.teal
                 }}
               >
                 {data.isTestRequired ? "Yes" : "No"}
@@ -300,37 +312,50 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
       {/* Skills Summary */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Required Skills</CardTitle>
+          <CardTitle className="text-lg">Skills</CardTitle>
         </CardHeader>
         <CardContent>
           {data.skills.length === 0 ? (
             <p className="text-sm text-muted-foreground">No skills specified</p>
           ) : (
-            <div className="space-y-3">
-              {data.skills.map((skill, index) => (
-                <div key={index} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <Badge 
-                      variant={skill.skillType === 'primary' ? 'default' : 'secondary'}
-                      style={{
-                        backgroundColor: skill.skillType === 'primary' ? colors.primary : `${colors.teal}`,
-                        color: skill.skillType === 'primary' ? colors.cardForeground : colors.input,
-                        borderColor: skill.skillType === 'primary' ? colors.primary : `${colors.teal}`
-                      }}
-                    >
-                      {skill.skillType}
-                    </Badge>
-                    <div>
-                      <p className="text-sm font-medium">
-                        {getSkillDisplayName(skill.skillId)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Level: {getSkillLevelDisplayName(skill.skillLevel)}
-                      </p>
-                    </div>
+            <div className="space-y-4">
+              {/* Primary Skills */}
+              {data.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').length > 0 && (
+                <div>
+                  <Label className="text-sm font-medium text-muted-foreground">Primary Skills</Label>
+                  <div className="mt-2 space-y-2">
+                    {data.skills
+                      .filter(skill => skill.skillType.toLowerCase() === 'primary')
+                      .map((skill, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-primary rounded-full"></div>
+                          <span className="text-sm">
+                            {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillDisplayName(skill.skillId)}
+                          </span>
+                        </div>
+                      ))}
                   </div>
                 </div>
-              ))}
+              )}
+
+              {/* Secondary Skills */}
+              {data.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 && (
+                <div>
+                  <Label className="text-sm font-medium text-muted-foreground">Secondary Skills</Label>
+                  <div className="mt-2 space-y-2">
+                    {data.skills
+                      .filter(skill => skill.skillType.toLowerCase() === 'secondary')
+                      .map((skill, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-primary rounded-full"></div>
+                          <span className="text-sm">
+                            {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillDisplayName(skill.skillId)}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </CardContent>

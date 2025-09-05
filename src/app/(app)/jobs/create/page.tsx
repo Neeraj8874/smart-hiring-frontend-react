@@ -202,6 +202,18 @@ export default function CreateJobPage() {
     return level?.name || id;
   };
 
+  const getSkillLevelExperienceRange = (id: string) => {
+    if (!skillLevels) return '';
+    const level = ((skillLevels as MetadataResponse)?.data?.items || (skillLevels as MetadataResponse)?.items || []).find((l: any) => l.id === id) as any;
+    if (level && level.minExp !== undefined && level.maxExp !== undefined) {
+      if (level.maxExp === null) {
+        return `${level.minExp}+ years`;
+      }
+      return `${level.minExp} to ${level.maxExp} years`;
+    }
+    return '';
+  };
+
 
 
   const getQualificationName = (id: string) => {
@@ -525,7 +537,9 @@ Job Summary: ${jobData.jobSummary || 'We are looking for a skilled professional 
 
 ${jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? `Key Responsibilities:\n${jobData.keyResponsibilities.map(resp => `• ${resp}`).join('\n')}` : ''}
 
-${jobData.skills && jobData.skills.length > 0 ? `Required Skills:\n${jobData.skills.map(skill => `• ${getSkillName(skill.skillId)} • ${getSkillLevelName(skill.skillLevel)} • ${skill.skillType}`).join('\n')}` : ''}
+${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').length > 0 ? `Primary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
+
+${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 ? `Secondary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
               `.trim();
               
               navigator.clipboard.writeText(jdContent).then(() => {
@@ -586,6 +600,9 @@ ${jobData.skills && jobData.skills.length > 0 ? `Required Skills:\n${jobData.ski
             <Eye className="h-3 w-3 mr-1" />
             Preview
           </Badge>
+          <span className="text-xs text-muted-foreground">
+            The Preview content will be similar to the PDF version
+          </span>
         </div>
         
         {/* Job Description Content */}
@@ -631,19 +648,40 @@ ${jobData.skills && jobData.skills.length > 0 ? `Required Skills:\n${jobData.ski
               </div>
             )}
 
-            {/* Required Skills */}
-            {jobData.skills && jobData.skills.length > 0 && (
+            {/* Primary Skills */}
+            {jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').length > 0 && (
               <div>
-                <strong className="text-sm font-semibold text-foreground">Required Skills:</strong>
+                <strong className="text-sm font-semibold text-foreground">Primary Skills:</strong>
                 <ul className="text-sm mt-1 space-y-1">
-                  {jobData.skills.map((skill, index) => (
-                    <li key={index} className="flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
-                      <span>
-                        {getSkillName(skill.skillId)} • {getSkillLevelName(skill.skillLevel)} • {skill.skillType}
-                      </span>
-                    </li>
-                  ))}
+                  {jobData.skills
+                    .filter(skill => skill.skillType.toLowerCase() === 'primary')
+                    .map((skill, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                        <span>
+                          {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillName(skill.skillId)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Secondary Skills */}
+            {jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 && (
+              <div>
+                <strong className="text-sm font-semibold text-foreground">Secondary Skills:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.skills
+                    .filter(skill => skill.skillType.toLowerCase() === 'secondary')
+                    .map((skill, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                        <span>
+                          {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillName(skill.skillId)}
+                        </span>
+                      </li>
+                    ))}
                 </ul>
               </div>
             )}
