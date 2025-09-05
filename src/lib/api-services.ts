@@ -59,7 +59,7 @@ export interface Job {
   jobRoleId: string;
   countryId: string;
   jobTypeId: string;
-  projectId: string;
+  customerId: string;
   isActive: boolean;
   isTestRequired: boolean;
   openPositions?: number;
@@ -93,7 +93,7 @@ export interface Job {
     createdAt: string;
     updatedAt: string;
   };
-  project?: {
+  customer?: {
     id: string;
     name: string;
     isActive: boolean;
@@ -274,7 +274,7 @@ export interface JobCandidate {
     jobRole: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
     jobType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
     country: { id: string; name: string; currency: string; currencySymbol: string; isActive: boolean; createdAt: string; updatedAt: string };
-    project: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+    customer: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
     employmentType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
     workingCondition: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
     currentStatus: { id: string; isActive: boolean; status: string; jobId: string; createdById: string; updatedById: string; createdAt: string; updatedAt: string };
@@ -335,7 +335,7 @@ export interface JobDetails {
   jobRole: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
   jobType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
   country: { id: string; name: string; currency: string; currencySymbol: string; isActive: boolean; createdAt: string; updatedAt: string };
-  project: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
+  customer: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
   employmentType: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
   workingCondition: { id: string; name: string; isActive: boolean; createdAt: string; updatedAt: string };
   currentStatus: { id: string; isActive: boolean; status: string; jobId: string; createdById: string; updatedById: string; createdAt: string; updatedAt: string };
@@ -409,7 +409,7 @@ export interface Qualification {
   level: string;
 }
 
-export interface Stream {
+export interface Project {
   id: string;
   name: string;
   description?: string;
@@ -445,7 +445,7 @@ export interface JobType {
   description?: string;
 }
 
-export interface Project {
+export interface Customer {
   id: string;
   name: string;
   description?: string;
@@ -551,7 +551,7 @@ export const jobsAPI = {
   create: async (jobData: {
     jobRoleId: string;
     jobTypeId: string;
-    projectId: string;
+    customerId: string;
     countryId: string;
     isTestRequired: boolean;
     description?: string;
@@ -582,7 +582,7 @@ export const jobsAPI = {
   createWithJD: async (jobData: {
     jobRoleId: string;
     jobTypeId: string;
-    projectId: string;
+    customerId: string;
     countryId: string;
     isTestRequired: boolean;
     description?: string;
@@ -657,7 +657,7 @@ export const jobsAPI = {
     minSkillExp?: number;
     maxSkillExp?: number;
     qualificationIds?: string[];
-    projectIds?: string[];
+    customerIds?: string[];
     createdAfter?: string;
     createdBefore?: string;
     hasQualifications?: boolean;
@@ -808,11 +808,11 @@ export const jobsMetaAPI = {
     }>('/api/jobs/meta/job-types');
   },
   
-  getProjects: async () => {
+  getCustomers: async () => {
     return api.get<{
       success: boolean;
       data: {
-        items: Project[];
+        items: Customer[];
         pagination: {
           page: number;
           limit: number;
@@ -824,15 +824,15 @@ export const jobsMetaAPI = {
       };
       message: string;
       error: Record<string, unknown>;
-    }>('/api/jobs/meta/projects');
+    }>('/api/jobs/meta/customers');
   },
 
-  getStreams: async () => {
-    return api.get<Stream[]>('/api/jobs/meta/streams');
+  getProjects: async () => {
+    return api.get<Project[]>('/api/jobs/meta/projects');
   },
 
-  getStreamsByProject: async (projectId: string) => {
-    return api.get<Stream[]>(`/api/jobs/meta/streams?projectId=${projectId}`);
+  getProjectsByCustomer: async (customerId: string) => {
+    return api.get<Project[]>(`/api/jobs/meta/projects?customerId=${customerId}`);
   },
 
   getDomains: async () => {
@@ -950,17 +950,17 @@ export const jobsMetaAPI = {
     return api.delete(`/api/jobs/meta/countries/${id}`);
   },
 
-  // CRUD operations for Projects
-  createProject: async (data: { name: string; description?: string }) => {
-    return api.post<Project>('/api/jobs/meta/projects', data);
+  // CRUD operations for Customers
+  createCustomer: async (data: { name: string; description?: string }) => {
+    return api.post<Customer>('/api/jobs/meta/customers', data);
   },
   
-  updateProject: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Project>(`/api/jobs/meta/projects/${id}`, data);
+  updateCustomer: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Customer>(`/api/jobs/meta/customers/${id}`, data);
   },
   
-  deleteProject: async (id: string) => {
-    return api.delete(`/api/jobs/meta/projects/${id}`);
+  deleteCustomer: async (id: string) => {
+    return api.delete(`/api/jobs/meta/customers/${id}`);
   },
 
   // CRUD operations for Skills
@@ -1028,17 +1028,17 @@ export const jobsMetaAPI = {
     return api.delete(`/api/jobs/meta/qualifications/${id}`);
   },
 
-  // CRUD operations for Streams
-  createStream: async (data: { name: string; description?: string }) => {
-    return api.post<Stream>('/api/jobs/meta/streams', data);
+  // CRUD operations for Projects
+  createProject: async (data: { name: string; description?: string }) => {
+    return api.post<Project>('/api/jobs/meta/projects', data);
   },
   
-  updateStream: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Stream>(`/api/jobs/meta/streams/${id}`, data);
+  updateProject: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Project>(`/api/jobs/meta/projects/${id}`, data);
   },
   
-  deleteStream: async (id: string) => {
-    return api.delete(`/api/jobs/meta/streams/${id}`);
+  deleteProject: async (id: string) => {
+    return api.delete(`/api/jobs/meta/projects/${id}`);
   }
 };
 
@@ -1077,7 +1077,7 @@ export const candidatesAPI = {
     search?: string[];
     jobTypeIds?: string[];
     jobRoleIds?: string[];
-    projectIds?: string[];
+    customerIds?: string[];
     countryIds?: string[];
   }) => {
     return api.post<{

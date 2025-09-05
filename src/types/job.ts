@@ -1,8 +1,8 @@
 export interface JobFormData {
   // Basic Information
   jobRole: string;
+  customer: string;
   project: string;
-  stream: string;
   country: string;
   jobType: string;
   isTestRequired: boolean;

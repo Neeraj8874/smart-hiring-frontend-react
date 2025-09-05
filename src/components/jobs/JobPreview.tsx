@@ -52,9 +52,9 @@ export default function JobPreview({
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projects, isLoading: projectsLoading } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customers, isLoading: customersLoading } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
   const { data: countries, isLoading: countriesLoading } = useQuery({
@@ -126,9 +126,9 @@ export default function JobPreview({
     return displayName === 'Not selected' ? `Job Role (${roleId})` : displayName;
   };
 
-  const getProjectDisplayName = (projectId: string) => {
-    const displayName = getDisplayName(projectId, (projects as any)?.data?.items || (projects as any)?.data || projects || []);
-    return displayName === 'Not selected' ? `Project (${projectId})` : displayName;
+  const getCustomerDisplayName = (customerId: string) => {
+    const displayName = getDisplayName(customerId, (customers as any)?.data?.items || (customers as any)?.data || customers || []);
+    return displayName === 'Not selected' ? `Customer (${customerId})` : displayName;
   };
 
   const getCountryDisplayName = (countryId: string) => {
@@ -141,9 +141,9 @@ export default function JobPreview({
     return displayName === 'Not selected' ? `Job Type (${typeId})` : displayName;
   };
 
-  const getStreamDisplayName = (streamId: string) => {
-    // For now, return the stream ID as display name since we don't have streams API call here
-    return streamId || 'Not selected';
+  const getProjectDisplayName = (projectId: string) => {
+    // For now, return the project ID as display name since we don't have projects API call here
+    return projectId || 'Not selected';
   };
 
   const handleGenerateJD = async () => {
@@ -223,7 +223,7 @@ export default function JobPreview({
   };
 
   // Check if any metadata is still loading
-  const isMetadataLoading = jobRolesLoading || projectsLoading || countriesLoading || jobTypesLoading || 
+  const isMetadataLoading = jobRolesLoading || customersLoading || countriesLoading || jobTypesLoading || 
                            skillsLoading || skillLevelsLoading || employmentTypesLoading || workingConditionsLoading;
 
   return (
@@ -268,15 +268,15 @@ export default function JobPreview({
               {getJobRoleDisplayName(data.jobRole)}
             </h2>
             <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <span>{getProjectDisplayName(data.project)}</span>
+              <span>{getCustomerDisplayName(data.customer)}</span>
               <span>•</span>
               <span>{getCountryDisplayName(data.country)}</span>
               <span>•</span>
               <span>{getJobTypeDisplayName(data.jobType)}</span>
-              {data.stream && (
+              {data.project && (
                 <>
                   <span>•</span>
-                  <span>{getStreamDisplayName(data.stream)}</span>
+                  <span>{getProjectDisplayName(data.project)}</span>
                 </>
               )}
             </div>

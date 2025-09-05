@@ -36,9 +36,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projects } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customers } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
   const { data: countries } = useQuery({
@@ -73,10 +73,10 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     queryFn: () => jobsMetaAPI.getQualifications(),
   });
 
-  const { data: streams } = useQuery({
-    queryKey: ["streams", data.project],
-    queryFn: () => data.project ? jobsMetaAPI.getStreamsByProject(data.project) : jobsMetaAPI.getStreams(),
-    enabled: !!data.project,
+  const { data: projects } = useQuery({
+    queryKey: ["projects", data.customer],
+    queryFn: () => data.customer ? jobsMetaAPI.getProjectsByCustomer(data.customer) : jobsMetaAPI.getProjects(),
+    enabled: !!data.customer,
   });
 
   const { data: domains } = useQuery({
@@ -158,9 +158,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return getDisplayName(roleId, rolesData);
   };
 
-  const getProjectDisplayName = (projectId: string) => {
-    const projectsData = (projects as any)?.data?.items || (projects as any)?.data || projects || [];
-    return getDisplayName(projectId, projectsData);
+  const getCustomerDisplayName = (customerId: string) => {
+    const customersData = (customers as any)?.data?.items || (customers as any)?.data || customers || [];
+    return getDisplayName(customerId, customersData);
   };
 
   const getCountryDisplayName = (countryId: string) => {
@@ -173,9 +173,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return getDisplayName(typeId, typesData);
   };
 
-  const getStreamDisplayName = (streamId: string) => {
-    const streamsData = (streams as any)?.data?.items || (streams as any)?.data || streams || [];
-    const result = getDisplayName(streamId, streamsData);
+  const getProjectDisplayName = (projectId: string) => {
+    const projectsData = (projects as any)?.data?.items || (projects as any)?.data || projects || [];
+    const result = getDisplayName(projectId, projectsData);
     return result;
   };
 
@@ -229,15 +229,15 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </p>
             </div>
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Project</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Customer</Label>
               <p className="text-sm font-medium mt-1">
-                {getProjectDisplayName(data.project)}
+                {getCustomerDisplayName(data.customer)}
               </p>
             </div>
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Stream</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Project</Label>
               <p className="text-sm font-medium mt-1">
-                {data.stream ? getStreamDisplayName(data.stream) : 'Not specified'}
+                {data.project ? getProjectDisplayName(data.project) : 'Not specified'}
               </p>
             </div>
             <div>
