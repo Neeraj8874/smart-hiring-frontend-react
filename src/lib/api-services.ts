@@ -511,7 +511,7 @@ export const authAPI = {
   login: async (credentials: { email: string; password: string }) => {
     return api.post<{ token: string; user: User }>('/api/auth/login', credentials);
   },
-  
+
   getUserDetails: async () => {
     return api.get<{
       success: boolean;
@@ -532,15 +532,15 @@ export const authAPI = {
       error: Record<string, unknown>;
     }>('/api/auth/user/details');
   },
-  
+
   signup: async (userData: { name: string; email: string; password: string }) => {
     return api.post<User>('/api/auth/signup', userData);
   },
-  
+
   forgotPassword: async (email: string) => {
     return api.post('/api/auth/forgot-password', { email });
   },
-  
+
   resetPassword: async (data: { token: string; newPassword: string }) => {
     return api.patch('/api/auth/reset-password', data);
   }
@@ -578,7 +578,7 @@ export const jobsAPI = {
   }) => {
     return api.post<Job>('/api/jobs', jobData);
   },
-  
+
   createWithJD: async (jobData: {
     jobRoleId: string;
     jobTypeId: string;
@@ -608,21 +608,22 @@ export const jobsAPI = {
         job: Job;
         jdGenerated: boolean;
         jdUrl: string | null;
+        message: string;
       };
       message: string;
     }>('/api/jobs/create-with-jd', jobData);
   },
-  
+
   update: async (id: string, jobData: Partial<Job>) => {
     return api.put<Job>(`/api/jobs/update/${id}`, jobData);
   },
-  
+
   uploadJobDescription: async (id: string, files: File[]) => {
     const formData = new FormData();
     files.forEach(file => formData.append('jd', file));
     return api.post(`/api/jobs/${id}/upload-jd`, formData);
   },
-  
+
   getAll: async () => {
     return api.get<{
       success: boolean;
@@ -637,7 +638,7 @@ export const jobsAPI = {
       error: Record<string, unknown>;
     }>('/api/jobs');
   },
-  
+
   fetchAll: async (params: {
     page?: number;
     limit?: number;
@@ -677,7 +678,7 @@ export const jobsAPI = {
       }
     });
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    
+
     return api.get<{
       success: boolean;
       data: {
@@ -692,7 +693,7 @@ export const jobsAPI = {
       error: Record<string, unknown>;
     }>(`/api/jobs${query}`);
   },
-  
+
   getPreview: async (params?: { page?: number; limit?: number }) => {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.append('page', params.page.toString());
@@ -710,15 +711,15 @@ export const jobsAPI = {
       error: Record<string, unknown>;
     }>(`/api/jobs/preview${query}`);
   },
-  
+
   getById: async (id: string) => {
     return api.get<Job>(`/api/jobs/${id}`);
   },
-  
+
   getPreviewById: async (id: string) => {
     return api.get<Job>(`/api/jobs/preview/${id}`);
   },
-  
+
   generateJD: async (id: string) => {
     return api.post(`/api/jobs/generate-jd/${id}`);
   }
@@ -744,7 +745,7 @@ export const jobsMetaAPI = {
       error: Record<string, unknown>;
     }>('/api/jobs/meta/countries');
   },
-  
+
   getEmploymentTypes: async () => {
     return api.get<{
       success: boolean;
@@ -763,23 +764,23 @@ export const jobsMetaAPI = {
       error: Record<string, unknown>;
     }>('/api/jobs/meta/employment-types');
   },
-  
+
   getQualifications: async () => {
     return api.get<Qualification[]>('/api/jobs/meta/qualifications');
   },
-  
+
   getWorkingConditions: async () => {
     return api.get<WorkingCondition[]>('/api/jobs/meta/working-conditions');
   },
-  
+
   getSkillLevels: async () => {
     return api.get<SkillLevel[]>('/api/jobs/meta/skill-levels');
   },
-  
+
   getSkills: async () => {
     return api.get<Skill[]>('/api/jobs/meta/skills');
   },
-  
+
   getJobRoles: async () => {
     return api.get<{
       success: boolean;
@@ -798,7 +799,7 @@ export const jobsMetaAPI = {
       error: Record<string, unknown>;
     }>('/api/jobs/meta/job-roles');
   },
-  
+
   getJobTypes: async () => {
     return api.get<{
       success: boolean;
@@ -807,7 +808,7 @@ export const jobsMetaAPI = {
       error: Record<string, unknown>;
     }>('/api/jobs/meta/job-types');
   },
-  
+
   getCustomers: async () => {
     return api.get<{
       success: boolean;
@@ -915,11 +916,11 @@ export const jobsMetaAPI = {
   createJobRole: async (data: { name: string; description?: string }) => {
     return api.post<JobRole>('/api/jobs/meta/job-roles', data);
   },
-  
+
   updateJobRole: async (id: string, data: { name: string; description?: string }) => {
     return api.put<JobRole>(`/api/jobs/meta/job-roles/${id}`, data);
   },
-  
+
   deleteJobRole: async (id: string) => {
     return api.delete(`/api/jobs/meta/job-roles/${id}`);
   },
@@ -928,11 +929,11 @@ export const jobsMetaAPI = {
   createJobType: async (data: { name: string; description?: string }) => {
     return api.post<JobType>('/api/jobs/meta/job-types', data);
   },
-  
+
   updateJobType: async (id: string, data: { name: string; description?: string }) => {
     return api.put<JobType>(`/api/jobs/meta/job-types/${id}`, data);
   },
-  
+
   deleteJobType: async (id: string) => {
     return api.delete(`/api/jobs/meta/job-types/${id}`);
   },
@@ -941,11 +942,11 @@ export const jobsMetaAPI = {
   createCountry: async (data: { name: string; code: string; currency?: string }) => {
     return api.post<Country>('/api/jobs/meta/countries', data);
   },
-  
+
   updateCountry: async (id: string, data: { name: string; code: string; currency?: string }) => {
     return api.put<Country>(`/api/jobs/meta/countries/${id}`, data);
   },
-  
+
   deleteCountry: async (id: string) => {
     return api.delete(`/api/jobs/meta/countries/${id}`);
   },
@@ -954,11 +955,11 @@ export const jobsMetaAPI = {
   createCustomer: async (data: { name: string; description?: string }) => {
     return api.post<Customer>('/api/jobs/meta/customers', data);
   },
-  
+
   updateCustomer: async (id: string, data: { name: string; description?: string }) => {
     return api.put<Customer>(`/api/jobs/meta/customers/${id}`, data);
   },
-  
+
   deleteCustomer: async (id: string) => {
     return api.delete(`/api/jobs/meta/customers/${id}`);
   },
@@ -967,11 +968,11 @@ export const jobsMetaAPI = {
   createSkill: async (data: { name: string; type: 'primary' | 'secondary' }) => {
     return api.post<Skill>('/api/jobs/meta/skills', data);
   },
-  
+
   updateSkill: async (id: string, data: { name: string; type: 'primary' | 'secondary' }) => {
     return api.put<Skill>(`/api/jobs/meta/skills/${id}`, data);
   },
-  
+
   deleteSkill: async (id: string) => {
     return api.delete(`/api/jobs/meta/skills/${id}`);
   },
@@ -980,11 +981,11 @@ export const jobsMetaAPI = {
   createSkillLevel: async (data: { name: string; description?: string }) => {
     return api.post<SkillLevel>('/api/jobs/meta/skill-levels', data);
   },
-  
+
   updateSkillLevel: async (id: string, data: { name: string; description?: string }) => {
     return api.put<SkillLevel>(`/api/jobs/meta/skill-levels/${id}`, data);
   },
-  
+
   deleteSkillLevel: async (id: string) => {
     return api.delete(`/api/jobs/meta/skill-levels/${id}`);
   },
@@ -993,11 +994,11 @@ export const jobsMetaAPI = {
   createEmploymentType: async (data: { name: string; description?: string }) => {
     return api.post<EmploymentType>('/api/jobs/meta/employment-types', data);
   },
-  
+
   updateEmploymentType: async (id: string, data: { name: string; description?: string }) => {
     return api.put<EmploymentType>(`/api/jobs/meta/employment-types/${id}`, data);
   },
-  
+
   deleteEmploymentType: async (id: string) => {
     return api.delete(`/api/jobs/meta/employment-types/${id}`);
   },
@@ -1006,11 +1007,11 @@ export const jobsMetaAPI = {
   createWorkingCondition: async (data: { name: string; description?: string }) => {
     return api.post<WorkingCondition>('/api/jobs/meta/working-conditions', data);
   },
-  
+
   updateWorkingCondition: async (id: string, data: { name: string; description?: string }) => {
     return api.put<WorkingCondition>(`/api/jobs/meta/working-conditions/${id}`, data);
   },
-  
+
   deleteWorkingCondition: async (id: string) => {
     return api.delete(`/api/jobs/meta/working-conditions/${id}`);
   },
@@ -1019,11 +1020,11 @@ export const jobsMetaAPI = {
   createQualification: async (data: { name: string; description?: string }) => {
     return api.post<Qualification>('/api/jobs/meta/qualifications', data);
   },
-  
+
   updateQualification: async (id: string, data: { name: string; description?: string }) => {
     return api.put<Qualification>(`/api/jobs/meta/qualifications/${id}`, data);
   },
-  
+
   deleteQualification: async (id: string) => {
     return api.delete(`/api/jobs/meta/qualifications/${id}`);
   },
@@ -1032,11 +1033,11 @@ export const jobsMetaAPI = {
   createProject: async (data: { name: string; description?: string }) => {
     return api.post<Project>('/api/jobs/meta/projects', data);
   },
-  
+
   updateProject: async (id: string, data: { name: string; description?: string }) => {
     return api.put<Project>(`/api/jobs/meta/projects/${id}`, data);
   },
-  
+
   deleteProject: async (id: string) => {
     return api.delete(`/api/jobs/meta/projects/${id}`);
   }
@@ -1049,11 +1050,11 @@ export const candidatesAPI = {
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
   },
-  
+
   getByJobId: async (jobId: string) => {
     return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}`);
   },
-  
+
   getAll: async (params?: { sortBy?: string; order?: 'asc' | 'desc' }) => {
     const searchParams = new URLSearchParams();
     if (params?.sortBy) searchParams.append('sortBy', params.sortBy);
@@ -1061,7 +1062,7 @@ export const candidatesAPI = {
     const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
     return api.get<Candidate[]>(`/api/candidates${query}`);
   },
-  
+
   fetchAll: async (params: {
     page?: number;
     limit?: number;
@@ -1093,15 +1094,15 @@ export const candidatesAPI = {
       error: Record<string, unknown>;
     }>('/api/candidates', params);
   },
-  
+
   exportCSV: async () => {
     return api.get('/api/candidates/export');
   },
-  
+
   sendTestLinks: async (data: Array<{ jobId: string; userId: string; candidateIds: string[] }>) => {
     return api.post('/api/candidates/send-email/testLinks', data);
   },
-  
+
   sendTestStatus: async (data: { jobId: string; userId: string; candidateIds: string[] }) => {
     return api.post('/api/candidates/send-email/test', data);
   }
@@ -1120,24 +1121,24 @@ export const adminAPI = {
       error: Record<string, unknown>;
     }>('/api/admin/roles');
   },
-  
+
   createRole: async (data: { name: string }) => {
     return api.post<Role>('/api/admin/roles', data);
   },
-  
+
   updateRole: async (id: string, data: { name?: string; isActive?: boolean }) => {
     return api.put<Role>(`/api/admin/roles/${id}`, data);
   },
-  
+
   deleteRole: async (id: string) => {
     return api.delete(`/api/admin/roles/${id}`);
   },
-  
+
   // Users
   createUser: async (data: { name: string; email: string; password: string; roleIds: string[] }) => {
     return api.post<User>('/api/admin/users', data);
   },
-  
+
   getAllUsers: async () => {
     return api.get<{
       success: boolean;
@@ -1151,28 +1152,28 @@ export const adminAPI = {
       error: Record<string, unknown>;
     }>('/api/admin/users');
   },
-  
+
   updateUser: async (id: string, data: { name?: string; email?: string; isActive?: boolean }) => {
     return api.put<User>(`/api/admin/users/${id}`, data);
   },
-  
+
   deleteUser: async (id: string) => {
     return api.delete(`/api/admin/users/${id}`);
   },
-  
+
   // User Roles
   assignRoles: async (data: { userId: string; roleIds: string[] }) => {
     return api.post('/api/admin/users/assign-roles', data);
   },
-  
+
   removeRoles: async (data: { userId: string; roleIds: string[] }) => {
     return api.post('/api/admin/users/remove-roles', data);
   },
-  
+
   updateUserRoles: async (data: { userId: string; roleIds: string[] }) => {
     return api.put('/api/admin/users/roles', data);
   },
-  
+
   getUserRoles: async (userId: string) => {
     return api.get<{
       success: boolean;
@@ -1188,16 +1189,16 @@ export const adminAPI = {
       error: Record<string, unknown>;
     }>(`/api/admin/users/${userId}/roles`);
   },
-  
+
   // Permissions
   createPermission: async (data: { name: string; key: string; resourceId: string; description?: string }) => {
     return api.post<Permission>('/api/admin/permissions', data);
   },
-  
+
   updatePermission: async (id: string, data: { name: string; key: string; resourceId: string; description?: string }) => {
     return api.put<Permission>(`/api/admin/permissions/${id}`, data);
   },
-  
+
   getPermissions: async () => {
     return api.get<{
       success: boolean;
@@ -1209,12 +1210,12 @@ export const adminAPI = {
       error: Record<string, unknown>;
     }>('/api/admin/permissions');
   },
-  
+
   // Resources
   createResource: async (data: { name: string; description?: string; isActive?: boolean }) => {
     return api.post<Resource>('/api/admin/resources', data);
   },
-  
+
   getResources: async () => {
     return api.get<{
       success: boolean;
@@ -1225,15 +1226,15 @@ export const adminAPI = {
       error: Record<string, unknown>;
     }>('/api/admin/resources');
   },
-  
+
   updateResource: async (id: string, data: { name: string; description?: string; isActive?: boolean }) => {
     return api.put<Resource>(`/api/admin/resources/${id}`, data);
   },
-  
+
   deleteResource: async (id: string) => {
     return api.delete(`/api/admin/resources/${id}`);
   },
-  
+
   // Permissions
   deletePermission: async (id: string) => {
     return api.delete(`/api/admin/permissions/${id}`);

@@ -3,12 +3,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Card, 
-  CardContent, 
-  CardDescription, 
-  CardHeader, 
-  CardTitle 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,12 +35,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { 
-  Search, 
-  Filter, 
-  MoreHorizontal, 
-  Eye, 
-  Edit, 
+import {
+  Search,
+  Filter,
+  MoreHorizontal,
+  Eye,
+  Edit,
   Plus,
   MapPin,
   Building,
@@ -84,30 +84,30 @@ import {
 
 
 const JOB_STATUSES = [
-  { 
-    value: 'DRAFT', 
-    label: 'Draft', 
+  {
+    value: 'DRAFT',
+    label: 'Draft',
     color: 'bg-yellow-100 text-yellow-800 border-yellow-200',
     icon: Clock,
     bgColor: 'bg-yellow-50'
   },
-  { 
-    value: 'OPEN', 
-    label: 'Open', 
+  {
+    value: 'OPEN',
+    label: 'Open',
     color: 'bg-green-100 text-green-800 border-green-200',
     icon: CheckCircle,
     bgColor: 'bg-green-50'
   },
-  { 
-    value: 'CLOSED', 
-    label: 'Closed', 
+  {
+    value: 'CLOSED',
+    label: 'Closed',
     color: 'bg-red-100 text-red-800 border-red-200',
     icon: Circle,
     bgColor: 'bg-red-50'
   },
-  { 
-    value: 'ON_HOLD', 
-    label: 'On Hold', 
+  {
+    value: 'ON_HOLD',
+    label: 'On Hold',
     color: 'bg-orange-100 text-orange-800 border-orange-200',
     icon: AlertCircle,
     bgColor: 'bg-orange-50'
@@ -117,7 +117,7 @@ const JOB_STATUSES = [
 export default function JobsPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
-  
+
   // Set page title
   usePageTitle("Job Postings - Vrize Smart Hiring");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -130,7 +130,7 @@ export default function JobsPage() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [showResumeUploader, setShowResumeUploader] = useState(false);
-  
+  const [isUploading, setIsUploading] = useState(false);
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
@@ -230,7 +230,7 @@ export default function JobsPage() {
     id: string;
     name: string;
   }
-  
+
   const jobRoles = getDataFromResponse(jobRolesResponse) as MetadataItem[];
   const countries = getDataFromResponse(countriesResponse) as MetadataItem[];
   const customers = getDataFromResponse(customersResponse) as MetadataItem[];
@@ -238,7 +238,7 @@ export default function JobsPage() {
 
   // Extract jobs from the nested response structure with better error handling
   const jobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
-  
+
   // Extract pagination data - handle both expected and actual API response structures
   const total = (jobsResponse?.data as any)?.totalItems || jobsResponse?.data?.pagination?.totalItems || 0;
   const totalPages = (jobsResponse?.data as any)?.totalPages || jobsResponse?.data?.pagination?.totalPages || 1;
@@ -281,10 +281,10 @@ export default function JobsPage() {
   const getStatusBadge = (status: string) => {
     const statusConfig = JOB_STATUSES.find(s => s.value === status);
     const Icon = statusConfig?.icon || Circle;
-    
+
     return (
-      <Badge 
-        variant="secondary" 
+      <Badge
+        variant="secondary"
         className={`${statusConfig?.color || 'bg-gray-100 text-gray-800'} flex items-center gap-1 px-3 py-1`}
       >
         <Icon className="h-3 w-3" />
@@ -310,7 +310,7 @@ export default function JobsPage() {
     try {
       const response = await fetch(selectedJob.descriptionUrl);
       if (!response.ok) throw new Error('Failed to download file');
-      
+
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -335,8 +335,8 @@ export default function JobsPage() {
 
   const getSkillsDisplay = (job: Job) => {
     if (!job.jobSkills || job.jobSkills.length === 0) return "No skills specified";
-    return job.jobSkills.slice(0, 3).map(skill => skill.skill.name).join(", ") + 
-           (job.jobSkills.length > 3 ? ` +${job.jobSkills.length - 3} more` : "");
+    return job.jobSkills.slice(0, 3).map(skill => skill.skill.name).join(", ") +
+      (job.jobSkills.length > 3 ? ` +${job.jobSkills.length - 3} more` : "");
   };
 
   const formatDate = (dateString: string) => {
@@ -363,7 +363,7 @@ export default function JobsPage() {
             <RefreshCw className="h-4 w-4 mr-2" />
             <span className="hidden sm:inline">Refresh</span>
           </Button> */}
-          <Button 
+          <Button
             onClick={() => router.push('/jobs/create')}
             className="bg-primary hover:bg-primary/90 text-primary-foreground flex-1 sm:flex-none"
           >
@@ -636,11 +636,11 @@ export default function JobsPage() {
             <div className="space-y-3">
               {filteredJobs.map((job: Job) => {
                 const statusConfig = JOB_STATUSES.find(s => s.value === (job.currentStatus?.status || 'DRAFT'));
-                
+
                 return (
                   <Sheet key={job.id}>
                     <SheetTrigger asChild>
-                      <Card 
+                      <Card
                         className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
                         onClick={() => setSelectedJob(job)}
                       >
@@ -654,7 +654,7 @@ export default function JobsPage() {
                                 </h3>
                                 {getStatusBadge(job.currentStatus?.status || 'DRAFT')}
                               </div>
-                              
+
                               <div className="flex flex-col gap-1 text-xs text-muted-foreground mb-1">
                                 <div className="flex items-center gap-4">
                                   <span className="flex items-center gap-1">
@@ -675,7 +675,7 @@ export default function JobsPage() {
                                   </span>
                                 )}
                               </div>
-                              
+
                               <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3 text-xs text-muted-foreground">
                                 <div className="flex items-center gap-3">
                                   <span>{job.candidateAnalytics?.totalCandidates || 0} applications</span>
@@ -686,7 +686,7 @@ export default function JobsPage() {
                                 </div>
                               </div>
                             </div>
-                            
+
                             {/* Right side - Actions */}
                             <div className="flex items-center justify-center sm:justify-end gap-2" onClick={(e) => e.stopPropagation()}>
                               <Button
@@ -728,8 +728,8 @@ export default function JobsPage() {
                         </CardContent>
                       </Card>
                     </SheetTrigger>
-                    <SheetContent 
-                      side="right" 
+                    <SheetContent
+                      side="right"
                       className="w-full sm:w-[85vw] md:w-[75vw] lg:w-[70vw] xl:w-[65vw] !max-w-[1200px] !sm:max-w-[85vw] !md:max-w-[75vw] !lg:max-w-[70vw] !xl:max-w-[65vw] p-0 job-details-drawer"
                       style={{
                         maxWidth: '1200px !important',
@@ -751,12 +751,11 @@ export default function JobsPage() {
                                       <h2 className="text-xl sm:text-2xl font-bold">
                                         {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId) || 'Untitled Job'}
                                       </h2>
-                                      <Badge className={`px-3 py-1 text-sm font-medium ${
-                                        selectedJob.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                                        selectedJob.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                                        selectedJob.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                        'bg-orange-100 text-orange-800 border-orange-200'
-                                      }`}>
+                                      <Badge className={`px-3 py-1 text-sm font-medium ${selectedJob.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                                          selectedJob.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                                            selectedJob.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                              'bg-orange-100 text-orange-800 border-orange-200'
+                                        }`}>
                                         {selectedJob.currentStatus?.status || 'DRAFT'}
                                       </Badge>
                                     </div>
@@ -778,23 +777,21 @@ export default function JobsPage() {
                           {/* Navigation Tabs */}
                           <div className="border-b flex-shrink-0">
                             <div className="flex items-center px-4 sm:px-6">
-                              <button 
-                                className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${
-                                  activeTab === 'overview' 
-                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                              <button
+                                className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${activeTab === 'overview'
+                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                                     : 'text-muted-foreground'
-                                }`}
+                                  }`}
                                 onClick={() => setActiveTab('overview')}
                               >
                                 <span className="hidden sm:inline">Job Overview</span>
                                 <span className="sm:hidden">Overview</span>
                               </button>
-                              <button 
-                                className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${
-                                  activeTab === 'candidates' 
-                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                              <button
+                                className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${activeTab === 'candidates'
+                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                                     : 'text-muted-foreground'
-                                }`}
+                                  }`}
                                 onClick={() => setActiveTab('candidates')}
                               >
                                 <span className="hidden sm:inline">Candidates</span>
@@ -826,7 +823,7 @@ export default function JobsPage() {
                                       </div>
                                     </div>
                                   </Card>
-                                  
+
                                   <Card className="p-4 bg-gradient-to-br from-green-50 to-green-100 border-green-200">
                                     <div className="flex items-center gap-3">
                                       <div className="p-2 bg-green-200 rounded-lg">
@@ -840,7 +837,7 @@ export default function JobsPage() {
                                       </div>
                                     </div>
                                   </Card>
-                                  
+
                                   <Card className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200">
                                     <div className="flex items-center gap-3">
                                       <div className="p-2 bg-purple-200 rounded-lg">
@@ -849,16 +846,16 @@ export default function JobsPage() {
                                       <div>
                                         <p className="text-xs text-purple-600 font-medium">Posted</p>
                                         <p className="text-xl font-bold text-purple-800">
-                                          {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleDateString('en-US', { 
-                                            year: 'numeric', 
-                                            month: 'short', 
-                                            day: 'numeric' 
+                                          {selectedJob.createdAt ? new Date(selectedJob.createdAt).toLocaleDateString('en-US', {
+                                            year: 'numeric',
+                                            month: 'short',
+                                            day: 'numeric'
                                           }) : 'N/A'}
                                         </p>
                                       </div>
                                     </div>
                                   </Card>
-                                  
+
                                   <Card className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 border-orange-200">
                                     <div className="flex items-center gap-3">
                                       <div className="p-2 bg-orange-200 rounded-lg">
@@ -939,7 +936,7 @@ export default function JobsPage() {
                                           </div>
                                         </div>
                                       </div>
-                                      
+
                                       <div className="bg-gray-50 rounded-lg p-4">
                                         <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
                                           <MapPin className="h-4 w-4 text-[#0d9488]" />
@@ -961,34 +958,34 @@ export default function JobsPage() {
                                         </div>
                                       </div>
                                     </div>
-                                    
+
                                     {/* Right Column */}
                                     <div className="space-y-4">
-                                                                             <div className="bg-gray-50 rounded-lg p-4">
-                                         <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-                                           <Users className="h-4 w-4 text-[#0d9488]" />
-                                           Requirements
-                                         </h4>
-                                         <div className="space-y-3">
-                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                             <span className="text-sm text-gray-600">Department</span>
-                                             <span className="text-sm font-medium">{selectedJob.department?.name || 'N/A'}</span>
-                                           </div>
-                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                             <span className="text-sm text-gray-600">Seniority Level</span>
-                                             <span className="text-sm font-medium">{selectedJob.seniorityLevel?.name || 'N/A'}</span>
-                                           </div>
-                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                             <span className="text-sm text-gray-600">Working Condition</span>
-                                             <span className="text-sm font-medium">{selectedJob.workingCondition?.name || 'Remote'}</span>
-                                           </div>
-                                           <div className="flex justify-between items-center py-2">
-                                             <span className="text-sm text-gray-600">Salary Range</span>
-                                             <span className="text-sm font-medium">{getSalaryRange(selectedJob) || 'Competitive'}</span>
-                                           </div>
-                                         </div>
-                                       </div>
-                                      
+                                      <div className="bg-gray-50 rounded-lg p-4">
+                                        <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                                          <Users className="h-4 w-4 text-[#0d9488]" />
+                                          Requirements
+                                        </h4>
+                                        <div className="space-y-3">
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Department</span>
+                                            <span className="text-sm font-medium">{selectedJob.department?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Seniority Level</span>
+                                            <span className="text-sm font-medium">{selectedJob.seniorityLevel?.name || 'N/A'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2 border-b border-gray-100">
+                                            <span className="text-sm text-gray-600">Working Condition</span>
+                                            <span className="text-sm font-medium">{selectedJob.workingCondition?.name || 'Remote'}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center py-2">
+                                            <span className="text-sm text-gray-600">Salary Range</span>
+                                            <span className="text-sm font-medium">{getSalaryRange(selectedJob) || 'Competitive'}</span>
+                                          </div>
+                                        </div>
+                                      </div>
+
                                       <div className="bg-gray-50 rounded-lg p-4">
                                         <h4 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
                                           <Star className="h-4 w-4 text-[#0d9488]" />
@@ -1031,9 +1028,8 @@ export default function JobsPage() {
                                         <div key={index} className="bg-green-50 border border-green-200 rounded-lg p-3">
                                           <div className="flex items-center justify-between mb-2">
                                             <span className="text-sm font-medium text-green-800">{jobSkill.skill.name}</span>
-                                            <Badge variant="outline" className={`text-xs ${
-                                              jobSkill.type === 'PRIMARY' ? 'border-blue-300 text-blue-700 bg-blue-50' : 'border-purple-300 text-purple-700 bg-purple-50'
-                                            }`}>
+                                            <Badge variant="outline" className={`text-xs ${jobSkill.type === 'PRIMARY' ? 'border-blue-300 text-blue-700 bg-blue-50' : 'border-purple-300 text-purple-700 bg-purple-50'
+                                              }`}>
                                               {jobSkill.type}
                                             </Badge>
                                           </div>
@@ -1067,7 +1063,7 @@ export default function JobsPage() {
                                     <h3 className="text-lg font-semibold mb-4 text-gray-800 border-b border-gray-200 pb-2">Job Summary</h3>
                                     <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                                       <div className="prose prose-sm max-w-none">
-                                        <div 
+                                        <div
                                           className="text-gray-700 leading-relaxed"
                                           dangerouslySetInnerHTML={{ __html: selectedJob.jobSummary }}
                                         />
@@ -1114,21 +1110,21 @@ export default function JobsPage() {
                                         </div>
                                       </Card>
                                     </div>
-                                    
+
                                     {/* Status Breakdown */}
-                                    {candidatesResponse.data.summary.candidatesByStatus && 
-                                     Object.keys(candidatesResponse.data.summary.candidatesByStatus).length > 0 && (
-                                      <div className="mt-4">
-                                        <h4 className="text-md font-medium mb-2 text-gray-700">Status Breakdown</h4>
-                                        <div className="flex flex-wrap gap-2">
-                                          {Object.entries(candidatesResponse.data.summary.candidatesByStatus).map(([status, count]) => (
-                                            <Badge key={status} variant="secondary" className="px-3 py-1" style={{ backgroundColor: status === 'APPLIED' ? '#0d9488' : status === 'INTERVIEWING' ? '#0d9488' : status === 'SCREENING' ? '#0d9488' : '#0d9488' }}>
-                                              {status}: {count}
-                                            </Badge>
-                                          ))}
+                                    {candidatesResponse.data.summary.candidatesByStatus &&
+                                      Object.keys(candidatesResponse.data.summary.candidatesByStatus).length > 0 && (
+                                        <div className="mt-4">
+                                          <h4 className="text-md font-medium mb-2 text-gray-700">Status Breakdown</h4>
+                                          <div className="flex flex-wrap gap-2">
+                                            {Object.entries(candidatesResponse.data.summary.candidatesByStatus).map(([status, count]) => (
+                                              <Badge key={status} variant="secondary" className="px-3 py-1" style={{ backgroundColor: status === 'APPLIED' ? '#0d9488' : status === 'INTERVIEWING' ? '#0d9488' : status === 'SCREENING' ? '#0d9488' : '#0d9488' }}>
+                                                {status}: {count}
+                                              </Badge>
+                                            ))}
+                                          </div>
                                         </div>
-                                      </div>
-                                    )}
+                                      )}
                                   </div>
                                 )}
                               </>
@@ -1139,14 +1135,14 @@ export default function JobsPage() {
                                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                                     <div className="flex-1 relative">
                                       <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                      <Input 
-                                        placeholder="Search candidates..." 
+                                      <Input
+                                        placeholder="Search candidates..."
                                         value={candidateSearchTerm}
                                         onChange={(e) => setCandidateSearchTerm(e.target.value)}
                                         className="pl-10"
                                       />
                                     </div>
-                                    <Button 
+                                    <Button
                                       className="bg-[#0d9488] hover:bg-[#0d9488]/90"
                                       disabled={selectedCandidates.size === 0 || isSendingTests}
                                       onClick={async () => {
@@ -1189,7 +1185,7 @@ export default function JobsPage() {
                                   {/* Table Header - Hidden on mobile */}
                                   <div className="hidden sm:grid grid-cols-4 gap-4 text-sm font-medium text-muted-foreground pb-3 border-b border-gray-200">
                                     <div className="flex items-center gap-2">
-                                      <Checkbox 
+                                      <Checkbox
                                         checked={selectedCandidates.size > 0 && selectedCandidates.size === (candidatesResponse?.data?.candidates?.length || 0)}
                                         onCheckedChange={(checked) => {
                                           if (checked) {
@@ -1215,16 +1211,16 @@ export default function JobsPage() {
                                       </div>
                                     ) : candidatesResponse?.data?.candidates && candidatesResponse.data.candidates.length > 0 ? (
                                       candidatesResponse.data.candidates
-                                    .filter((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string }) => 
-                                          candidateSearchTerm === "" || 
-                                          (candidate.firstName && candidate.lastName && 
-                                           `${candidate.firstName} ${candidate.lastName}`.toLowerCase().includes(candidateSearchTerm.toLowerCase())) ||
+                                        .filter((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string }) =>
+                                          candidateSearchTerm === "" ||
+                                          (candidate.firstName && candidate.lastName &&
+                                            `${candidate.firstName} ${candidate.lastName}`.toLowerCase().includes(candidateSearchTerm.toLowerCase())) ||
                                           candidate.email?.toLowerCase().includes(candidateSearchTerm.toLowerCase())
                                         )
                                         .map((candidate: { id: string; candidateId: string; firstName?: string; lastName?: string; email?: string; status?: string; latestResume?: any; hasResume?: boolean; phone?: string }) => (
                                           <div key={candidate.id} className="block sm:grid sm:grid-cols-4 sm:gap-4 sm:items-center py-4 border-b border-gray-100 hover:bg-gray-50 transition-colors">
                                             <div className="flex items-center gap-3 mb-2 sm:mb-0 min-w-0">
-                                              <Checkbox 
+                                              <Checkbox
                                                 checked={selectedCandidates.has(candidate.candidateId)}
                                                 onCheckedChange={(checked) => {
                                                   const newSelected = new Set(selectedCandidates);
@@ -1243,8 +1239,8 @@ export default function JobsPage() {
                                               </Avatar>
                                               <div className="min-w-0 flex-1">
                                                 <div className="font-medium truncate">
-                                                  {candidate.firstName && candidate.lastName 
-                                                    ? `${candidate.firstName} ${candidate.lastName}` 
+                                                  {candidate.firstName && candidate.lastName
+                                                    ? `${candidate.firstName} ${candidate.lastName}`
                                                     : candidate.email?.split('@')[0] || 'Unknown'
                                                   }
                                                 </div>
@@ -1281,12 +1277,11 @@ export default function JobsPage() {
                                             </div>
                                             <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
-                                              <Badge className={`${
-                                                candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
-                                                candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                                                candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                                                'bg-gray-100 text-gray-800 border-gray-200'
-                                              } px-3 py-1 text-xs font-medium`}>
+                                              <Badge className={`${candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
+                                                  candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                                                    candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                                                      'bg-gray-100 text-gray-800 border-gray-200'
+                                                } px-3 py-1 text-xs font-medium`}>
                                                 {candidate.status || 'Unknown'}
                                               </Badge>
                                             </div>
@@ -1360,21 +1355,21 @@ export default function JobsPage() {
                   'No jobs found'
                 )}
               </div>
-              
+
               <Pagination>
                 <PaginationContent>
                   <PaginationItem>
-                    <PaginationPrevious 
+                    <PaginationPrevious
                       onClick={() => setCurrentPage(Math.max(1, currentPageData - 1))}
                       className={currentPageData <= 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
-                  
+
                   {/* First page */}
                   {currentPageData > 3 && (
                     <>
                       <PaginationItem>
-                        <PaginationLink 
+                        <PaginationLink
                           onClick={() => setCurrentPage(1)}
                           className="cursor-pointer"
                         >
@@ -1388,17 +1383,17 @@ export default function JobsPage() {
                       )}
                     </>
                   )}
-                  
+
                   {/* Page numbers around current page */}
                   {(() => {
                     const startPage = Math.max(1, currentPageData - 2);
                     const endPage = Math.min(totalPages, startPage + 4);
                     const pages = [];
-                    
+
                     for (let pageNum = startPage; pageNum <= endPage; pageNum++) {
                       pages.push(
                         <PaginationItem key={pageNum}>
-                          <PaginationLink 
+                          <PaginationLink
                             onClick={() => setCurrentPage(pageNum)}
                             isActive={pageNum === currentPageData}
                             className="cursor-pointer"
@@ -1408,10 +1403,10 @@ export default function JobsPage() {
                         </PaginationItem>
                       );
                     }
-                    
+
                     return pages;
                   })()}
-                  
+
                   {/* Last page - only show if not already included in the page range above */}
                   {(() => {
                     const startPage = Math.max(1, currentPageData - 2);
@@ -1424,7 +1419,7 @@ export default function JobsPage() {
                           </PaginationItem>
                         )}
                         <PaginationItem>
-                          <PaginationLink 
+                          <PaginationLink
                             onClick={() => setCurrentPage(totalPages)}
                             className="cursor-pointer"
                           >
@@ -1434,16 +1429,16 @@ export default function JobsPage() {
                       </>
                     ) : null;
                   })()}
-                  
+
                   <PaginationItem>
-                    <PaginationNext 
+                    <PaginationNext
                       onClick={() => setCurrentPage(Math.min(totalPages, currentPageData + 1))}
                       className={currentPageData >= totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
                     />
                   </PaginationItem>
                 </PaginationContent>
               </Pagination>
-              
+
               <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4">
                 {/* Page size selector */}
                 <div className="flex items-center space-x-2">
@@ -1495,16 +1490,28 @@ export default function JobsPage() {
       {/* Resume Uploader Modal */}
       {showResumeUploader && selectedJob && (
         <ResumeUploader
+          isOpen={showResumeUploader}
           jobId={selectedJob.id}
           jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
           onClose={() => setShowResumeUploader(false)}
           onSuccess={(data) => {
-  
+
             setShowResumeUploader(false);
             // Optionally refresh the page or show a success message
-          }}
-        />
+          }} />
       )}
+
+      {/* <ResumeUploader
+        jobId={selectedJob.id}
+        jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
+        isOpen={showResumeUploader}
+        onClose={handleCloseResumeUploader}
+        onUploadingChange={setIsUploading}
+        onSuccess={(data) => {
+          setIsResumeUploaderOpen(false);
+        }}
+      /> */}
+
 
       {/* Candidate Details Drawer */}
       {showCandidateDetails && selectedCandidate && (
@@ -1522,8 +1529,8 @@ export default function JobsPage() {
                   </Avatar>
                   <div>
                     <h2 className="text-xl font-bold">
-                      {selectedCandidate.firstName && selectedCandidate.lastName 
-                        ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}` 
+                      {selectedCandidate.firstName && selectedCandidate.lastName
+                        ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}`
                         : selectedCandidate.email?.split('@')[0] || 'Unknown'
                       }
                     </h2>
@@ -1542,32 +1549,29 @@ export default function JobsPage() {
               {/* Navigation Tabs */}
               <div className="border-b mb-6">
                 <div className="flex items-center">
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'overview' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'overview'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                         : 'text-muted-foreground'
-                    }`}
+                      }`}
                     onClick={() => setCandidateActiveTab('overview')}
                   >
                     Overview
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'skills' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'skills'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                         : 'text-muted-foreground'
-                    }`}
+                      }`}
                     onClick={() => setCandidateActiveTab('skills')}
                   >
                     Skills
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'testResults' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'testResults'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                         : 'text-muted-foreground'
-                    }`}
+                      }`}
                     onClick={() => setCandidateActiveTab('testResults')}
                   >
                     Test Results
@@ -1575,12 +1579,11 @@ export default function JobsPage() {
                       0
                     </Badge>
                   </button>
-                  <button 
-                    className={`px-4 py-3 text-sm font-medium relative ${
-                      candidateActiveTab === 'history' 
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]' 
+                  <button
+                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
                         : 'text-muted-foreground'
-                    }`}
+                      }`}
                     onClick={() => setCandidateActiveTab('history')}
                   >
                     History
@@ -1638,12 +1641,11 @@ export default function JobsPage() {
                           </p>
                           <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
                         </div>
-                        <Badge className={`px-2 py-1 text-xs font-medium ${
-                          selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                          selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                          'bg-gray-100 text-gray-800 border-gray-200'
-                        }`}>
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                'bg-gray-100 text-gray-800 border-gray-200'
+                          }`}>
                           {selectedCandidate.currentStatus?.status || 'DRAFT'}
                         </Badge>
                       </div>
@@ -1689,7 +1691,7 @@ export default function JobsPage() {
                         <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <h4 className="font-medium">Coding Challenge</h4>
@@ -1706,7 +1708,7 @@ export default function JobsPage() {
                         <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-2">
@@ -1746,7 +1748,7 @@ export default function JobsPage() {
                         <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
                       </div>
                     </div>
-                    
+
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>

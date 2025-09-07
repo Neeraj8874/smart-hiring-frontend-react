@@ -17,14 +17,21 @@ import {
 } from "@mui/material";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useNotify } from "@/components/ui/NotificationProvider";
 
+// --- Zod validation schema with better messages ---
 const LoginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6),
+  email: z
+    .string()
+    .min(1, "Email is required")
+    .email("Please enter a valid email address"),
+  password: z
+    .string()
+    .min(6, "Password must be at least 6 characters")
+    .max(128, "Password is too long"),
 });
 type LoginValues = z.infer<typeof LoginSchema>;
 
-// --- Split the content into its own component ---
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -34,6 +41,7 @@ function LoginContent() {
   }, [searchParams]);
 
   const [error, setError] = useState<string | null>(null);
+  const { notify } = useNotify();
 
   const {
     register,
@@ -42,8 +50,10 @@ function LoginContent() {
   } = useForm<LoginValues>({
     resolver: zodResolver(LoginSchema),
     defaultValues: { email: "", password: "" },
+    mode: "onSubmit", // validate only when submitting
   });
 
+  // --- handle token from redirect hash ---
   useEffect(() => {
     if (typeof window !== "undefined") {
       const hash = window.location.hash;
@@ -58,7 +68,7 @@ function LoginContent() {
     }
   }, [router]);
 
-
+  // --- Submit handler ---
   const onSubmit = async (values: LoginValues) => {
     setError(null);
     try {
@@ -75,15 +85,20 @@ function LoginContent() {
 
       if (token) {
         setAccessToken(token);
-        // Optionally mirror token in non-HTTPOnly cookie for client routing compatibility
+
+        // Optionally mirror token in non-HTTPOnly cookie
         document.cookie = `vrize_token=${token}; path=/; max-age=${60 * 60 * 24 * 7}`;
 
-        // Trigger a custom event to notify user context about token change
-        window.dispatchEvent(new CustomEvent('tokenChanged', { detail: { token } }));
+        // notify user context about token change
+        window.dispatchEvent(new CustomEvent("tokenChanged", { detail: { token } }));
+
+        notify(json?.message || "Login successful", "success");
+        router.replace(redirectUrl);
       } else if (!response.ok) {
-        throw new Error("Invalid login response");
+        const msg = json?.message || "Invalid login credentials";
+        notify(json?.message || "Login failed", "error");
+        setError(msg);
       }
-      router.replace(redirectUrl);
     } catch (e) {
       const message = e instanceof Error ? e.message : "Login failed";
       setError(message);
@@ -118,7 +133,7 @@ function LoginContent() {
         </Typography>
 
         <Stack component="form" onSubmit={handleSubmit(onSubmit)} spacing={2}>
-          {error ? <Alert severity="error">{error}</Alert> : null}
+          {error && <Alert severity="error">{error}</Alert>}
           <TextField
             label="Email"
             type="email"
@@ -163,7 +178,6 @@ function LoginContent() {
   );
 }
 
-// --- Wrap in Suspense for build to succeed ---
 export default function LoginPage() {
   return (
     <Suspense fallback={<div>Loading login...</div>}>

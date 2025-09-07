@@ -94,6 +94,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OfferLetterUploader from "./uploadOfferLetter";
 
+
 const CANDIDATE_STATUSES = [
   {
     value: 'APPLIED',
@@ -157,6 +158,7 @@ export default function CandidatesPage() {
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
   const [showOfferLetterUploader, setShowOfferLetterUploader] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
@@ -380,9 +382,11 @@ export default function CandidatesPage() {
     });
   };
 
-  function handleClose(): void {
-    setShowOfferLetterUploader(false)
-  }
+  const handleClose = () => {
+    if (!isUploading) {
+      setShowOfferLetterUploader(false);
+    }
+  };
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -736,8 +740,10 @@ export default function CandidatesPage() {
                         </Button>
                         {showOfferLetterUploader && (
                           <OfferLetterUploader
+                            isOpen={showOfferLetterUploader}
                             candidateId={getCandidateId(candidates[0])}
-                            onClose={handleClose} // This should set showUploader to false
+                            onClose={handleClose}
+                            onUploadingChange={setIsUploading}
                             onSuccess={(data) => {
                               console.log('Upload success:', data);
                               setShowOfferLetterUploader(false); // Close after successful upload
