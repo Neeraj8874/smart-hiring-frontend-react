@@ -81,6 +81,8 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
+import { success } from "zod";
+import { useNotify } from "@/components/ui/NotificationProvider";
 
 
 const JOB_STATUSES = [
@@ -136,7 +138,7 @@ export default function JobsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [showFilters, setShowFilters] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'candidates'>('overview');
-
+  const { notify } = useNotify();
   // Candidates state
   const [candidateSearchTerm, setCandidateSearchTerm] = useState("");
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
@@ -752,9 +754,9 @@ export default function JobsPage() {
                                         {selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId) || 'Untitled Job'}
                                       </h2>
                                       <Badge className={`px-3 py-1 text-sm font-medium ${selectedJob.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                                          selectedJob.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                                            selectedJob.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                              'bg-orange-100 text-orange-800 border-orange-200'
+                                        selectedJob.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                                          selectedJob.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                            'bg-orange-100 text-orange-800 border-orange-200'
                                         }`}>
                                         {selectedJob.currentStatus?.status || 'DRAFT'}
                                       </Badge>
@@ -779,8 +781,8 @@ export default function JobsPage() {
                             <div className="flex items-center px-4 sm:px-6">
                               <button
                                 className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${activeTab === 'overview'
-                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                                    : 'text-muted-foreground'
+                                  ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                                  : 'text-muted-foreground'
                                   }`}
                                 onClick={() => setActiveTab('overview')}
                               >
@@ -789,8 +791,8 @@ export default function JobsPage() {
                               </button>
                               <button
                                 className={`px-3 sm:px-4 py-3 text-sm font-medium relative flex-1 sm:flex-none ${activeTab === 'candidates'
-                                    ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                                    : 'text-muted-foreground'
+                                  ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                                  : 'text-muted-foreground'
                                   }`}
                                 onClick={() => setActiveTab('candidates')}
                               >
@@ -1155,9 +1157,9 @@ export default function JobsPage() {
                                             candidateIds: Array.from(selectedCandidates)
                                           }]);
                                           setSelectedCandidates(new Set());
-                                          // Show success message
+                                          notify("Test Link Send successFully", "success")
                                         } catch (error) {
-
+                                          notify("Test Link Send failed", "error")
                                           // Show error message
                                         } finally {
                                           setIsSendingTests(false);
@@ -1278,9 +1280,9 @@ export default function JobsPage() {
                                             <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
                                               <Badge className={`${candidate.status === 'APPLIED' ? 'bg-green-100 text-green-800 border-green-200' :
-                                                  candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
-                                                    candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
-                                                      'bg-gray-100 text-gray-800 border-gray-200'
+                                                candidate.status === 'INTERVIEWING' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                                                  candidate.status === 'SCREENING' ? 'bg-gray-100 text-gray-800 border-gray-200' :
+                                                    'bg-gray-100 text-gray-800 border-gray-200'
                                                 } px-3 py-1 text-xs font-medium`}>
                                                 {candidate.status || 'Unknown'}
                                               </Badge>
@@ -1551,8 +1553,8 @@ export default function JobsPage() {
                 <div className="flex items-center">
                   <button
                     className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'overview'
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                        : 'text-muted-foreground'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
                       }`}
                     onClick={() => setCandidateActiveTab('overview')}
                   >
@@ -1560,8 +1562,8 @@ export default function JobsPage() {
                   </button>
                   <button
                     className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'skills'
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                        : 'text-muted-foreground'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
                       }`}
                     onClick={() => setCandidateActiveTab('skills')}
                   >
@@ -1569,8 +1571,8 @@ export default function JobsPage() {
                   </button>
                   <button
                     className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'testResults'
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                        : 'text-muted-foreground'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
                       }`}
                     onClick={() => setCandidateActiveTab('testResults')}
                   >
@@ -1581,8 +1583,8 @@ export default function JobsPage() {
                   </button>
                   <button
                     className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
-                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                        : 'text-muted-foreground'
+                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                      : 'text-muted-foreground'
                       }`}
                     onClick={() => setCandidateActiveTab('history')}
                   >
@@ -1642,9 +1644,9 @@ export default function JobsPage() {
                           <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
                         </div>
                         <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                'bg-gray-100 text-gray-800 border-gray-200'
+                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                              'bg-gray-100 text-gray-800 border-gray-200'
                           }`}>
                           {selectedCandidate.currentStatus?.status || 'DRAFT'}
                         </Badge>

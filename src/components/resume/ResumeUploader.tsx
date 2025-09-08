@@ -74,7 +74,6 @@ export default function ResumeUploader({
   // Sync with parent's open state, but don't close if we're uploading
   useEffect(() => {
     if (parentIsOpen) {
-      setInternalIsOpen(true);
       setPendingClose(false);
     } else if (!isUploading) {
       setInternalIsOpen(false);
@@ -192,6 +191,7 @@ export default function ResumeUploader({
       if (response && responseData) {
         // Set upload results to show summary
         setUploadResults(responseData);
+
         notify(responseData.message, "success")
         // Handle file statuses based on the response
         setUploadFiles(prev => prev.map(uploadFile => {
@@ -204,9 +204,10 @@ export default function ResumeUploader({
           const fileError = responseData.data?.errors?.find((err: any) =>
             err.fileName === uploadFile.file.name
           );
-
+          setInternalIsOpen(false);
           if (successfulCandidate) {
             // File was successfully processed
+            setInternalIsOpen(false);
             return {
               ...uploadFile,
               status: 'success' as const,
@@ -244,9 +245,9 @@ export default function ResumeUploader({
         })));
         throw new Error(errorMessage);
       }
-    } catch (error) {
+    } catch (error: any) {
       // Handle network or other errors
-      notify("job creation failed", "error")
+      notify(error.message, "error")
       const errorMessage = error instanceof Error ? error.message : 'Upload failed due to network error';
       setUploadFiles(prev => prev.map(f => ({
         ...f,

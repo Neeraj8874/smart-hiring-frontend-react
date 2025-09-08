@@ -231,7 +231,7 @@ export default function SettingsDrawer({
       return crudApi.create(data);
     },
     onSuccess: () => {
-      notify("Item created successfully", "success");
+      notify(data.message, "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsCreating(false);
       setSelectedItem(null);
@@ -248,8 +248,8 @@ export default function SettingsDrawer({
       if (!crudApi) throw new Error(`No CRUD API found for section: ${section}`);
       return crudApi.update(id, data);
     },
-    onSuccess: () => {
-      notify("Item updated successfully", "success");
+    onSuccess: (data: any) => {
+      notify(data.message, "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsEditing(false);
       setSelectedItem(null);
