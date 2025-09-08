@@ -332,6 +332,19 @@ export default function CandidatesPage() {
     const candidateData = candidate.candidate || candidate;
     return candidateData.email || '';
   };
+  const getCandidatePhone = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.phone || '';
+  };
+  const getCandidateExperience = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.experience || '';
+  };
+  const getCandidateEducation = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.education || '';
+  };
+
 
   const getCandidateId = (candidate: any) => {
     if (!candidate) return ''; // safe fallback
@@ -1045,7 +1058,7 @@ export default function CandidatesPage() {
                       </div>
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                        <p className="text-sm">+1 (555) 123-4567</p>
+                        <p className="text-sm">{getCandidatePhone(selectedCandidate)}</p>
                       </div>
                     </div>
                   </div>
@@ -1056,15 +1069,15 @@ export default function CandidatesPage() {
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
                         <Briefcase className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">5+ years experience</span>
+                        <span className="text-sm">{getCandidateExperience(selectedCandidate) || "N/A"}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <GraduationCap className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">Bachelor's in Computer Science</span>
+                        <span className="text-sm">{getCandidateEducation(selectedCandidate) || "N/A"}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Star className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">AI Match Score: 85%</span>
+                        <span className="text-sm">AI Match Score: N/A</span>
                       </div>
                     </div>
                   </div>

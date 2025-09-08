@@ -9,7 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import UserManagement from "@/components/settings/UserManagement";
 import MetaDataManagement from "@/components/settings/MetaDataManagement";
 import SettingsDrawer from "@/components/settings/SettingsDrawer";
-import { 
+import {
   ArrowLeft,
   Settings as SettingsIcon,
   Bell,
@@ -183,7 +183,7 @@ const systemSections = [
 export default function SettingsPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('user-management');
-  
+
   // Drawer states
   const [openDrawer, setOpenDrawer] = useState(false);
   const [selectedSection, setSelectedSection] = useState<string>('');
@@ -191,7 +191,7 @@ export default function SettingsPage() {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  
+
   // Set page title
   usePageTitle("Settings - Vrize Smart Hiring");
 
@@ -208,7 +208,7 @@ export default function SettingsPage() {
   };
 
   const renderUserManagement = () => (
-    <UserManagement 
+    <UserManagement
       onOpenDrawer={(section) => handleOpenDrawer(section, 'user')}
       onEditItem={(item) => {
         setSelectedItem(item);
@@ -232,7 +232,7 @@ export default function SettingsPage() {
   );
 
   const renderMetaDataManagement = () => (
-    <MetaDataManagement 
+    <MetaDataManagement
       onOpenDrawer={(section) => handleOpenDrawer(section, 'metadata')}
       onEditItem={(item) => {
         setSelectedItem(item);
@@ -261,7 +261,7 @@ export default function SettingsPage() {
         <h2 className="text-2xl font-bold text-foreground">Notification Settings</h2>
         <p className="text-muted-foreground">Configure how you receive notifications</p>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {notificationSections.map((section) => (
           <Card key={section.id}>
@@ -307,7 +307,7 @@ export default function SettingsPage() {
         <h2 className="text-2xl font-bold text-foreground">System Settings</h2>
         <p className="text-muted-foreground">Configure system preferences and maintenance</p>
       </div>
-      
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {systemSections.map((section) => (
           <Card key={section.id}>
@@ -404,11 +404,10 @@ export default function SettingsPage() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-[#0d9488] text-[#0d9488]'
-                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-                }`}
+                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${activeTab === tab.id
+                  ? 'border-[#0d9488] text-[#0d9488]'
+                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
+                  }`}
               >
                 <tab.icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{tab.label}</span>
@@ -420,13 +419,14 @@ export default function SettingsPage() {
       </div>
 
       {/* Tab Content */}
-      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-140px)] overflow-y-auto">
+      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-140px)] overflow-y-auto border-8">
         <div className="space-y-6">
           {renderTabContent()}
         </div>
       </div>
 
       {/* Settings Drawer */}
+
       <SettingsDrawer
         isOpen={openDrawer}
         onClose={handleCloseDrawer}

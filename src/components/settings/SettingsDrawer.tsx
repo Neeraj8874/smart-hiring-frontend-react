@@ -1,6 +1,5 @@
 "use client";
-
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -78,7 +77,6 @@ const apiMapping: Record<string, () => Promise<any>> = {
   'roles': () => adminAPI.getRoles(),
   'permissions': () => adminAPI.getPermissions(),
   'resources': () => adminAPI.getResources(),
-
   // Meta Data APIs
   'job-roles': () => jobsMetaAPI.getJobRoles(),
   'customers': () => jobsMetaAPI.getCustomers(),
@@ -122,7 +120,6 @@ const crudApiMapping: Record<string, {
     update: (id, data) => adminAPI.updateResource(id, data),
     delete: (id) => adminAPI.deleteResource(id),
   },
-
   // Meta Data CRUD
   'job-roles': {
     create: (data) => jobsMetaAPI.createJobRole(data),
@@ -196,9 +193,22 @@ export default function SettingsDrawer({
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [showConfirmation, setShowConfirmation] = useState(false);
-
+  const [itemToDelete, setItemToDelete] = useState<any>(null);
   const queryClient = useQueryClient();
   const { notify } = useNotify();
+
+  // Reset states when drawer closes
+  useEffect(() => {
+    if (!isOpen) {
+      setIsEditing(false);
+      setIsCreating(false);
+      setSelectedItem(null);
+      setSelectedRoles([]);
+      setShowConfirmation(false);
+      setItemToDelete(null);
+    }
+  }, [isOpen]);
+
   // Fetch data based on section
   const { data, isLoading, error } = useQuery({
     queryKey: [section],
@@ -221,14 +231,14 @@ export default function SettingsDrawer({
       return crudApi.create(data);
     },
     onSuccess: () => {
-      notify(data.message, "success")
+      notify("Item created successfully", "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsCreating(false);
       setSelectedItem(null);
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Create error:', error);
-      notify(error.message, "error")
+      notify(error.message || "Failed to create item", "error");
     },
   });
 
@@ -239,14 +249,14 @@ export default function SettingsDrawer({
       return crudApi.update(id, data);
     },
     onSuccess: () => {
-      notify(data.message, "success")
+      notify("Item updated successfully", "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsEditing(false);
       setSelectedItem(null);
     },
-    onError: (error) => {
+    onError: (error: any) => {
       console.error('Update error:', error);
-      notify(error.message, "error")
+      notify(error.message || "Failed to update item", "error");
     },
   });
 
@@ -257,20 +267,22 @@ export default function SettingsDrawer({
       return crudApi.delete(id);
     },
     onSuccess: (data: any) => {
-      notify(data.message, "success")
+      notify(data.message || "Item deleted successfully", "success");
       queryClient.invalidateQueries({ queryKey: [section] });
+      setShowConfirmation(false);
+      setItemToDelete(null);
     },
-    onError: (error) => {
-      notify(error.message, "error")
+    onError: (error: any) => {
+      notify(error.message || "Failed to delete item", "error");
       console.error('Delete error:', error);
-      // TODO: Show error toast
+      setShowConfirmation(false);
+      setItemToDelete(null);
     },
   });
 
   // Extract items from API response - handle different response structures
   const getItemsFromResponse = (response: any) => {
     if (!response?.data) return [];
-
     // Handle different response structures
     if (response.data.users) return response.data.users; // Users API
     if (response.data.roles) return response.data.roles; // Roles API
@@ -278,7 +290,6 @@ export default function SettingsDrawer({
     if (response.data.data) return response.data.data; // Resources API
     if (response.data.items) return response.data.items; // Meta data APIs
     if (Array.isArray(response.data)) return response.data; // Direct array response
-
     return [];
   };
 
@@ -288,6 +299,8 @@ export default function SettingsDrawer({
     setSelectedItem(item);
     setIsEditing(true);
     setIsCreating(false);
+    setShowConfirmation(false);
+    setItemToDelete(null);
     // Set selected roles for editing
     if (section === 'users' && item.userRoles) {
       setSelectedRoles(item.userRoles.map((role: any) => role.roleId || role.id));
@@ -301,22 +314,28 @@ export default function SettingsDrawer({
     setIsEditing(false);
     setIsCreating(true);
     setSelectedRoles([]);
+    setShowConfirmation(false);
+    setItemToDelete(null);
   };
 
+  const handleDeleteClick = (item: any) => {
+    setItemToDelete(item);
+    setShowConfirmation(true);
+  };
 
-  const handleDelete = (item: any) => {
-    deleteMutation.mutate(item.id);
+  const handleDeleteConfirm = () => {
+    if (itemToDelete) {
+      deleteMutation.mutate(itemToDelete.id);
+    }
   };
 
   const handleSave = () => {
     // Collect form data
     const formData = new FormData(document.getElementById('settings-form') as HTMLFormElement);
     const data: any = {};
-
     // Get basic fields
     data.name = formData.get('name') as string;
     data.description = formData.get('description') as string;
-
     // Get section-specific fields
     if (section === 'users') {
       data.email = formData.get('email') as string;
@@ -331,7 +350,6 @@ export default function SettingsDrawer({
     } else if (section === 'skills') {
       data.type = formData.get('type') as string;
     }
-
     // Get status
     const status = formData.get('status') as string;
     if (status === 'inactive') {
@@ -355,13 +373,22 @@ export default function SettingsDrawer({
     setIsCreating(false);
     setSelectedItem(null);
     setSelectedRoles([]);
+    setShowConfirmation(false);
+    setItemToDelete(null);
   };
+
+  // Handle confirmation dialog close
+  const handleConfirmationClose = useCallback(() => {
+    console.log("Clicked on cancel button")
+    setShowConfirmation(false);
+    setItemToDelete(null);
+  }, []);
 
   const IconComponent = sectionIcons[section] || FileText;
 
   return (
-    <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
+    <Sheet open={isOpen} onOpenChange={onClose} >
+      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto z-100">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <IconComponent className="h-5 w-5" />
@@ -371,7 +398,6 @@ export default function SettingsDrawer({
             {sectionDescription}
           </SheetDescription>
         </SheetHeader>
-
         <div className="mt-6 space-y-6">
           {/* Action Buttons */}
           <div className="flex justify-start items-center">
@@ -429,7 +455,6 @@ export default function SettingsDrawer({
                                   {item.email || item.key || item.description || 'No description'}
                                 </div>
                               </div>
-
                               {/* Additional Info Row */}
                               <div className="flex items-center gap-4 text-xs text-muted-foreground">
                                 <span>Created: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</span>
@@ -445,7 +470,6 @@ export default function SettingsDrawer({
                                       'Active'}
                                 </Badge>
                               </div>
-
                               {/* Section-specific badges */}
                               {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
                                 <div className="flex flex-wrap gap-1">
@@ -461,7 +485,6 @@ export default function SettingsDrawer({
                                   )}
                                 </div>
                               )}
-
                               {section === 'permissions' && item.resource && (
                                 <div className="flex flex-wrap gap-1">
                                   <Badge variant="outline" className="text-xs">
@@ -469,7 +492,6 @@ export default function SettingsDrawer({
                                   </Badge>
                                 </div>
                               )}
-
                               {section === 'roles' && item.rolePerms && (
                                 <div className="flex flex-wrap gap-1">
                                   <Badge variant="outline" className="text-xs">
@@ -480,7 +502,6 @@ export default function SettingsDrawer({
                             </div>
                           </div>
                         </div>
-
                         {/* Right side - Action Buttons */}
                         <div className="flex items-center justify-center sm:justify-end gap-2">
                           <Button
@@ -496,27 +517,11 @@ export default function SettingsDrawer({
                             variant="outline"
                             size="sm"
                             className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center text-red-600 hover:text-red-700 hover:bg-red-50"
-                            onClick={() => setShowConfirmation(true)}
+                            onClick={() => handleDeleteClick(item)}
                           >
                             <Trash2 className="h-3 w-3 mr-1" />
                             <span className="hidden sm:inline">Delete</span>
                           </Button>
-                          {/* <ConfirmationMessageToast
-                            open={showConfirmation}
-                            onClose={() => setShowConfirmation(false)}
-                            onSubmit={async () => {
-                              handleDelete(item)
-
-                            }}
-                            title="Delete Item"
-                            message="Are you sure you want to delete this item?"
-                            cancelButtonLabel="Cancel"
-                            submitButtonLabel="Delete"
-                            successMessage="Item deleted successfully"
-                            errorMessage="Failed to delete item. Please try again."
-                            buttonColor="#f44336"
-                            toastPosition="top"
-                          /> */}
                         </div>
                       </div>
                     </CardContent>
@@ -691,6 +696,21 @@ export default function SettingsDrawer({
             </Card>
           )}
         </div>
+
+        {/* Confirmation Dialog */}
+        <ConfirmationMessageToast
+          open={showConfirmation}
+          onClose={handleConfirmationClose}
+          onSubmit={() => {
+            if (itemToDelete) {
+              handleDeleteConfirm();
+            }
+          }}
+          cancelButtonLabel="Cancel"
+          submitButtonLabel="Delete"
+          confirmationMessage="Are you sure you want to delete this item?"
+          heading="Delete Item"
+        />
       </SheetContent>
     </Sheet>
   );
