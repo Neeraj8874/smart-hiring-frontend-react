@@ -53,8 +53,8 @@ export default function CreateJobPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [jobData, setJobData] = useState<JobFormData>({
     jobRole: "",
+    customer: "",
     project: "",
-    stream: "",
     country: "",
     jobType: "",
     isTestRequired: false,
@@ -85,20 +85,20 @@ export default function CreateJobPage() {
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projects } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customers } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
-  const { data: streamsResponse } = useQuery({
-    queryKey: ["streams", jobData.project],
+  const { data: projectsResponse } = useQuery({
+    queryKey: ["projects", jobData.customer],
     queryFn: () => {
-      if (jobData.project) {
-        return jobsMetaAPI.getStreamsByProject(jobData.project);
+      if (jobData.customer) {
+        return jobsMetaAPI.getProjectsByCustomer(jobData.customer);
       }
-      return jobsMetaAPI.getStreams();
+      return jobsMetaAPI.getProjects();
     },
-    enabled: !!jobData.project,
+    enabled: !!jobData.customer,
   });
 
   const { data: countries } = useQuery({
@@ -160,16 +160,16 @@ export default function CreateJobPage() {
     return role?.name || id;
   };
 
-  const getProjectName = (id: string) => {
-    if (!projects) return 'Loading...';
-    const project = ((projects as MetadataResponse)?.data?.items || (projects as MetadataResponse)?.items || []).find((p: MetadataItem) => p.id === id);
-    return project?.name || id;
+  const getCustomerName = (id: string) => {
+    if (!customers) return 'Loading...';
+    const customer = ((customers as MetadataResponse)?.data?.items || (customers as MetadataResponse)?.items || []).find((c: MetadataItem) => c.id === id);
+    return customer?.name || id;
   };
 
-  const getStreamName = (id: string) => {
-    if (!streamsResponse) return 'Loading...';
-    const stream = ((streamsResponse as MetadataResponse)?.data?.items || (streamsResponse as MetadataResponse)?.items || []).find((s: MetadataItem) => s.id === id);
-    return stream?.name || id;
+  const getProjectName = (id: string) => {
+    if (!projectsResponse) return 'Loading...';
+    const project = ((projectsResponse as MetadataResponse)?.data?.items || (projectsResponse as MetadataResponse)?.items || []).find((p: MetadataItem) => p.id === id);
+    return project?.name || id;
   };
 
   const getCountryName = (id: string) => {
@@ -247,8 +247,8 @@ export default function CreateJobPage() {
 
   const handleSaveAsDraft = async () => {
     // Check if mandatory fields are filled
-    if (!jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country) {
-      alert('Please fill in all mandatory fields: Job Role, Project, Job Type, and Country');
+    if (!jobData.jobRole || !jobData.customer || !jobData.jobType || !jobData.country) {
+      alert('Please fill in all mandatory fields: Job Role, Customer, Job Type, and Country');
       return;
     }
 
@@ -258,7 +258,7 @@ export default function CreateJobPage() {
       const createJobPayload = {
         jobRoleId: jobData.jobRole,
         jobTypeId: jobData.jobType,
-        projectId: jobData.project,
+        customerId: jobData.customer,
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
@@ -308,7 +308,7 @@ export default function CreateJobPage() {
       const createJobPayload = {
         jobRoleId: jobData.jobRole,
         jobTypeId: jobData.jobType,
-        projectId: jobData.project,
+        customerId: jobData.customer,
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
@@ -406,7 +406,7 @@ export default function CreateJobPage() {
       const createJobPayload = {
         jobRoleId: jobData.jobRole,
         jobTypeId: jobData.jobType,
-        projectId: jobData.project,
+        customerId: jobData.customer,
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
@@ -531,7 +531,7 @@ export default function CreateJobPage() {
               // Copy JD content to clipboard
               const jdContent = `
 Job Title: ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}
-Company Overview: Join our team at a leading ${jobData.project ? getProjectName(jobData.project) : 'Healthcare IT'} company dedicated to revolutionizing ${jobData.project ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the ${jobData.project ? getProjectName(jobData.project) : 'healthcare'} industry.
+Company Overview: Join our team at a leading ${jobData.customer ? getCustomerName(jobData.customer) : 'Healthcare IT'} company dedicated to revolutionizing ${jobData.customer ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the ${jobData.customer ? getCustomerName(jobData.customer) : 'healthcare'} industry.
 
 Job Summary: ${jobData.jobSummary || 'We are looking for a skilled professional to join our dynamic team. This position offers the opportunity to make a meaningful impact while working in a collaborative environment.'}
 
@@ -621,7 +621,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <div>
               <strong className="text-sm font-semibold text-foreground">Company Overview:</strong>
               <p className="text-sm mt-1">
-                Join our team at a leading {jobData.project ? getProjectName(jobData.project) : 'Healthcare IT'} company dedicated to revolutionizing {jobData.project ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the {jobData.project ? getProjectName(jobData.project) : 'healthcare'} industry.
+                Join our team at a leading {jobData.customer ? getCustomerName(jobData.customer) : 'Healthcare IT'} company dedicated to revolutionizing {jobData.customer ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the {jobData.customer ? getCustomerName(jobData.customer) : 'healthcare'} industry.
               </p>
             </div>
 

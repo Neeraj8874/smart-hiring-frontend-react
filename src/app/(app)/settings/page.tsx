@@ -1,406 +1,440 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
+import UserManagement from "@/components/settings/UserManagement";
+import MetaDataManagement from "@/components/settings/MetaDataManagement";
+import SettingsDrawer from "@/components/settings/SettingsDrawer";
 import { 
-  Palette, 
-  Moon, 
-  Sun, 
-  Monitor, 
+  ArrowLeft,
   Settings as SettingsIcon,
-  User,
   Bell,
   Shield,
   Database,
-  Globe,
-  Save,
-  RotateCcw
+  Mail,
+  MessageSquare,
+  Calendar,
+  BarChart3,
+  AlertTriangle,
+  CheckCircle,
+  Clock,
+  Activity,
+  Server,
+  Lock
 } from "lucide-react";
-import { useTheme } from "@/lib/theme";
-import { cn } from "@/lib/utils";
+import { usePageTitle } from "@/hooks/usePageTitle";
 
-const themeOptions = [
+// Tab configuration
+const settingsTabs = [
   {
-    id: 'default',
-    name: 'Default Theme',
-    description: 'Our signature red and gray theme',
-    icon: Palette,
-    colors: ['#2b6cb0', '#0d9488', '#f3f4f6', '#111827'],
-    isCurrent: true,
+    id: 'user-management',
+    label: 'User Management',
+    icon: SettingsIcon,
+    description: 'Manage users, roles, and permissions'
   },
   {
-    id: 'light',
-    name: 'Light Theme',
-    description: 'Clean and minimal light interface',
-    icon: Sun,
-    colors: ['#0f172a', '#2b6cb0', '#f8fafc', '#ffffff'],
-    isCurrent: false,
+    id: 'meta-data',
+    label: 'Meta Data Management',
+    icon: Database,
+    description: 'Configure system metadata and references'
   },
   {
-    id: 'dark',
-    name: 'Dark Theme',
-    description: 'Easy on the eyes dark mode',
-    icon: Moon,
-    colors: ['#f8fafc', '#3b82f6', '#1e293b', '#0f172a'],
-    isCurrent: false,
+    id: 'notifications',
+    label: 'Notifications',
+    icon: Bell,
+    description: 'Configure notification preferences'
   },
+  {
+    id: 'system',
+    label: 'System',
+    icon: SettingsIcon,
+    description: 'System settings and preferences'
+  }
+];
+
+// Section titles and descriptions for drawer
+const sectionInfo: Record<string, { title: string; description: string }> = {
+  // User Management
+  'users': { title: 'Users', description: 'Manage user accounts and access' },
+  'roles': { title: 'Roles', description: 'Define user roles and responsibilities' },
+  'permissions': { title: 'Permissions', description: 'Control access to features and data' },
+  'resources': { title: 'Resources', description: 'Manage system resources and modules' },
+  // Meta Data Management
+  'job-roles': { title: 'Job Roles', description: 'Define job positions and titles' },
+  'customers': { title: 'Customers', description: 'Manage customer organizations' },
+  'projects': { title: 'Projects', description: 'Configure project categories' },
+  'countries': { title: 'Countries', description: 'Manage country and location data' },
+  'job-types': { title: 'Job Types', description: 'Define different types of employment' },
+  'employment-types': { title: 'Employment Types', description: 'Full-time, part-time, contract, etc.' },
+  'departments': { title: 'Departments', description: 'Organizational departments and teams' },
+  'domains': { title: 'Domains', description: 'Industry domains and sectors' },
+  'skills': { title: 'Skills', description: 'Technical and soft skills catalog' },
+  'skill-levels': { title: 'Skill Levels', description: 'Beginner, intermediate, expert levels' },
+  'benefits-perks': { title: 'Benefits & Perks', description: 'Employee benefits and perks' },
+  'qualifications': { title: 'Qualifications', description: 'Educational qualifications and certifications' },
+  'seniority-levels': { title: 'Seniority Levels', description: 'Junior, mid-level, senior, lead positions' },
+};
+
+// Notification sections
+const notificationSections = [
+  {
+    id: 'channels',
+    title: 'Notification Channels',
+    description: 'Choose how you want to receive notifications',
+    icon: Mail,
+    settings: [
+      { name: 'Email Notifications', enabled: true, description: 'Receive notifications via email' },
+      { name: 'Push Notifications', enabled: true, description: 'Browser push notifications' },
+      { name: 'SMS Notifications', enabled: false, description: 'Text message notifications' }
+    ]
+  },
+  {
+    id: 'types',
+    title: 'Notification Types',
+    description: 'Select which events trigger notifications',
+    icon: Bell,
+    settings: [
+      { name: 'New Applications', enabled: true, description: 'When candidates apply to jobs' },
+      { name: 'Interview Reminders', enabled: true, description: 'Upcoming interview notifications' },
+      { name: 'System Updates', enabled: false, description: 'Platform updates and maintenance' },
+      { name: 'Weekly Reports', enabled: true, description: 'Weekly hiring summary reports' }
+    ]
+  },
+  {
+    id: 'schedule',
+    title: 'Notification Schedule',
+    description: 'Configure when to receive notifications',
+    icon: Clock,
+    settings: [
+      { name: 'Business Hours Only', enabled: true, description: 'Only during 9 AM - 6 PM' },
+      { name: 'Weekend Notifications', enabled: false, description: 'Include weekends' },
+      { name: 'Urgent Alerts', enabled: true, description: 'Immediate critical notifications' }
+    ]
+  },
+  {
+    id: 'preferences',
+    title: 'Notification Preferences',
+    description: 'Customize notification behavior',
+    icon: SettingsIcon,
+    settings: [
+      { name: 'Quiet Hours', enabled: true, description: 'No notifications 10 PM - 7 AM' },
+      { name: 'Digest Mode', enabled: false, description: 'Group notifications into summaries' },
+      { name: 'Priority Filtering', enabled: true, description: 'Show only high-priority notifications' }
+    ]
+  }
+];
+
+// System sections
+const systemSections = [
+  {
+    id: 'general',
+    title: 'General Settings',
+    description: 'Basic system configuration',
+    icon: SettingsIcon,
+    settings: [
+      { name: 'System Name', value: 'Vrize Smart Hiring', type: 'text', description: 'Name of the system' },
+      { name: 'Default Language', value: 'English', type: 'select', description: 'Default system language' },
+      { name: 'Timezone', value: 'UTC', type: 'select', description: 'System timezone' },
+      { name: 'Date Format', value: 'MM/DD/YYYY', type: 'select', description: 'Date display format' }
+    ]
+  },
+  {
+    id: 'security',
+    title: 'Security Settings',
+    description: 'Configure security and access controls',
+    icon: Shield,
+    settings: [
+      { name: 'Two-Factor Authentication', enabled: true, description: 'Require 2FA for all users' },
+      { name: 'Password Policy', enabled: true, description: 'Enforce strong passwords' },
+      { name: 'Session Timeout', enabled: true, description: 'Auto-logout after 30 minutes' },
+      { name: 'IP Restrictions', enabled: false, description: 'Limit access by IP address' }
+    ]
+  },
+  {
+    id: 'performance',
+    title: 'Performance',
+    description: 'System performance and optimization',
+    icon: Activity,
+    settings: [
+      { name: 'Cache Duration', value: '1 hour', type: 'select', description: 'How long to cache data' },
+      { name: 'Auto Backup', enabled: true, description: 'Daily automated backups' },
+      { name: 'Log Retention', value: '90 days', type: 'select', description: 'How long to keep logs' },
+      { name: 'Performance Monitoring', enabled: true, description: 'Real-time system monitoring' }
+    ]
+  },
+  {
+    id: 'maintenance',
+    title: 'Maintenance',
+    description: 'System maintenance and updates',
+    icon: Server,
+    settings: [
+      { name: 'Auto Updates', enabled: true, description: 'Automatically install updates' },
+      { name: 'Maintenance Mode', enabled: false, description: 'Enable maintenance mode' },
+      { name: 'System Health Check', value: 'Every 5 minutes', type: 'select', description: 'Health check frequency' },
+      { name: 'Error Reporting', enabled: true, description: 'Send error reports to support' }
+    ]
+  }
 ];
 
 export default function SettingsPage() {
-  const { theme, setTheme, isDark, colors } = useTheme();
-  const [notifications, setNotifications] = useState({
-    email: true,
-    push: false,
-    sms: false,
-  });
-  const [privacy, setPrivacy] = useState({
-    analytics: true,
-    marketing: false,
-    dataSharing: false,
-  });
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState('user-management');
+  
+  // Drawer states
+  const [openDrawer, setOpenDrawer] = useState(false);
+  const [selectedSection, setSelectedSection] = useState<string>('');
+  const [drawerType, setDrawerType] = useState<'user' | 'metadata'>('user');
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  
+  // Set page title
+  usePageTitle("Settings - Vrize Smart Hiring");
 
-  const handleThemeChange = (newTheme: string) => {
-    setTheme(newTheme as any);
+  // Handler functions
+  const handleOpenDrawer = (section: string, type: 'user' | 'metadata') => {
+    setSelectedSection(section);
+    setDrawerType(type);
+    setOpenDrawer(true);
   };
 
-  const handleResetSettings = () => {
-    setNotifications({
-      email: true,
-      push: false,
-      sms: false,
-    });
-    setPrivacy({
-      analytics: true,
-      marketing: false,
-      dataSharing: false,
-    });
-    setTheme('default');
+  const handleCloseDrawer = () => {
+    setOpenDrawer(false);
+    setSelectedSection('');
+  };
+
+  const renderUserManagement = () => (
+    <UserManagement 
+      onOpenDrawer={(section) => handleOpenDrawer(section, 'user')}
+      onEditItem={(item) => {
+        setSelectedItem(item);
+        setIsEditing(true);
+        setIsCreating(false);
+        setOpenDrawer(true);
+      }}
+      onDeleteItem={(item) => {
+        // TODO: Implement delete functionality
+        console.log('Delete item:', item);
+      }}
+      onCreateItem={(section) => {
+        setSelectedItem(null);
+        setIsEditing(false);
+        setIsCreating(true);
+        setSelectedSection(section);
+        setDrawerType('user');
+        setOpenDrawer(true);
+      }}
+    />
+  );
+
+  const renderMetaDataManagement = () => (
+    <MetaDataManagement 
+      onOpenDrawer={(section) => handleOpenDrawer(section, 'metadata')}
+      onEditItem={(item) => {
+        setSelectedItem(item);
+        setIsEditing(true);
+        setIsCreating(false);
+        setOpenDrawer(true);
+      }}
+      onDeleteItem={(item) => {
+        // TODO: Implement delete functionality
+        console.log('Delete item:', item);
+      }}
+      onCreateItem={(section) => {
+        setSelectedItem(null);
+        setIsEditing(false);
+        setIsCreating(true);
+        setSelectedSection(section);
+        setDrawerType('metadata');
+        setOpenDrawer(true);
+      }}
+    />
+  );
+
+  const renderNotifications = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">Notification Settings</h2>
+        <p className="text-muted-foreground">Configure how you receive notifications</p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {notificationSections.map((section) => (
+          <Card key={section.id}>
+            <CardHeader>
+              <div className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-blue-500">
+                  <section.icon className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">{section.title}</CardTitle>
+                  <CardDescription>{section.description}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {section.settings.map((setting, index) => (
+                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="space-y-1">
+                    <div className="font-medium text-sm">{setting.name}</div>
+                    <div className="text-xs text-muted-foreground">{setting.description}</div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    {setting.enabled !== undefined ? (
+                      <Badge variant={setting.enabled ? "default" : "secondary"} className="bg-[#0d9488] text-white">
+                        {setting.enabled ? "On" : "Off"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">{(setting as any).value}</Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderSystem = () => (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground">System Settings</h2>
+        <p className="text-muted-foreground">Configure system preferences and maintenance</p>
+      </div>
+      
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {systemSections.map((section) => (
+          <Card key={section.id}>
+            <CardHeader>
+              <div className="flex items-center space-x-3">
+                <div className="p-2 rounded-lg bg-gray-500">
+                  <section.icon className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <CardTitle className="text-lg">{section.title}</CardTitle>
+                  <CardDescription>{section.description}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {section.settings.map((setting, index) => (
+                <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="space-y-1">
+                    <div className="font-medium text-sm">{setting.name}</div>
+                    {setting.description && (
+                      <div className="text-xs text-muted-foreground">{setting.description}</div>
+                    )}
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    {setting.enabled !== undefined ? (
+                      <Badge variant={setting.enabled ? "default" : "secondary"} className="bg-[#0d9488] text-white">
+                        {setting.enabled ? "Enabled" : "Disabled"}
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline">{(setting as any).value}</Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+
+  const renderTabContent = () => {
+    switch (activeTab) {
+      case 'user-management':
+        return renderUserManagement();
+      case 'meta-data':
+        return renderMetaDataManagement();
+      case 'notifications':
+        return renderNotifications();
+      case 'system':
+        return renderSystem();
+      default:
+        return renderUserManagement();
+    }
   };
 
   return (
-    <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl md:text-3xl font-bold text-foreground">Settings</h1>
-          <p className="text-sm md:text-base text-muted-foreground">Manage your account preferences and system settings</p>
-        </div>
-        <div className="flex items-center space-x-2 w-full sm:w-auto">
-          <Button variant="outline" onClick={handleResetSettings} className="flex-1 sm:flex-none">
-            <RotateCcw className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Reset</span>
-          </Button>
-          <Button className="flex-1 sm:flex-none">
-            <Save className="h-4 w-4 mr-2" />
-            <span className="hidden sm:inline">Save Changes</span>
-          </Button>
+    <div className="min-h-screen bg-background fixed inset-0 overflow-hidden">
+      {/* Full Screen Header */}
+      <div className="border-b bg-card sticky top-0 z-50">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push('/dashboard')}
+                className="flex items-center gap-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="sm:hidden">Back</span>
+              </Button>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-2">
+                  <SettingsIcon className="h-4 w-4 sm:h-5 sm:w-5 text-[#0d9488]" />
+                  <span className="hidden sm:inline">Settings</span>
+                  <span className="sm:hidden">Settings</span>
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
+                  Manage users, roles, and system preferences
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Theme Settings */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-2">
-            <Palette className="h-5 w-5 text-primary" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">Theme & Appearance</CardTitle>
-              <CardDescription>Customize the look and feel of your application</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {themeOptions.map((option) => (
-              <div
-                key={option.id}
-                className={cn(
-                  "relative p-4 border rounded-lg cursor-pointer transition-all",
-                  theme === option.id
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary/50"
-                )}
-                onClick={() => handleThemeChange(option.id)}
+      {/* Tab Navigation */}
+      <div className="border-b bg-card">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <nav className="flex space-x-2 sm:space-x-4 md:space-x-8 overflow-x-auto">
+            {settingsTabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-[#0d9488] text-[#0d9488]'
+                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
+                }`}
               >
-                <div className="flex items-center space-x-3 mb-3">
-                  <option.icon className="h-5 w-5 text-primary" />
-                  <div>
-                    <h3 className="font-medium text-foreground">{option.name}</h3>
-                    <p className="text-xs text-muted-foreground">{option.description}</p>
-                  </div>
-                </div>
-                
-                {/* Color Preview */}
-                <div className="flex space-x-1">
-                  {option.colors.map((color, index) => (
-                    <div
-                      key={index}
-                      className="w-6 h-6 rounded border border-border"
-                      style={{ backgroundColor: color }}
-                    />
-                  ))}
-                </div>
-                
-                {theme === option.id && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-4 h-4 bg-primary rounded-full flex items-center justify-center">
-                      <div className="w-2 h-2 bg-white rounded-full" />
-                    </div>
-                  </div>
-                )}
-              </div>
+                <tab.icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="sm:hidden">{tab.label.split(' ')[0]}</span>
+              </button>
             ))}
-          </div>
-        </CardContent>
-      </Card>
+          </nav>
+        </div>
+      </div>
 
-      {/* Notification Settings */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-2">
-            <Bell className="h-5 w-5 text-primary" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">Notifications</CardTitle>
-              <CardDescription>Manage how you receive notifications</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="email-notifications" className="text-sm font-medium">
-                  Email Notifications
-                </Label>
-                <p className="text-xs text-muted-foreground">Receive updates via email</p>
-              </div>
-              <Switch
-                id="email-notifications"
-                checked={notifications.email}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, email: checked })
-                }
-              />
-            </div>
-            
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="push-notifications" className="text-sm font-medium">
-                  Push Notifications
-                </Label>
-                <p className="text-xs text-muted-foreground">Browser push notifications</p>
-              </div>
-              <Switch
-                id="push-notifications"
-                checked={notifications.push}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, push: checked })
-                }
-              />
-            </div>
-            
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="sms-notifications" className="text-sm font-medium">
-                  SMS Notifications
-                </Label>
-                <p className="text-xs text-muted-foreground">Text message alerts</p>
-              </div>
-              <Switch
-                id="sms-notifications"
-                checked={notifications.sms}
-                onCheckedChange={(checked) =>
-                  setNotifications({ ...notifications, sms: checked })
-                }
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Tab Content */}
+      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-140px)] overflow-y-auto">
+        <div className="space-y-6">
+          {renderTabContent()}
+        </div>
+      </div>
 
-      {/* Privacy Settings */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-2">
-            <Shield className="h-5 w-5 text-primary" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">Privacy & Data</CardTitle>
-              <CardDescription>Control your data and privacy preferences</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="analytics" className="text-sm font-medium">
-                  Analytics
-                </Label>
-                <p className="text-xs text-muted-foreground">Help improve the app</p>
-              </div>
-              <Switch
-                id="analytics"
-                checked={privacy.analytics}
-                onCheckedChange={(checked) =>
-                  setPrivacy({ ...privacy, analytics: checked })
-                }
-              />
-            </div>
-            
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="marketing" className="text-sm font-medium">
-                  Marketing
-                </Label>
-                <p className="text-xs text-muted-foreground">Receive promotional content</p>
-              </div>
-              <Switch
-                id="marketing"
-                checked={privacy.marketing}
-                onCheckedChange={(checked) =>
-                  setPrivacy({ ...privacy, marketing: checked })
-                }
-              />
-            </div>
-            
-            <div className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="space-y-1">
-                <Label htmlFor="data-sharing" className="text-sm font-medium">
-                  Data Sharing
-                </Label>
-                <p className="text-xs text-muted-foreground">Share data with partners</p>
-              </div>
-              <Switch
-                id="data-sharing"
-                checked={privacy.dataSharing}
-                onCheckedChange={(checked) =>
-                  setPrivacy({ ...privacy, dataSharing: checked })
-                }
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Account Information */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-2">
-            <User className="h-5 w-5 text-primary" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">Account Information</CardTitle>
-              <CardDescription>Your account details and preferences</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name" className="text-sm font-medium">Full Name</Label>
-              <input
-                id="name"
-                type="text"
-                defaultValue="John Doe"
-                className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="email" className="text-sm font-medium">Email Address</Label>
-              <input
-                id="email"
-                type="email"
-                defaultValue="john.doe@example.com"
-                className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="timezone" className="text-sm font-medium">Timezone</Label>
-              <select
-                id="timezone"
-                defaultValue="UTC"
-                className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground"
-              >
-                <option value="UTC">UTC</option>
-                <option value="EST">Eastern Time</option>
-                <option value="PST">Pacific Time</option>
-                <option value="GMT">GMT</option>
-              </select>
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="language" className="text-sm font-medium">Language</Label>
-              <select
-                id="language"
-                defaultValue="en"
-                className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground"
-              >
-                <option value="en">English</option>
-                <option value="es">Spanish</option>
-                <option value="fr">French</option>
-                <option value="de">German</option>
-              </select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* System Information */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center space-x-2">
-            <Database className="h-5 w-5 text-primary" />
-            <div>
-              <CardTitle className="text-lg sm:text-xl">System Information</CardTitle>
-              <CardDescription>Technical details about your setup</CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <Globe className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Version</span>
-              </div>
-              <p className="text-2xl font-bold text-foreground">1.0.0</p>
-              <p className="text-xs text-muted-foreground">Current version</p>
-            </div>
-            
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <Shield className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Security</span>
-              </div>
-              <p className="text-2xl font-bold text-green-600">Active</p>
-              <p className="text-xs text-muted-foreground">All systems secure</p>
-            </div>
-            
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <Database className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Storage</span>
-              </div>
-              <p className="text-2xl font-bold text-foreground">2.4 GB</p>
-              <p className="text-xs text-muted-foreground">Used of 10 GB</p>
-            </div>
-            
-            <div className="p-4 border rounded-lg">
-              <div className="flex items-center space-x-2 mb-2">
-                <SettingsIcon className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm font-medium">Last Sync</span>
-              </div>
-              <p className="text-2xl font-bold text-foreground">2m ago</p>
-              <p className="text-xs text-muted-foreground">Auto-sync enabled</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      {/* Settings Drawer */}
+      <SettingsDrawer
+        isOpen={openDrawer}
+        onClose={handleCloseDrawer}
+        section={selectedSection}
+        sectionTitle={sectionInfo[selectedSection]?.title || 'Settings'}
+        sectionDescription={sectionInfo[selectedSection]?.description || 'Manage settings'}
+        type={drawerType}
+      />
     </div>
   );
 }

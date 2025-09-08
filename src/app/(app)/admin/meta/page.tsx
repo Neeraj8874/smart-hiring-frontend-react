@@ -46,11 +46,11 @@ const metaCategories = [
     count: 0,
   },
   {
-    id: 'projects',
-    title: 'Projects',
-    description: 'Company projects and initiatives',
+    id: 'customers',
+    title: 'Customers',
+    description: 'Company customers and clients',
     icon: Building,
-    path: '/admin/meta/projects',
+    path: '/admin/meta/customers',
     color: 'bg-orange-500',
     count: 0,
   },
@@ -102,7 +102,7 @@ const metaCategories = [
   {
     id: 'streams',
     title: 'Streams',
-    description: 'Department and team streams',
+    description: 'Project streams and categories',
     icon: Code,
     path: '/admin/meta/streams',
     color: 'bg-cyan-500',
@@ -222,8 +222,8 @@ function getFieldsForCategory(categoryId: string) {
       { key: 'name', label: 'Country Name', type: 'text', required: true },
       { key: 'code', label: 'Country Code', type: 'text', required: true }
     ],
-    'projects': [
-      { key: 'name', label: 'Project Name', type: 'text', required: true },
+    'customers': [
+      { key: 'name', label: 'Customer Name', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'textarea' }
     ],
     'skills': [
@@ -255,8 +255,8 @@ function getFieldsForCategory(categoryId: string) {
       { key: 'name', label: 'Qualification Name', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'textarea' }
     ],
-    'streams': [
-      { key: 'name', label: 'Stream Name', type: 'text', required: true },
+    'projects': [
+      { key: 'name', label: 'Project Name', type: 'text', required: true },
       { key: 'description', label: 'Description', type: 'textarea' }
     ]
   };

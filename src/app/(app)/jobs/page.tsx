@@ -123,7 +123,7 @@ export default function JobsPage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [jobRoleFilter, setJobRoleFilter] = useState<string>("all");
   const [countryFilter, setCountryFilter] = useState<string>("all");
-  const [projectFilter, setProjectFilter] = useState<string>("all");
+  const [customerFilter, setCustomerFilter] = useState<string>("all");
   const [employmentTypeFilter, setEmploymentTypeFilter] = useState<string>("all");
   const [testRequiredFilter, setTestRequiredFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("createdAt");
@@ -147,7 +147,7 @@ export default function JobsPage() {
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
-    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, projectFilter, employmentTypeFilter, testRequiredFilter, sortBy, sortOrder],
+    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, employmentTypeFilter, testRequiredFilter, sortBy, sortOrder],
     queryFn: () => jobsAPI.fetchAll({
       page: currentPage,
       limit: pageSize,
@@ -155,7 +155,7 @@ export default function JobsPage() {
       statuses: statusFilter !== "all" ? [statusFilter] : undefined,
       jobRoleIds: jobRoleFilter !== "all" ? [jobRoleFilter] : undefined,
       countryIds: countryFilter !== "all" ? [countryFilter] : undefined,
-      projectIds: projectFilter !== "all" ? [projectFilter] : undefined,
+      customerIds: customerFilter !== "all" ? [customerFilter] : undefined,
       employmentTypeIds: employmentTypeFilter !== "all" ? [employmentTypeFilter] : undefined,
       isTestRequired: testRequiredFilter !== "all" ? testRequiredFilter === "true" : undefined,
       sortBy: sortBy,
@@ -174,9 +174,9 @@ export default function JobsPage() {
     queryFn: () => jobsMetaAPI.getCountries(),
   });
 
-  const { data: projectsResponse } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customersResponse } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
   const { data: employmentTypesResponse } = useQuery({
@@ -233,7 +233,7 @@ export default function JobsPage() {
   
   const jobRoles = getDataFromResponse(jobRolesResponse) as MetadataItem[];
   const countries = getDataFromResponse(countriesResponse) as MetadataItem[];
-  const projects = getDataFromResponse(projectsResponse) as MetadataItem[];
+  const customers = getDataFromResponse(customersResponse) as MetadataItem[];
   const employmentTypes = getDataFromResponse(employmentTypesResponse) as MetadataItem[];
 
   // Extract jobs from the nested response structure with better error handling
@@ -256,11 +256,11 @@ export default function JobsPage() {
     return jobRoles.find(role => role.id === jobRoleId)?.name || 'Unknown Role';
   };
 
-  const getProjectName = (projectId: string) => {
-    if (!Array.isArray(projects)) {
-      return 'Unknown Project';
+  const getCustomerName = (customerId: string) => {
+    if (!Array.isArray(customers)) {
+      return 'Unknown Customer';
     }
-    return projects.find(project => project.id === projectId)?.name || 'Unknown Project';
+    return customers.find(customer => customer.id === customerId)?.name || 'Unknown Customer';
   };
 
   const getCountryName = (countryId: string) => {
@@ -396,7 +396,7 @@ export default function JobsPage() {
               setStatusFilter("all");
               setJobRoleFilter("all");
               setCountryFilter("all");
-              setProjectFilter("all");
+              setCustomerFilter("all");
               setEmploymentTypeFilter("all");
               setTestRequiredFilter("all");
               setSortBy("createdAt");
@@ -442,7 +442,7 @@ export default function JobsPage() {
               <SelectItem value="createdAt">Date Created</SelectItem>
               <SelectItem value="updatedAt">Last Updated</SelectItem>
               <SelectItem value="jobRole.name">Job Role</SelectItem>
-              <SelectItem value="project.name">Project</SelectItem>
+              <SelectItem value="customer.name">Customer</SelectItem>
               <SelectItem value="country.name">Country</SelectItem>
             </SelectContent>
           </Select>
@@ -478,16 +478,16 @@ export default function JobsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Project</label>
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <label className="text-xs font-medium text-muted-foreground">Customer</label>
+              <Select value={customerFilter} onValueChange={setCustomerFilter}>
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All projects" />
+                  <SelectValue placeholder="All customers" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All projects</SelectItem>
-                  {Array.isArray(projects) && projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
+                  <SelectItem value="all">All customers</SelectItem>
+                  {Array.isArray(customers) && customers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -546,7 +546,7 @@ export default function JobsPage() {
       </Card>
 
       {/* Results Summary */}
-      {(searchTerm || statusFilter !== "all" || jobRoleFilter !== "all" || countryFilter !== "all" || projectFilter !== "all" || employmentTypeFilter !== "all" || testRequiredFilter !== "all") && (
+      {(searchTerm || statusFilter !== "all" || jobRoleFilter !== "all" || countryFilter !== "all" || customerFilter !== "all" || employmentTypeFilter !== "all" || testRequiredFilter !== "all") && (
         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {filteredJobs.length} of {total} jobs</span>
@@ -570,9 +570,9 @@ export default function JobsPage() {
                 Country: {getCountryName(countryFilter)}
               </Badge>
             )}
-            {projectFilter !== "all" && (
+            {customerFilter !== "all" && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Project: {getProjectName(projectFilter)}
+                Customer: {getCustomerName(customerFilter)}
               </Badge>
             )}
             {employmentTypeFilter !== "all" && (
@@ -761,7 +761,7 @@ export default function JobsPage() {
                                       </Badge>
                                     </div>
                                     <div className="flex items-center gap-3 text-muted-foreground text-base sm:text-lg">
-                                      <span>{selectedJob.project?.name || getProjectName(selectedJob.projectId) || 'No department'}</span>
+                                      <span>{selectedJob.customer?.name || getCustomerName(selectedJob.customerId) || 'No customer'}</span>
                                       <span>•</span>
                                       <span>{selectedJob.jobType?.name || 'Full-time'}</span>
                                       <span>•</span>
@@ -951,8 +951,8 @@ export default function JobsPage() {
                                             <span className="text-sm font-medium">{selectedJob.country?.name || 'N/A'}</span>
                                           </div>
                                           <div className="flex justify-between items-center py-2 border-b border-gray-100">
-                                            <span className="text-sm text-gray-600">Project</span>
-                                            <span className="text-sm font-medium">{selectedJob.project?.name || 'N/A'}</span>
+                                            <span className="text-sm text-gray-600">Customer</span>
+                                            <span className="text-sm font-medium">{selectedJob.customer?.name || 'N/A'}</span>
                                           </div>
                                           <div className="flex justify-between items-center py-2">
                                             <span className="text-sm text-gray-600">Domain</span>

@@ -146,7 +146,7 @@ export default function CandidatesPage() {
   const [pageSize, setPageSize] = useState(10);
   const [searchTerm, setSearchTerm] = useState("");
   const [jobRoleFilter, setJobRoleFilter] = useState("all");
-  const [projectFilter, setProjectFilter] = useState("all");
+  const [customerFilter, setCustomerFilter] = useState("all");
   const [countryFilter, setCountryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [testStatusFilter, setTestStatusFilter] = useState("all");
@@ -175,9 +175,9 @@ export default function CandidatesPage() {
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projectsResponse } = useQuery({
-    queryKey: ["candidates", "projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customersResponse } = useQuery({
+    queryKey: ["candidates", "customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
   const { data: countriesResponse } = useQuery({
@@ -217,7 +217,7 @@ export default function CandidatesPage() {
 
 
   const jobRoles = getDataFromResponse(jobRolesResponse);
-  const projects = getDataFromResponse(projectsResponse);
+  const customers = getDataFromResponse(customersResponse);
   const countries = getDataFromResponse(countriesResponse);
 
   const handleViewCandidate = (candidate: any) => {
@@ -358,11 +358,11 @@ export default function CandidatesPage() {
     return jobRoles.find(role => role.id === jobRoleId)?.name || 'Unknown Role';
   };
 
-  const getProjectNameById = (projectId: string) => {
-    if (!Array.isArray(projects)) {
-      return 'Unknown Project';
+  const getCustomerNameById = (customerId: string) => {
+    if (!Array.isArray(customers)) {
+      return 'Unknown Customer';
     }
-    return projects.find(project => project.id === projectId)?.name || 'Unknown Project';
+    return customers.find(customer => customer.id === customerId)?.name || 'Unknown Customer';
   };
 
   const getCountryNameById = (countryId: string) => {
@@ -428,7 +428,7 @@ export default function CandidatesPage() {
             onClick={() => {
               setSearchTerm("");
               setJobRoleFilter("all");
-              setProjectFilter("all");
+              setCustomerFilter("all");
               setCountryFilter("all");
               setStatusFilter("all");
               setTestStatusFilter("all");
@@ -513,16 +513,16 @@ export default function CandidatesPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Project</label>
-              <Select value={projectFilter} onValueChange={setProjectFilter}>
+              <label className="text-xs font-medium text-muted-foreground">Customer</label>
+              <Select value={customerFilter} onValueChange={setCustomerFilter}>
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All projects" />
+                  <SelectValue placeholder="All customers" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All projects</SelectItem>
-                  {Array.isArray(projects) && projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
+                  <SelectItem value="all">All customers</SelectItem>
+                  {Array.isArray(customers) && customers.map((customer) => (
+                    <SelectItem key={customer.id} value={customer.id}>
+                      {customer.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -584,7 +584,7 @@ export default function CandidatesPage() {
       </Card>
 
       {/* Results Summary */}
-      {(searchTerm || jobRoleFilter !== "all" || projectFilter !== "all" || countryFilter !== "all" || statusFilter !== "all" || testStatusFilter !== "all") && (
+      {(searchTerm || jobRoleFilter !== "all" || customerFilter !== "all" || countryFilter !== "all" || statusFilter !== "all" || testStatusFilter !== "all") && (
         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {candidates.length} of {total} candidates</span>
@@ -598,9 +598,9 @@ export default function CandidatesPage() {
                 Role: {getJobRoleName(jobRoleFilter)}
               </Badge>
             )}
-            {projectFilter !== "all" && (
+            {customerFilter !== "all" && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Project: {getProjectNameById(projectFilter)}
+                Customer: {getCustomerNameById(customerFilter)}
               </Badge>
             )}
             {countryFilter !== "all" && (

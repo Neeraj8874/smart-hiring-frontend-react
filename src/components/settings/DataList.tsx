@@ -1,0 +1,256 @@
+"use client";
+
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Edit,
+  Trash2,
+  ChevronLeft,
+  ChevronRight,
+  Loader2
+} from "lucide-react";
+import { jobsMetaAPI, adminAPI } from "@/lib/api-services";
+
+// API mapping for different sections
+const apiMapping: Record<string, () => Promise<any>> = {
+  // User Management APIs
+  'users': () => adminAPI.getAllUsers(),
+  'roles': () => adminAPI.getRoles(),
+  'permissions': () => adminAPI.getPermissions(),
+  'resources': () => adminAPI.getResources(),
+  
+  // Meta Data APIs
+  'job-roles': () => jobsMetaAPI.getJobRoles(),
+  'customers': () => jobsMetaAPI.getCustomers(),
+  'projects': () => jobsMetaAPI.getProjects(),
+  'countries': () => jobsMetaAPI.getCountries(),
+  'job-types': () => jobsMetaAPI.getJobTypes(),
+  'employment-types': () => jobsMetaAPI.getEmploymentTypes(),
+  'departments': () => jobsMetaAPI.getDepartments(),
+  'domains': () => jobsMetaAPI.getDomains(),
+  'skills': () => jobsMetaAPI.getSkills(),
+  'skill-levels': () => jobsMetaAPI.getSkillLevels(),
+  'benefits-perks': () => jobsMetaAPI.getBenefitsPerks(),
+  'qualifications': () => jobsMetaAPI.getQualifications(),
+  'seniority-levels': () => jobsMetaAPI.getSeniorityLevels(),
+};
+
+interface DataListProps {
+  section: string;
+  sectionTitle: string;
+  onEditItem: (item: any) => void;
+  onDeleteItem: (item: any) => void;
+  onCreateItem: () => void;
+  onViewAll: () => void;
+}
+
+export default function DataList({ 
+  section, 
+  sectionTitle, 
+  onEditItem, 
+  onDeleteItem, 
+  onCreateItem,
+  onViewAll
+}: DataListProps) {
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 4;
+
+  // Fetch data based on section
+  const { data, isLoading, error } = useQuery({
+    queryKey: [section],
+    queryFn: apiMapping[section] || (() => Promise.resolve({ data: { items: [] } })),
+  });
+
+  // Extract items from API response - handle different response structures
+  const getItemsFromResponse = (response: any) => {
+    if (!response?.data) return [];
+    
+    // Handle different response structures
+    if (response.data.users) return response.data.users; // Users API
+    if (response.data.roles) return response.data.roles; // Roles API
+    if (response.data.permissions) return response.data.permissions; // Permissions API
+    if (response.data.data) return response.data.data; // Resources API
+    if (response.data.items) return response.data.items; // Meta data APIs
+    if (Array.isArray(response.data)) return response.data; // Direct array response
+    
+    return [];
+  };
+
+  const allItems = getItemsFromResponse(data);
+  const totalPages = Math.ceil(allItems.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const currentItems = allItems.slice(startIndex, endIndex);
+
+  const handlePreviousPage = () => {
+    setCurrentPage(prev => Math.max(prev - 1, 1));
+  };
+
+  const handleNextPage = () => {
+    setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-6 w-6 animate-spin mr-2" />
+        <span>Loading {sectionTitle}...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="text-center py-8 text-red-500">
+        Error loading {sectionTitle}. Please try again.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Header with View All and Add New buttons */}
+      <div className="flex items-center justify-between gap-3">
+        <Button 
+          variant="outline" 
+          className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
+          onClick={onViewAll}
+        >
+          View All {sectionTitle}
+        </Button>
+        <Button 
+          onClick={onCreateItem} 
+          className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 px-3 text-sm"
+        >
+         + Add New
+        </Button>
+      </div>
+
+      {/* Data List */}
+      {currentItems.length === 0 ? (
+        <div className="text-center py-8 text-muted-foreground">
+          <div className="text-sm">No {sectionTitle.toLowerCase()} found</div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {currentItems.map((item: any, index: number) => (
+            <Card
+              key={item.id || index}
+              className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0"
+            >
+              <CardContent className="p-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  {/* Left side - Name, Details */}
+                  <div className="flex items-start flex-1">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-col gap-2">
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate">
+                            {item.name || item.title || 'Unnamed'}
+                          </div>
+                          <div className="text-xs text-muted-foreground truncate">
+                            {item.email || item.key || item.description || 'No description'}
+                          </div>
+                        </div>
+                        
+                        
+                        {/* Section-specific badges */}
+                        {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {item.userRoles.slice(0, 2).map((role: any, roleIndex: number) => (
+                              <Badge key={roleIndex} variant="secondary" className="bg-[#0d9488] text-white text-xs">
+                                {role.role?.name || role.name || 'Unknown Role'}
+                              </Badge>
+                            ))}
+                            {item.userRoles.length > 2 && (
+                              <Badge variant="outline" className="text-xs">
+                                +{item.userRoles.length - 2} more
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                        
+                        {section === 'permissions' && item.resource && (
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant="outline" className="text-xs">
+                              Resource: {item.resource.name}
+                            </Badge>
+                          </div>
+                        )}
+                        
+                        {section === 'roles' && item.rolePerms && (
+                          <div className="flex flex-wrap gap-1">
+                            <Badge variant="outline" className="text-xs">
+                              {item.rolePerms.length} permission{item.rolePerms.length !== 1 ? 's' : ''}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right side - Action Buttons */}
+                  <div className="flex items-center justify-end gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => onEditItem(item)}
+                    >
+                      <Edit className="h-3 w-3 mr-1" />
+                      Edit
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => onDeleteItem(item)}
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between pt-4">
+          <div className="text-sm text-muted-foreground">
+            Showing {startIndex + 1}-{Math.min(endIndex, allItems.length)} of {allItems.length} items
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handlePreviousPage}
+              disabled={currentPage === 1}
+              className="h-8 w-8 p-0"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <span className="text-sm font-medium">
+              {currentPage} of {totalPages}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleNextPage}
+              disabled={currentPage === totalPages}
+              className="h-8 w-8 p-0"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
