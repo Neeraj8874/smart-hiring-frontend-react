@@ -334,9 +334,17 @@ export default function CandidatesPage() {
   };
 
   const getCandidateId = (candidate: any) => {
+    if (!candidate) return ''; // safe fallback
     const candidateData = candidate.candidate || candidate;
-    return candidateData.id || '';
+    return candidateData?.id || '';
   };
+
+  const getCandidateJobId = (candidate: any) => {
+    if (!candidate) return '';
+    const candidateData = candidate.job || candidate;
+    return candidateData?.id || '';
+  };
+
 
   const getJobTitle = (candidate: any) => {
     const jobData = candidate.job || {};
@@ -387,6 +395,21 @@ export default function CandidatesPage() {
       setShowOfferLetterUploader(false);
     }
   };
+
+  const candidateJobId = getCandidateJobId(selectedCandidate);
+  const candidateId = getCandidateId(selectedCandidate);
+
+  const { data: testResultResponse } = useQuery({
+    queryKey: ["testResult", candidateJobId, candidateId],
+    queryFn: () =>
+      candidatesAPI.getTestResult({
+        jobId: candidateJobId!,
+        candidateId: candidateId!,
+      }),
+    enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
+  });
+
+  const testResult = (testResultResponse as any)?.data?.result || [];
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -1089,7 +1112,7 @@ export default function CandidatesPage() {
                 </div>
               )}
 
-              {candidateActiveTab === 'testResults' && (
+              {candidateActiveTab === "testResults" && testResult && (
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold mb-3">Test Results</h3>
                   <div className="space-y-3">
@@ -1098,56 +1121,56 @@ export default function CandidatesPage() {
                         <h4 className="font-medium">Technical Assessment</h4>
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">92%</span>
+                          <span className="font-semibold">
+                            {((testResult.score / testResult.maxScore) * 100).toFixed(0)}%
+                          </span>
                         </div>
                       </div>
+
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                         <Clock className="h-3 w-3" />
-                        Completed on 2024-01-15
+                        {testResult.status === "Completed"
+                          ? "Completed"
+                          : "In Progress"}
                       </div>
+
                       <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
+                        <div
+                          className="bg-[#0d9488] h-2 rounded-full"
+                          style={{
+                            width: `${(testResult.score / testResult.maxScore) * 100}%`,
+                          }}
+                        />
                       </div>
                     </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">Coding Challenge</h4>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">88%</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-16
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
-                      </div>
-                    </div>
-
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">System Design</h4>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">85%</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-17
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '85%' }}></div>
-                      </div>
+                    {/* Links to reports if available */}
+                    <div className="flex gap-4 mt-3 text-sm">
+                      {testResult.pdfReport && (
+                        <a
+                          href={testResult.pdfReport}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-600 hover:underline"
+                        >
+                          View PDF Report
+                        </a>
+                      )}
+                      {testResult.htmlReport && (
+                        <a
+                          href={testResult.htmlReport}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-600 hover:underline"
+                        >
+                          View HTML Report
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
               )}
+
 
               {candidateActiveTab === 'history' && (
                 <div className="mb-6">
@@ -1156,18 +1179,25 @@ export default function CandidatesPage() {
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-medium">Senior Frontend Developer</h4>
+                          <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
                           <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
                           <p className="text-sm text-muted-foreground flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            2024-01-15
+                            {formatDate(selectedCandidate.appliedAt)}
                           </p>
                         </div>
-                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
+                        {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                              'bg-gray-100 text-gray-800 border-gray-200'
+                          }`}>
+                          {selectedCandidate.currentStatus?.status || 'In process'}
+                        </Badge>
                       </div>
                     </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
+                    {/* <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h4 className="font-medium">Full Stack Developer</h4>
@@ -1179,18 +1209,19 @@ export default function CandidatesPage() {
                         </div>
                         <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
                       </div>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               )}
 
               {/* Actions */}
               <div className="flex gap-3 pt-4 border-t">
-                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
+                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                  disabled>
                   <Send className="h-4 w-4 mr-2" />
                   Send Message
                 </Button>
-                <Button variant="outline">
+                <Button variant="outline" disabled>
                   <Clock className="h-4 w-4 mr-2" />
                   Schedule Interview
                 </Button>

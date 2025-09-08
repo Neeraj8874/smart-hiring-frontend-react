@@ -1105,6 +1105,10 @@ export const candidatesAPI = {
 
   sendTestStatus: async (data: { jobId: string; userId: string; candidateIds: string[] }) => {
     return api.post('/api/candidates/send-email/test', data);
+  },
+    
+  getTestResult: async (data: { jobId: string; candidateId: string; }) => {
+    return api.post('/api/candidates/results/by-candidate', data)
   }
 };
 
