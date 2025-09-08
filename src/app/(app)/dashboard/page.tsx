@@ -62,7 +62,7 @@ const COLORS = [
 interface JobData {
   jobId: string;
   jobRole?: string;
-  projectName?: string;
+  customerName?: string;
   hasTestRequired?: boolean;
 }
 
@@ -122,7 +122,7 @@ export default function DashboardPage() {
       ?.flatMap((project) =>
         project.jobs.map((job) => ({
           ...job,
-          projectName: project.projectName,
+          customerName: project.projectName,
         }))
       )
       .slice(0, 5) || [];
@@ -609,7 +609,7 @@ export default function DashboardPage() {
                         {job.jobRole || "Unknown Role"}
                       </h4>
                       <p className="text-sm text-muted-foreground truncate">
-                        {job.projectName || "Unknown Project"}
+                        {job.customerName || "Unknown Customer"}
                       </p>
                       <div className="flex items-center space-x-2 mt-2">
                         {job.hasTestRequired && (

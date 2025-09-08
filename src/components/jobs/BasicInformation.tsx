@@ -35,20 +35,20 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: projects } = useQuery({
-    queryKey: ["projects"],
-    queryFn: () => jobsMetaAPI.getProjects(),
+  const { data: customers } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
-  const { data: streamsResponse } = useQuery({
-    queryKey: ["streams", data.project],
+  const { data: projectsResponse } = useQuery({
+    queryKey: ["projects", data.customer],
     queryFn: () => {
-      if (data.project) {
-        return jobsMetaAPI.getStreamsByProject(data.project);
+      if (data.customer) {
+        return jobsMetaAPI.getProjectsByCustomer(data.customer);
       }
-      return jobsMetaAPI.getStreams();
+      return jobsMetaAPI.getProjects();
     },
-    enabled: !!data.project,
+    enabled: !!data.customer,
   });
 
   const { data: countries } = useQuery({
@@ -82,7 +82,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
   useEffect(() => {
     const requiredFields = [
       data.jobRole,
-      data.project,
+      data.customer,
       data.country,
       data.jobType,
       data.jobSummary,
@@ -121,17 +121,17 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="project" className="text-sm font-medium">
-              Project <span className="text-red-500">*</span>
+            <Label htmlFor="customer" className="text-sm font-medium">
+              Customer <span className="text-red-500">*</span>
             </Label>
-            <Select value={data.project} onValueChange={(value) => onUpdate({ project: value, stream: "" })}>
+            <Select value={data.customer} onValueChange={(value) => onUpdate({ customer: value, project: "" })}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select project" />
+                <SelectValue placeholder="Select customer" />
               </SelectTrigger>
               <SelectContent className="w-full min-w-[200px] max-h-[200px]">
-                {((projects as any)?.data?.items || (projects as any)?.data || projects || []).map((project: any) => (
-                  <SelectItem key={project.id} value={project.id}>
-                    {project.name}
+                {((customers as any)?.data?.items || (customers as any)?.data || customers || []).map((customer: any) => (
+                  <SelectItem key={customer.id} value={customer.id}>
+                    {customer.name}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -139,21 +139,21 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="stream" className="text-sm font-medium">
-              Stream
+            <Label htmlFor="project" className="text-sm font-medium">
+              Project
             </Label>
             <Select 
-              value={data.stream} 
-              onValueChange={(value) => onUpdate({ stream: value })}
-              disabled={!data.project}
+              value={data.project} 
+              onValueChange={(value) => onUpdate({ project: value })}
+              disabled={!data.customer}
             >
               <SelectTrigger className="w-full">
-                <SelectValue placeholder={data.project ? "Select stream" : "Select project first"} />
+                <SelectValue placeholder={data.customer ? "Select project" : "Select customer first"} />
               </SelectTrigger>
               <SelectContent className="w-full min-w-[200px] max-h-[200px]">
-                {((streamsResponse as any)?.data?.items || (streamsResponse as any)?.data || streamsResponse || []).map((stream: any) => (
-                  <SelectItem key={stream.id} value={stream.id}>
-                    {stream.name}
+                {((projectsResponse as any)?.data?.items || (projectsResponse as any)?.data || projectsResponse || []).map((project: any) => (
+                  <SelectItem key={project.id} value={project.id}>
+                    {project.name}
                   </SelectItem>
                 ))}
               </SelectContent>
