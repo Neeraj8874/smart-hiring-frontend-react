@@ -191,12 +191,12 @@ export default function DashboardPage() {
         fill: COLORS[index % COLORS.length],
       })
     ) || [
-      { name: "Software Engineer", value: 25, fill: "#38b2ac" },
-      { name: "Product Manager", value: 18, fill: "#9f7aea" },
-      { name: "Data Analyst", value: 15, fill: "#ed8936" },
-      { name: "UX Designer", value: 12, fill: "#f56565" },
-      { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
-    ],
+        { name: "Software Engineer", value: 25, fill: "#38b2ac" },
+        { name: "Product Manager", value: 18, fill: "#9f7aea" },
+        { name: "Data Analyst", value: 15, fill: "#ed8936" },
+        { name: "UX Designer", value: 12, fill: "#f56565" },
+        { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
+      ],
     jobOpenings: [
       { name: "Onsite", value: 20, fill: "#38b2ac" },
       { name: "Remote", value: 20, fill: "#9f7aea" },
@@ -266,9 +266,8 @@ export default function DashboardPage() {
                   <TrendingDown className="h-3 w-3 text-red-600" />
                 )}
                 <span
-                  className={`text-xs font-medium ${
-                    trend > 0 ? "text-green-600" : "text-red-600"
-                  }`}
+                  className={`text-xs font-medium ${trend > 0 ? "text-green-600" : "text-red-600"
+                    }`}
                 >
                   {Math.abs(trend)}% from last month
                 </span>
@@ -330,7 +329,7 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Avg. Time to Hire"
-          value={metrics?.totalJobs || "0 days"}
+          value={metrics?.totalJobs || "N/A"}
           subtitle="-2 days improvement"
           icon={Briefcase}
           color="purple"
@@ -339,7 +338,7 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Success Rate"
-          value={metrics?.activeJobs || "0%"}
+          value={metrics?.activeJobs || "N/A"}
           subtitle="+1.2% from last month"
           icon={FileText}
           color="orange"
