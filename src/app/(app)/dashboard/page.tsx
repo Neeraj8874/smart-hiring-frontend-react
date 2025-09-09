@@ -330,7 +330,7 @@ export default function DashboardPage() {
         <MetricCard
           title="Avg. Time to Hire"
           value={metrics?.totalJobs || "N/A"}
-          subtitle="-2 days improvement"
+          subtitle="N/A days improvement"
           icon={Briefcase}
           color="purple"
           trend={0}
@@ -339,7 +339,7 @@ export default function DashboardPage() {
         <MetricCard
           title="Success Rate"
           value={metrics?.activeJobs || "N/A"}
-          subtitle="+1.2% from last month"
+          subtitle="N/A from last month"
           icon={FileText}
           color="orange"
           trend={0}
@@ -681,8 +681,8 @@ export default function DashboardPage() {
                             candidate.status === "Test Sent"
                               ? "default"
                               : candidate.status === "Applied"
-                              ? "secondary"
-                              : "outline"
+                                ? "secondary"
+                                : "outline"
                           }
                         >
                           {candidate.status || "Unknown"}

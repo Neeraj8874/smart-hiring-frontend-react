@@ -231,7 +231,7 @@ export default function SettingsDrawer({
       return crudApi.create(data);
     },
     onSuccess: () => {
-      notify(data.message, "success");
+      notify(data?.message, "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsCreating(false);
       setSelectedItem(null);
@@ -249,14 +249,14 @@ export default function SettingsDrawer({
       return crudApi.update(id, data);
     },
     onSuccess: (data: any) => {
-      notify(data.message, "success");
+      notify(data?.message, "success");
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsEditing(false);
       setSelectedItem(null);
     },
     onError: (error: any) => {
       console.error('Update error:', error);
-      notify(error.message || "Failed to update item", "error");
+      notify(error?.message || "Failed to update item", "error");
     },
   });
 
