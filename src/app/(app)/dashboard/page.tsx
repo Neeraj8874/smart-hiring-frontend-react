@@ -525,8 +525,8 @@ export default function DashboardPage() {
                       cy="45%"
                       outerRadius={90}
                       dataKey="value"
-                      label={({ name, percent }) =>
-                        `${name}: (${((percent as any) * 100).toFixed(1)}%)`
+                      label={({ name, percent }: { name?: string; percent?: number }) =>
+                        `${name}: (${((percent ?? 0) * 100).toFixed(1)}%)`
                       }
                       labelLine={false}
                     >
