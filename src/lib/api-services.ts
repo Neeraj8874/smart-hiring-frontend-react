@@ -151,7 +151,7 @@ export interface Job {
   currentStatus?: {
     id: string;
     isActive: boolean;
-    status: 'DRAFT' | 'OPEN' | 'CLOSED' | 'ON_HOLD';
+    status: 'DRAFT' | 'OPEN' | 'CLOSED' | 'REOPEN';
     jobId: string;
     createdById: string;
     updatedById: string;
