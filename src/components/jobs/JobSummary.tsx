@@ -1,14 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobFormData } from "@/types/job";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, AlertCircle, Edit, Loader2, Sparkles } from "lucide-react";
-import { jobsMetaAPI } from "@/lib/api-services";
+import { CheckCircle, AlertCircle, Edit, Loader2, Sparkles, Send } from "lucide-react";
+import { jobsMetaAPI, jobsAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
 import { useTheme } from "@/lib/theme";
 
@@ -21,10 +21,16 @@ interface JobSummaryProps {
   onPrevious: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  isJobCreated?: boolean; // Track if job has been created
+  onEditJob?: () => void; // Callback for edit button
+  onPublishJob?: () => void; // Callback for publish button
+  isEditMode?: boolean; // Track if we're in edit mode
 }
 
-export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting }: JobSummaryProps) {
+export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting, isJobCreated = false, onEditJob, onPublishJob, isEditMode = false }: JobSummaryProps) {
   const { colors } = useTheme();
+  const [isPublishing, setIsPublishing] = useState(false);
+  
   // Scroll to top when component mounts
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -189,6 +195,27 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return country.currencySymbol || '$';
   };
 
+  const handlePublishJob = async () => {
+    if (!data.id) {
+      alert('Job ID not found. Please try again.');
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await jobsAPI.updateStatus(data.id, 'OPEN', 'Job published from create flow');
+      if (onPublishJob) {
+        onPublishJob();
+      }
+      alert('Job published successfully!');
+    } catch (error) {
+      console.error('Error publishing job:', error);
+      alert('Failed to publish job. Please try again.');
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Summary Header */}
@@ -202,12 +229,14 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             )}
             <div>
               <CardTitle className="text-xl">
-                {data.id ? 'Job Created Successfully' : 'Review & Generate'}
+                {isEditMode ? 'Review & Update Job' : data.id ? 'Job Created Successfully' : 'Review & Generate'}
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                {data.id 
-                  ? 'Job has been created and JD generated. Form is now read-only.'
-                  : 'Review all the information before proceeding to the final step'
+                {isEditMode 
+                  ? 'Review all the information before updating the job description'
+                  : data.id 
+                    ? 'Job has been created and JD generated. Form is now read-only.'
+                    : 'Review all the information before proceeding to the final step'
                 }
               </p>
             </div>
@@ -520,29 +549,78 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
         >
           Previous Step
         </Button>
-        <Button
-          onClick={onSubmit}
-          disabled={isSubmitting || (data.jobSummary || '').length < 10 || !!data.id}
-          className="px-8"
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-              Creating Job & Generating JD...
-            </>
-          ) : data.id ? (
-            <>
-              <CheckCircle className="h-4 w-4 mr-2" />
-              Job Created Successfully
-            </>
-          ) : (
-            <>
-              <Sparkles className="h-4 w-4 mr-2" />
-              Generate With AI
-            </>
-          )}
-        </Button>
+        {isEditMode ? (
+          <Button
+            onClick={onSubmit}
+            disabled={isSubmitting || (data.jobSummary || '').length < 10}
+            className="px-8"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Updating Job & Generating JD...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 mr-2" />
+                Update JD
+              </>
+            )}
+          </Button>
+        ) : isJobCreated ? (
+          <Button
+            onClick={onEditJob}
+            className="px-8"
+          >
+            <Edit className="h-4 w-4 mr-2" />
+            Edit Job
+          </Button>
+        ) : (
+          <Button
+            onClick={onSubmit}
+            disabled={isSubmitting || (data.jobSummary || '').length < 10}
+            className="px-8"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Creating Job & Generating JD...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4 mr-2" />
+                Generate With AI
+              </>
+            )}
+          </Button>
+        )}
       </div>
+
+      {/* Publish Button - Show when job is created */}
+      {isJobCreated && (
+        <div className="mt-6 pt-6 border-t">
+          <Button
+            onClick={handlePublishJob}
+            disabled={isPublishing}
+            className="w-full"
+          >
+            {isPublishing ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Publishing...
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4 mr-2" />
+                Publish Job
+              </>
+            )}
+          </Button>
+          <p className="text-xs text-muted-foreground mt-2 text-center">
+            Publish this job to make it visible to candidates
+          </p>
+        </div>
+      )}
     </div>
   );
 }

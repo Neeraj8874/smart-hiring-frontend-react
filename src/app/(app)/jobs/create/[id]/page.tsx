@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +75,7 @@ export default function EditJobPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
@@ -101,11 +102,11 @@ export default function EditJobPage() {
 
   const { data: projectsResponse } = useQuery({
     queryKey: ["projects", jobData.customer],
-    queryFn: () => {
+    queryFn: async () => {
       if (jobData.customer) {
-        return jobsMetaAPI.getProjectsByCustomer(jobData.customer);
+        return await jobsMetaAPI.getProjectsByCustomer(jobData.customer);
       }
-      return Promise.resolve({ data: { items: [] } });
+      return { data: { items: [] } };
     },
     enabled: !!jobData.customer,
   });
@@ -162,29 +163,46 @@ export default function EditJobPage() {
 
   // Load existing job data when available
   useEffect(() => {
-    if (existingJob?.data) {
-      const job = existingJob.data;
-      setJobData({
+    if (existingJob) {
+      console.log("Loading existing job data:", existingJob);
+      // Check if the response is wrapped in a data property
+      const job = (existingJob as any)?.data || existingJob;
+      
+      // Map job skills from jobSkills array to the expected format
+      const mappedSkills = job.jobSkills?.map((jobSkill: any) => ({
+        skillId: jobSkill.skillId,
+        skillLevel: jobSkill.skillLevelId,
+        skillType: jobSkill.type?.toLowerCase() || 'primary'
+      })) || [];
+      
+      const mappedJobData = {
+        id: job.id || "",
         jobRole: job.jobRoleId || "",
         customer: job.customerId || "",
-        project: job.projectId || "",
+        project: job.projectId || "", // This might not exist in the API response
         country: job.countryId || "",
         jobType: job.jobTypeId || "",
         isTestRequired: job.isTestRequired || false,
         jobDescription: job.description || "",
-        companyIndustry: job.domainId || "",
-        seniorityLevel: job.seniorityLevelId || "",
+        companyIndustry: job.domain?.id || "",
+        seniorityLevel: job.seniorityLevel?.id || "",
         keyResponsibilities: job.keyResp || [],
-        skills: job.skills || [],
-        employmentType: job.employmentTypeId || "",
-        department: job.departmentId || "",
-        benefitsPerks: job.benefitsPerksIds || [],
+        skills: mappedSkills,
+        employmentType: job.employmentType?.id || "",
+        department: job.department?.id || "",
+        benefitsPerks: job.benefitsPerks ? [job.benefitsPerks.id] : [],
         openPositions: job.openPositions || 1,
-        minQualifications: job.jobDetails?.minQualificationIds || [],
+        minQualifications: job.jobDetails?.jobDetailQualifications?.map((q: any) => q.qualificationId) || [],
         minSalary: job.jobDetails?.minSalary,
         maxSalary: job.jobDetails?.maxSalary,
         jobSummary: job.jobSummary || "",
-      });
+        status: job.currentStatus?.status || "",
+        createdAt: job.createdAt || "",
+        updatedAt: job.updatedAt || "",
+      };
+      
+      console.log("Mapped job data:", mappedJobData);
+      setJobData(mappedJobData);
     }
   }, [existingJob]);
 
@@ -198,7 +216,10 @@ export default function EditJobPage() {
   };
 
   const getProjectName = (id: string) => {
-    return projectsResponse?.data?.items?.find(project => project.id === id)?.name || id;
+    if (Array.isArray(projectsResponse)) {
+      return projectsResponse.find((project: any) => project.id === id)?.name || id;
+    }
+    return (projectsResponse as any)?.data?.items?.find((project: any) => project.id === id)?.name || id;
   };
 
   const getCountryName = (id: string) => {
@@ -206,7 +227,7 @@ export default function EditJobPage() {
   };
 
   const getJobTypeName = (id: string) => {
-    return jobTypes?.data?.items?.find(type => type.id === id)?.name || id;
+    return jobTypes?.data?.find((type: any) => type.id === id)?.name || id;
   };
 
   const getEmploymentTypeName = (id: string) => {
@@ -222,19 +243,22 @@ export default function EditJobPage() {
   };
 
   const getSkillLevelExperienceRange = (skillLevelId: string) => {
-    const skillLevel = skillLevels?.data?.items?.find(level => level.id === skillLevelId);
-    if (!skillLevel) return "Unknown level";
-    
-    // Map skill level names to experience ranges
-    const levelMap: Record<string, string> = {
-      "Beginner": "0-1 years",
-      "Intermediate": "1-3 years", 
-      "Advanced": "3-5 years",
-      "Expert": "5+ years",
-      "Senior": "5+ years"
-    };
-    
-    return levelMap[skillLevel.name] || skillLevel.name;
+    if (Array.isArray(skillLevels)) {
+      const skillLevel = skillLevels.find((level: any) => level.id === skillLevelId);
+      if (!skillLevel) return "Unknown level";
+      
+      // Map skill level names to experience ranges
+      const levelMap: Record<string, string> = {
+        "Beginner": "0-1 years",
+        "Intermediate": "1-3 years", 
+        "Advanced": "3-5 years",
+        "Expert": "5+ years",
+        "Senior": "5+ years"
+      };
+      
+      return levelMap[skillLevel.name] || skillLevel.name;
+    }
+    return "Unknown level";
   };
 
   const getSalaryRange = (job: any) => {
@@ -246,6 +270,13 @@ export default function EditJobPage() {
       return `Up to ${job.jobDetails.maxSalary}`;
     }
     return null;
+  };
+
+  const getSkillName = (skillId: string) => {
+    if (Array.isArray(skills)) {
+      return skills.find((skill: any) => skill.id === skillId)?.name || skillId;
+    }
+    return (skills as any)?.data?.items?.find((skill: any) => skill.id === skillId)?.name || skillId;
   };
 
   const handleNext = () => {
@@ -270,7 +301,7 @@ export default function EditJobPage() {
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription,
-        descriptionUrl: jdUrl,
+        descriptionUrl: jdUrl || undefined,
         domainId: jobData.companyIndustry,
         departmentId: jobData.department,
         keyResp: jobData.keyResponsibilities,
@@ -281,20 +312,19 @@ export default function EditJobPage() {
         workingConditionId: "remote", // Default value
         skills: jobData.skills.map(skill => ({
           skillId: skill.skillId,
-          skillLevelId: skill.skillLevelId,
+          skillLevelId: skill.skillLevel,
           type: skill.skillType as 'PRIMARY' | 'SECONDARY'
         })),
         jobDetails: {
           minSalary: jobData.minSalary,
           maxSalary: jobData.maxSalary,
-          workingConditionNote: "Remote work available",
-          minQualificationIds: jobData.minQualifications
+          workingConditionNote: "Remote work available"
         }
       };
 
-      const response = await jobsAPI.update(jobId, createJobPayload);
+      const response = await jobsAPI.update(jobId, createJobPayload as any);
       
-      if (response.data) {
+      if (response) {
         notify("Job updated successfully", "success");
         router.push("/jobs");
       }
@@ -316,7 +346,7 @@ export default function EditJobPage() {
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription,
-        descriptionUrl: jdUrl,
+        descriptionUrl: jdUrl || undefined,
         domainId: jobData.companyIndustry,
         departmentId: jobData.department,
         keyResp: jobData.keyResponsibilities,
@@ -327,20 +357,19 @@ export default function EditJobPage() {
         workingConditionId: "remote", // Default value
         skills: jobData.skills.map(skill => ({
           skillId: skill.skillId,
-          skillLevelId: skill.skillLevelId,
+          skillLevelId: skill.skillLevel,
           type: skill.skillType as 'PRIMARY' | 'SECONDARY'
         })),
         jobDetails: {
           minSalary: jobData.minSalary,
           maxSalary: jobData.maxSalary,
-          workingConditionNote: "Remote work available",
-          minQualificationIds: jobData.minQualifications
+          workingConditionNote: "Remote work available"
         }
       };
 
-      const response = await jobsAPI.update(jobId, createJobPayload);
+      const response = await jobsAPI.update(jobId, createJobPayload as any);
       
-      if (response.data) {
+      if (response) {
         notify("Job updated and published successfully", "success");
         router.push("/jobs");
       }
@@ -352,13 +381,45 @@ export default function EditJobPage() {
     }
   };
 
+  const handlePublishJob = async () => {
+    if (!jobId) {
+      notify("Job ID not found. Please try again.", "error");
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await jobsAPI.updateStatus(jobId, 'OPEN', 'Job published from edit flow');
+      notify("Job published successfully!", "success");
+    } catch (error: any) {
+      console.error("Error publishing job:", error);
+      notify(error.message || "Failed to publish job. Please try again.", "error");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleEditJob = () => {
+    // This is already the edit page, so we can just refresh or show a message
+    notify("You are already editing this job", "info");
+  };
+
+  const updateJobData = (data: Partial<JobFormData>) => {
+    setJobData(prev => ({ ...prev, ...data }));
+  };
+
+  // Debug: Log current jobData state
+  useEffect(() => {
+    console.log("Current jobData state:", jobData);
+  }, [jobData]);
+
   const renderStepContent = () => {
     switch (currentStep) {
       case 1:
         return (
           <BasicInformation
             data={jobData}
-            onDataChange={setJobData}
+            onUpdate={updateJobData}
             onNext={handleNext}
           />
         );
@@ -366,7 +427,7 @@ export default function EditJobPage() {
         return (
           <AdditionalRequirements
             data={jobData}
-            onDataChange={setJobData}
+            onUpdate={updateJobData}
             onNext={handleNext}
             onPrevious={handlePrevious}
           />
@@ -375,39 +436,15 @@ export default function EditJobPage() {
         return (
           <JobSummary
             data={jobData}
-            onDataChange={setJobData}
+            onUpdate={updateJobData}
             onNext={handleNext}
             onPrevious={handlePrevious}
-          />
-        );
-      case 4:
-        return (
-          <JobPreview
-            data={jobData}
-            onDataChange={setJobData}
             onSubmit={handleSubmit}
-            onPrevious={handlePrevious}
             isSubmitting={isSubmitting}
-            isSavingDraft={isSavingDraft}
-            onSaveDraft={handleSaveDraft}
-            generatedJD={generatedJD}
-            setGeneratedJD={setGeneratedJD}
-            jdUrl={jdUrl}
-            setJdUrl={setJdUrl}
-            showJDPanel={showJDPanel}
-            setShowJDPanel={setShowJDPanel}
-            isCopied={isCopied}
-            setIsCopied={setIsCopied}
-            getJobRoleName={getJobRoleName}
-            getCustomerName={getCustomerName}
-            getProjectName={getProjectName}
-            getCountryName={getCountryName}
-            getJobTypeName={getJobTypeName}
-            getEmploymentTypeName={getEmploymentTypeName}
-            getDepartmentName={getDepartmentName}
-            getDomainName={getDomainName}
-            getSkillLevelExperienceRange={getSkillLevelExperienceRange}
-            getSalaryRange={getSalaryRange}
+            isJobCreated={true}
+            onEditJob={handleEditJob}
+            onPublishJob={handlePublishJob}
+            isEditMode={true}
           />
         );
       default:
@@ -415,7 +452,7 @@ export default function EditJobPage() {
     }
   };
 
-  if (isLoadingJob) {
+  if (isLoadingJob || !existingJob) {
     return (
       <div className="min-h-screen bg-background fixed inset-0 overflow-hidden">
         <div className="flex items-center justify-center h-full">
@@ -428,97 +465,221 @@ export default function EditJobPage() {
     );
   }
 
+  const renderGeneratedJD = () => {
+    if (!showJDPanel) {
+      return (
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
+            <div className="w-8 h-8 bg-muted-foreground/20 rounded"></div>
+          </div>
+          <h3 className="text-lg font-semibold mb-2">No job description yet</h3>
+          <p className="text-muted-foreground">
+            Complete the form and click "Update Job & Generate JD" to update the job and generate a comprehensive JD
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {/* Action Buttons */}
+        <div className="flex items-center gap-3">
+          <Button
+            variant="outline"
+            size="sm"
+            className="flex items-center gap-2"
+            onClick={() => {
+              // Copy JD content to clipboard
+              const jdContent = `
+Job Title: ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}
+Company Overview: Join our team at a leading ${jobData.customer ? getCustomerName(jobData.customer) : 'Healthcare IT'} company dedicated to revolutionizing ${jobData.customer ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented ${jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the ${jobData.customer ? getCustomerName(jobData.customer) : 'healthcare'} industry.
+
+Job Summary: ${jobData.jobSummary || 'We are looking for a skilled professional to join our dynamic team. This position offers the opportunity to make a meaningful impact while working in a collaborative environment.'}
+
+${jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? `Key Responsibilities:\n${jobData.keyResponsibilities.map(resp => `• ${resp}`).join('\n')}` : ''}
+
+${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').length > 0 ? `Primary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
+
+${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 ? `Secondary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
+              `.trim();
+              
+              navigator.clipboard.writeText(jdContent).then(() => {
+                setIsCopied(true);
+                setTimeout(() => setIsCopied(false), 2000);
+              });
+            }}
+          >
+            {isCopied ? (
+              <>
+                <CheckCircle className="h-4 w-4" />
+                Copied!
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" />
+                Copy JD
+              </>
+            )}
+          </Button>
+          
+          {jdUrl && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2"
+              onClick={() => window.open(jdUrl, '_blank')}
+            >
+              <ExternalLink className="h-4 w-4" />
+              View PDF
+            </Button>
+          )}
+        </div>
+
+        {/* Generated Content */}
+        <div className="prose prose-sm max-w-none">
+          <div className="bg-muted/50 rounded-lg p-4">
+            <h3 className="text-lg font-semibold text-foreground mb-3">Generated Job Description</h3>
+            <div className="text-sm text-muted-foreground whitespace-pre-wrap">
+              {generatedJD || 'Job description will appear here after generation...'}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background fixed inset-0 overflow-hidden">
-      {/* Header */}
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center space-x-4">
+      {/* Full Screen Header */}
+      <div className="border-b bg-card sticky top-0 z-50">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => router.back()}
-                className="flex items-center space-x-2"
+                className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span>Back</span>
+                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="sm:hidden">Back</span>
               </Button>
-              <Separator orientation="vertical" className="h-6" />
-              <div>
-                <h1 className="text-lg font-semibold">Edit Job</h1>
-                <p className="text-sm text-muted-foreground">
-                  {existingJob?.data?.jobRole?.name || 'Loading...'}
+              <Separator orientation="vertical" className="h-6 hidden sm:block" />
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-2">
+                  <span className="hidden sm:inline">AI Job Description Generator</span>
+                  <span className="sm:hidden">Edit Job</span>
+                  <Zap className="h-4 w-4 sm:h-5 sm:w-5 text-primary" />
+                </h1>
+                <p className="text-xs sm:text-sm text-muted-foreground hidden sm:block">
+                  Edit comprehensive, professional job descriptions powered by Gemini AI
                 </p>
               </div>
             </div>
-            
-            <div className="flex items-center space-x-2">
-              <Badge variant="outline" className="text-xs">
-                Step {currentStep} of {steps.length}
-              </Badge>
-            </div>
+            {/* TODO: Add save as draft button */}
+            {/* <Button
+              variant="outline"
+              onClick={handleSaveAsDraft}
+              disabled={isSavingDraft || isSubmitting || !!jobData.id || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
+              className="flex items-center gap-2"
+            >
+              <Save className="h-4 w-4" />
+              {isSavingDraft ? "Saving..." : jobData.id ? "Job Created" : "Save as Draft"}
+            </Button> */}
           </div>
         </div>
       </div>
 
-      {/* Progress Steps */}
-      <div className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center space-x-4 py-4 overflow-x-auto">
-            {steps.map((step, index) => (
-              <div
-                key={step.id}
-                className={`flex items-center space-x-2 whitespace-nowrap ${
-                  currentStep > step.id
-                    ? "text-green-600"
-                    : currentStep === step.id
-                    ? "text-primary"
-                    : "text-muted-foreground"
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium ${
-                    currentStep > step.id
-                      ? "bg-green-100 text-green-600"
-                      : currentStep === step.id
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {currentStep > step.id ? (
-                    <CheckCircle className="h-4 w-4" />
-                  ) : (
-                    step.id
+      {/* Step Navigation */}
+      <div className="border-b bg-card">
+        <div className="container mx-auto px-4 sm:px-6 py-3 sm:py-4">
+          <div className="flex items-center justify-center space-x-2 sm:space-x-4 md:space-x-8">
+            {steps.map((step, index) => {
+              const isCompleted = currentStep > step.id;
+              const isCurrent = currentStep === step.id;
+
+              return (
+                <div key={step.id} className="flex items-center">
+                  <div
+                    className={`flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full ${isCompleted
+                      ? 'bg-primary text-primary-foreground'
+                      : isCurrent
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground'
+                      }`}
+                  >
+                    {isCompleted ? (
+                      <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" />
+                    ) : (
+                      <span className="text-xs sm:text-sm font-medium">{step.id}</span>
+                    )}
+                  </div>
+                  <span className={`ml-1 sm:ml-2 text-xs sm:text-sm font-medium ${isCurrent ? 'text-primary' : 'text-muted-foreground'
+                    }`}>
+                    {step.label}
+                  </span>
+                  {index < steps.length - 1 && (
+                    <div className="w-2 sm:w-4 md:w-8 h-px bg-border mx-1 sm:mx-2 md:mx-4" />
                   )}
                 </div>
-                <span className="text-sm font-medium">{step.name}</span>
-                {index < steps.length - 1 && (
-                  <div className="w-8 h-px bg-border ml-4" />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center space-x-2">
-                <span>{steps[currentStep - 1]?.name}</span>
-                {currentStep === 4 && (
-                  <Badge variant="secondary" className="ml-2">
-                    <Sparkles className="h-3 w-3 mr-1" />
-                    Preview
-                  </Badge>
-                )}
-              </CardTitle>
+      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-180px)] overflow-y-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 min-h-full">
+          {/* Left Panel - Job Description Details */}
+          <Card className="flex flex-col min-h-0 overflow-hidden">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl">Job Description Details</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                Provide comprehensive information to generate a professional job description
+              </p>
             </CardHeader>
-            <CardContent>
+            <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderStepContent()}
+            </CardContent>
+          </Card>
+
+          {/* Right Panel - Generated Job Description */}
+          <Card className="flex flex-col min-h-0 overflow-hidden">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+              <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                AI-generated professional job description
+              </p>
+            </CardHeader>
+            <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
+              {renderGeneratedJD()}
+              
+              {/* Publish Button - Show when job is created */}
+              {jobId && (
+                <div className="mt-6 pt-4 border-t">
+                  <Button
+                    onClick={handlePublishJob}
+                    disabled={isPublishing}
+                    className="w-full"
+                  >
+                    {isPublishing ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Publishing...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Publish Job
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2 text-center">
+                    Publish this job to make it visible to candidates
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

@@ -85,9 +85,14 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
       data.customer,
       data.country,
       data.jobType,
+      data.employmentType,
+      data.companyIndustry,
+      data.seniorityLevel,
       data.jobSummary,
     ];
-    setIsValid(requiredFields.every(field => field && field.trim() !== ""));
+    // Check if all required fields are filled and key responsibilities has at least one item
+    const hasKeyResponsibilities = data.keyResponsibilities && data.keyResponsibilities.length > 0;
+    setIsValid(requiredFields.every(field => field && field.trim() !== "") && hasKeyResponsibilities);
   }, [data]);
 
   const handleNext = () => {
@@ -216,7 +221,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
 
           <div className="space-y-1">
             <Label htmlFor="companyIndustry" className="text-sm font-medium">
-              Company Industry/Domain
+              Company Industry/Domain <span className="text-red-500">*</span>
             </Label>
             <Select value={data.companyIndustry} onValueChange={(value) => onUpdate({ companyIndustry: value })}>
               <SelectTrigger className="w-full">
@@ -234,7 +239,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
 
           <div className="space-y-1">
             <Label htmlFor="seniorityLevel" className="text-sm font-medium">
-              Seniority Level
+              Seniority Level <span className="text-red-500">*</span>
             </Label>
             <Select value={data.seniorityLevel} onValueChange={(value) => onUpdate({ seniorityLevel: value })}>
               <SelectTrigger className="w-full">
@@ -255,7 +260,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
       {/* Key Responsibilities */}
       <div className="space-y-1">
         <Label htmlFor="keyResponsibilities" className="text-sm font-medium">
-          Key Responsibilities (Top 3-5)
+          Key Responsibilities (Top 3-5) <span className="text-red-500">*</span>
         </Label>
         <div className="space-y-2">
           <div className="flex gap-2">

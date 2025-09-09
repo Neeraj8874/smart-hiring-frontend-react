@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +75,7 @@ export default function CreateJobPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
@@ -494,6 +495,9 @@ export default function CreateJobPage() {
             onPrevious={handlePrevious}
             onSubmit={handleGenerateWithAI}
             isSubmitting={isSubmitting}
+            isJobCreated={!!jobData.id}
+            onEditJob={handleEditJob}
+            onPublishJob={handlePublishJob}
           />
         );
       default:
@@ -708,6 +712,30 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
     );
   };
 
+  const handlePublishJob = async () => {
+    if (!jobData.id) {
+      notify("Job ID not found. Please try again.", "error");
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await jobsAPI.updateStatus(jobData.id, 'OPEN', 'Job published from create flow');
+      notify("Job published successfully!", "success");
+    } catch (error: any) {
+      console.error("Error publishing job:", error);
+      notify(error.message || "Failed to publish job. Please try again.", "error");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleEditJob = () => {
+    if (jobData.id) {
+      router.push(`/jobs/create/${jobData.id}`);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background fixed inset-0 overflow-hidden">
       {/* Full Screen Header */}
@@ -814,6 +842,32 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
+              
+              {/* Publish Button - Show when job is created */}
+              {jobData.id && (
+                <div className="mt-6 pt-4 border-t">
+                  <Button
+                    onClick={handlePublishJob}
+                    disabled={isPublishing}
+                    className="w-full"
+                  >
+                    {isPublishing ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Publishing...
+                      </>
+                    ) : (
+                      <>
+                        <Send className="h-4 w-4 mr-2" />
+                        Publish Job
+                      </>
+                    )}
+                  </Button>
+                  <p className="text-xs text-muted-foreground mt-2 text-center">
+                    Publish this job to make it visible to candidates
+                  </p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
