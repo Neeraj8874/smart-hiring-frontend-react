@@ -601,6 +601,27 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Download className="h-4 w-4" />
             Export PDF
           </Button>
+          {/* Publish Job Button - Show when job is created */}
+          {jobData.id && (
+            <Button
+              onClick={handlePublishJob}
+              disabled={isPublishing}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Publish Job
+                </>
+              )}
+            </Button>
+          )}
         </div>
 
         {/* Preview Badge */}
@@ -843,31 +864,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
               
-              {/* Publish Button - Show when job is created */}
-              {jobData.id && (
-                <div className="mt-6 pt-4 border-t">
-                  <Button
-                    onClick={handlePublishJob}
-                    disabled={isPublishing}
-                    className="w-full"
-                  >
-                    {isPublishing ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Publishing...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Publish Job
-                      </>
-                    )}
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-2 text-center">
-                    Publish this job to make it visible to candidates
-                  </p>
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>

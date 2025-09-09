@@ -179,7 +179,7 @@ export default function EditJobPage() {
         id: job.id || "",
         jobRole: job.jobRoleId || "",
         customer: job.customerId || "",
-        project: job.projectId || "", // This might not exist in the API response
+        project: "", // Project field not available in job data
         country: job.countryId || "",
         jobType: job.jobTypeId || "",
         isTestRequired: job.isTestRequired || false,
@@ -188,7 +188,7 @@ export default function EditJobPage() {
         seniorityLevel: job.seniorityLevel?.id || "",
         keyResponsibilities: job.keyResp || [],
         skills: mappedSkills,
-        employmentType: job.employmentType?.id || "",
+        employmentType: job.employmentTypeId || job.employmentType?.id || "",
         department: job.department?.id || "",
         benefitsPerks: job.benefitsPerks ? [job.benefitsPerks.id] : [],
         openPositions: job.openPositions || 1,
@@ -533,6 +533,27 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               View PDF
             </Button>
           )}
+          {/* Publish Job Button - Show when job is created */}
+          {jobId && (
+            <Button
+              onClick={handlePublishJob}
+              disabled={isPublishing}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Publish Job
+                </>
+              )}
+            </Button>
+          )}
         </div>
 
         {/* Generated Content */}
@@ -655,31 +676,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
               
-              {/* Publish Button - Show when job is created */}
-              {jobId && (
-                <div className="mt-6 pt-4 border-t">
-                  <Button
-                    onClick={handlePublishJob}
-                    disabled={isPublishing}
-                    className="w-full"
-                  >
-                    {isPublishing ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Publishing...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-4 w-4 mr-2" />
-                        Publish Job
-                      </>
-                    )}
-                  </Button>
-                  <p className="text-xs text-muted-foreground mt-2 text-center">
-                    Publish this job to make it visible to candidates
-                  </p>
-                </div>
-              )}
             </CardContent>
           </Card>
         </div>
