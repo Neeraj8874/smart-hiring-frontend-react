@@ -299,7 +299,6 @@ export default function SettingsDrawer({
     setSelectedItem(item);
     setIsEditing(true);
     setIsCreating(false);
-    setShowConfirmation(false);
     setItemToDelete(null);
     // Set selected roles for editing
     if (section === 'users' && item.userRoles) {
@@ -314,13 +313,13 @@ export default function SettingsDrawer({
     setIsEditing(false);
     setIsCreating(true);
     setSelectedRoles([]);
-    setShowConfirmation(false);
     setItemToDelete(null);
   };
 
   const handleDeleteClick = (item: any) => {
     setItemToDelete(item);
     setShowConfirmation(true);
+    console.log("confirm", showConfirmation)
   };
 
   const handleDeleteConfirm = () => {
