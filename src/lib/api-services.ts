@@ -618,6 +618,13 @@ export const jobsAPI = {
     return api.put<Job>(`/api/jobs/update/${id}`, jobData);
   },
 
+  updateStatus: async (id: string, status: string, notes?: string) => {
+    return api.put<{ success: boolean; message: string }>(`/api/jobs/${id}/status`, {
+      status,
+      notes
+    });
+  },
+
   uploadJobDescription: async (id: string, files: File[]) => {
     const formData = new FormData();
     files.forEach(file => formData.append('jd', file));
