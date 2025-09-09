@@ -760,6 +760,20 @@ export default function JobsPage() {
                                         }`}>
                                         {selectedJob.currentStatus?.status || 'DRAFT'}
                                       </Badge>
+                                      {/* Edit Job Button - Only show for Draft and Reopened status */}
+                                      {(selectedJob.currentStatus?.status === 'DRAFT' || selectedJob.currentStatus?.status === 'REOPEN') && (
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          onClick={() => {
+                                            router.push(`/jobs/create/${selectedJob.id}`);
+                                          }}
+                                          className="h-8 px-3 text-xs"
+                                        >
+                                          <Edit className="h-3 w-3 mr-1" />
+                                          Edit Job
+                                        </Button>
+                                      )}
                                     </div>
                                     <div className="flex items-center gap-3 text-muted-foreground text-base sm:text-lg">
                                       <span>{selectedJob.customer?.name || getCustomerName(selectedJob.customerId) || 'No customer'}</span>
