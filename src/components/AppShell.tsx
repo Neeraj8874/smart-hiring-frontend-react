@@ -40,12 +40,14 @@ import {
   CreditCard,
   HelpCircle,
   ChevronRight,
-  Bell
+  Bell,
+  Sliders
 } from "lucide-react";
 import { clearAccessToken } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { useUser } from "@/lib/user-context";
+import { useConfig } from "@/lib/config-context";
 import { CommandPalette } from "@/components/CommandPalette";
 import { useQuery } from "@tanstack/react-query";
 import { jobsAPI, candidatesAPI } from "@/lib/api-services";
@@ -131,6 +133,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { theme, setTheme, isDark } = useTheme();
   const { user, isLoading: userLoading, clearUser } = useUser();
+  const { config } = useConfig();
   const [isPerformanceExpanded, setIsPerformanceExpanded] = useState(true);
   const [loginTime, setLoginTime] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
@@ -372,12 +375,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* AI Tools */}
-          <div className="px-4 mb-4">
-            <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-2">
-              AI Tools
-            </h2>
-            <nav className="space-y-0.5">
-              {AI_TOOLS.map((item) => {
+          {config.showAITools && (
+            <div className="px-4 mb-4">
+              <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-2">
+                AI Tools
+              </h2>
+              <nav className="space-y-0.5">
+                {AI_TOOLS.map((item) => {
                 const isActive = pathname.startsWith(item.href);
                 return (
                   <Link
@@ -415,8 +419,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                 );
               })}
-            </nav>
-          </div>
+              </nav>
+            </div>
+          )}
 
 
         </div>
@@ -571,12 +576,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* AI Tools */}
-              <div className="px-6 py-4">
-                <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
-                  AI Tools
-                </h2>
-                <nav className="space-y-0.5">
-                  {AI_TOOLS.map((item) => {
+              {config.showAITools && (
+                <div className="px-6 py-4">
+                  <h2 className="text-xs font-semibold text-sidebar-foreground uppercase tracking-wider mb-3">
+                    AI Tools
+                  </h2>
+                  <nav className="space-y-0.5">
+                    {AI_TOOLS.map((item) => {
                     const isActive = pathname.startsWith(item.href);
                     return (
                       <Link
@@ -614,8 +620,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       </Link>
                     );
                   })}
-                </nav>
-              </div>
+                  </nav>
+                </div>
+              )}
 
 
             </div>
@@ -730,20 +737,29 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </Button>
               
               {/* Theme Toggle */}
-              <Button 
-                variant="ghost" 
-                size="sm"
-                onClick={() => setTheme(isDark ? 'default' : 'dark')}
-                title={`Switch to ${isDark ? 'default' : 'dark'} theme`}
-                className="hidden sm:flex"
-              >
-                {isDark ? <Sun className="h-4 w-4 md:h-5 md:w-5" /> : <Moon className="h-4 w-4 md:h-5 md:w-5" />}
-              </Button>
+              {config.showDarkMode && (
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  onClick={() => setTheme(isDark ? 'default' : 'dark')}
+                  title={`Switch to ${isDark ? 'default' : 'dark'} theme`}
+                  className="hidden sm:flex"
+                >
+                  {isDark ? <Sun className="h-4 w-4 md:h-5 md:w-5" /> : <Moon className="h-4 w-4 md:h-5 md:w-5" />}
+                </Button>
+              )}
               
               {/* Settings */}
               <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                 <Link href="/settings">
                   <Settings className="h-4 w-4 md:h-5 md:w-5" />
+                </Link>
+              </Button>
+              
+              {/* Configuration */}
+              <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
+                <Link href="/configure">
+                  <Sliders className="h-4 w-4 md:h-5 md:w-5" />
                 </Link>
               </Button>
               
