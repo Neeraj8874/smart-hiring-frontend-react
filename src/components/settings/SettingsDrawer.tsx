@@ -319,7 +319,6 @@ export default function SettingsDrawer({
   const handleDeleteClick = (item: any) => {
     setItemToDelete(item);
     setShowConfirmation(true);
-    console.log("confirm", showConfirmation)
   };
 
   const handleDeleteConfirm = () => {
