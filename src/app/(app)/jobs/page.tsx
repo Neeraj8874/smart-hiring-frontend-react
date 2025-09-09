@@ -83,6 +83,7 @@ import {
 } from "@/components/ui/pagination";
 import { success } from "zod";
 import { useNotify } from "@/components/ui/NotificationProvider";
+import { useUser } from "@/lib/user-context";
 
 
 const JOB_STATUSES = [
@@ -119,6 +120,7 @@ const JOB_STATUSES = [
 export default function JobsPage() {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
+  const { user } = useUser();
 
   // Set page title
   usePageTitle("Job Postings - Vrize Smart Hiring");
@@ -164,6 +166,8 @@ export default function JobsPage() {
       order: sortOrder,
     }),
   });
+
+
 
   // Fetch metadata for filters
   const { data: jobRolesResponse } = useQuery({
@@ -1165,9 +1169,12 @@ export default function JobsPage() {
                                         if (selectedCandidates.size === 0) return;
                                         setIsSendingTests(true);
                                         try {
+                                          if (!user) {
+                                            throw new Error("User is not logged in");
+                                          }
                                           await candidatesAPI.sendTestLinks([{
                                             jobId: selectedJob!.id,
-                                            userId: "current-user-id", // Replace with actual user ID
+                                            userId: user.id, // Replace with actual user ID
                                             candidateIds: Array.from(selectedCandidates)
                                           }]);
                                           setSelectedCandidates(new Set());

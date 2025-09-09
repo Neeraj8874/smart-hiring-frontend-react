@@ -218,7 +218,7 @@ export default function SettingsPage() {
       }}
       onDeleteItem={(item) => {
         // TODO: Implement delete functionality
-        console.log('Delete item:', item);
+
       }}
       onCreateItem={(section) => {
         setSelectedItem(null);
