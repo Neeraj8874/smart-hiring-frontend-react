@@ -59,12 +59,10 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   const isMediumScreen = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
   const handleCancel = () => {
-    console.log("Cancel button clicked");
     onClose();
   };
 
   const handleSubmit = () => {
-    console.log("Submit button clicked");
     onSubmit();
   };
 

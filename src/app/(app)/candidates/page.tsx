@@ -806,7 +806,6 @@ export default function CandidatesPage() {
           }}
           onUploadingChange={setIsUploading}
           onSuccess={(data) => {
-            console.log('Upload success:', data);
             setShowOfferLetterUploader(false);
             setSelectedCandidateForUpload(null);
           }}

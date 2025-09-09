@@ -1113,10 +1113,13 @@ export const candidatesAPI = {
   sendTestStatus: async (data: { jobId: string; userId: string; candidateIds: string[] }) => {
     return api.post('/api/candidates/send-email/test', data);
   },
-    
-  getTestResult: async (data: { jobId: string; candidateId: string; }) => {
-    return api.post('/api/candidates/results/by-candidate', data)
-  }
+
+  getTestResult: async (data: { jobId: string; candidateId: string }) => {
+    return api.post('/api/candidates/results/by-candidate', {
+      job_id: data.jobId,
+      candidate_id: data.candidateId,
+    });
+  },
 };
 
 // Admin API - matches actual backend endpoints
