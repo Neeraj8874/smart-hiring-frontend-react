@@ -439,7 +439,7 @@ export default function CreateJobPage() {
 
       if (response && response.data) {
         // Save the job ID to jobData
-
+        notify(response.message, "success")
         if (response.data.job && response.data.job.id) {
           setJobData(prev => ({ ...prev, id: response.data.job.id }));
         }

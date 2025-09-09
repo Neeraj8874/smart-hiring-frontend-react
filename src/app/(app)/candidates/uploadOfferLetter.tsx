@@ -167,7 +167,7 @@ export default function OfferLetterUploader({
       const responseData = response as any;
       if (responseData.success) {
         // Success UI update
-        notify("offer letter uploaded successfully", "success");
+        notify(responseData.message, "success")
         setUploadResult({ success: true, data: responseData.data });
         setUploadFile(prev =>
           prev
@@ -185,11 +185,11 @@ export default function OfferLetterUploader({
       } else {
         throw new Error(responseData.message || "Upload failed");
       }
-    } catch (error) {
+    } catch (error: any) {
       // Error UI update
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
-      notify("failed to upload offer letter", "error");
+      notify(error.message, "error");
       setUploadFile(prev =>
         prev
           ? { ...prev, status: "error", progress: 0, error: errorMessage }
@@ -223,24 +223,21 @@ export default function OfferLetterUploader({
 
   return (
     <Sheet open={internalIsOpen} onOpenChange={handleSheetOpenChange}>
-      <div
-        className={`fixed inset-0 z-40 transition-opacity duration-300 ${internalIsOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
-        onClick={isUploading ? undefined : handleClose}
-      />
       <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
         <SheetHeader className="px-6 pt-6 flex flex-row items-center justify-between">
-          <SheetTitle className="flex items-center gap-2 text-lg">
-            Upload Offer Letter
-            {isUploading && (
-              <Lock className="h-4 w-4 text-amber-500" />
+          <div>
+            <SheetTitle className="flex items-center gap-2 text-lg">
+              Upload Offer Letter
+              {isUploading && (
+                <Lock className="h-4 w-4 text-amber-500" />
+              )}
+            </SheetTitle>
+            {candidateName && (
+              <p className="text-sm text-muted-foreground">
+                Candidate: {candidateName}
+              </p>
             )}
-          </SheetTitle>
-          {candidateName && (
-            <p className="text-sm text-muted-foreground">
-              Candidate: {candidateName}
-            </p>
-          )}
+          </div>
         </SheetHeader>
 
         <div className="flex flex-col h-[calc(100%-120px)] overflow-hidden">

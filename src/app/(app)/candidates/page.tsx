@@ -159,6 +159,7 @@ export default function CandidatesPage() {
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
   const [showOfferLetterUploader, setShowOfferLetterUploader] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [selectedCandidateForUpload, setSelectedCandidateForUpload] = useState<any>(null);
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
@@ -341,8 +342,8 @@ export default function CandidatesPage() {
     return candidateData.experience || '';
   };
   const getCandidateEducation = (candidate: any) => {
-    const candidateData = candidate.candidate || candidate;
-    return candidateData.education || '';
+    const candidateData = candidate.job || candidate;
+    return candidateData.qualifications[0].name || '';
   };
 
 
@@ -766,26 +767,14 @@ export default function CandidatesPage() {
                           size="sm"
                           className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                           onClick={() => {
-                            setShowOfferLetterUploader(true); // Close after successful upload
-
-                            console.log('Open offer letter uploader for candidate:', candidate.candidateJobId);
+                            setSelectedCandidateForUpload(candidate);
+                            setShowOfferLetterUploader(true);
                           }}
                         >
                           <Upload className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">Upload Offer Letter</span>
                         </Button>
-                        {showOfferLetterUploader && (
-                          <OfferLetterUploader
-                            isOpen={showOfferLetterUploader}
-                            candidateId={getCandidateId(candidates[0])}
-                            onClose={handleClose}
-                            onUploadingChange={setIsUploading}
-                            onSuccess={(data) => {
-                              console.log('Upload success:', data);
-                              setShowOfferLetterUploader(false); // Close after successful upload
-                            }}
-                          />
-                        )}
+
 
                         {/* Commented out for now - will enable later */}
                         {/* <Button variant="outline" size="sm" className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center">
@@ -805,6 +794,24 @@ export default function CandidatesPage() {
           )}
         </CardContent>
       </Card>
+
+      {showOfferLetterUploader && selectedCandidateForUpload && (
+        <OfferLetterUploader
+          isOpen={showOfferLetterUploader}
+          candidateId={getCandidateId(selectedCandidateForUpload)}
+          candidateName={getCandidateName(selectedCandidateForUpload)}
+          onClose={() => {
+            setShowOfferLetterUploader(false);
+            setSelectedCandidateForUpload(null);
+          }}
+          onUploadingChange={setIsUploading}
+          onSuccess={(data) => {
+            console.log('Upload success:', data);
+            setShowOfferLetterUploader(false);
+            setSelectedCandidateForUpload(null);
+          }}
+        />
+      )}
 
       {/* Pagination */}
       {!isLoading && candidates.length > 0 && totalPages > 1 && (
@@ -988,16 +995,9 @@ export default function CandidatesPage() {
                     <h2 className="text-xl font-bold">
                       {getCandidateName(selectedCandidate)}
                     </h2>
-                    <p className="text-muted-foreground">Candidate • 5+ years</p>
+                    <p className="text-muted-foreground">Candidate</p>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenDialog(false)}
-                >
-                  Close
-                </Button>
               </div>
 
               {/* Navigation Tabs */}

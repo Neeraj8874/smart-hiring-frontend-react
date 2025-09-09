@@ -228,7 +228,7 @@ export default function AdminPage() {
 
       const message =
         error instanceof Error ? error.message : "Something went wrong";
-      notify(message, "error");
+      notify(error.message, "error");
     },
   });
 
@@ -237,7 +237,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-        notify("update user successfully", "success")
+        notify(data.message, "success")
         setOpenUserDialog(false);
         setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
       }
@@ -251,7 +251,7 @@ export default function AdminPage() {
     mutationFn: adminAPI.deleteUser,
     onSuccess: (data: any) => {
       if (data?.success) {
-        notify("user deleted successfully", "success")
+        notify(data.message, "success")
         queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
       }
       else {
@@ -265,7 +265,7 @@ export default function AdminPage() {
     mutationFn: adminAPI.createRole,
     onSuccess: (data: any) => {
       if (data?.success) {
-        notify("role created successfully", "success")
+        notify(data.success, "success")
         queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
         setOpenRoleDialog(false);
         setRoleForm({ name: '', isActive: true });
@@ -280,7 +280,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-        notify("role updated successfully", "success")
+        notify(data.message, "success")
         setOpenRoleDialog(false);
         setRoleForm({ name: '', isActive: true });
       } else {
@@ -293,7 +293,7 @@ export default function AdminPage() {
     mutationFn: adminAPI.deleteRole,
     onSuccess: (data: any) => {
       if (data?.success) {
-        notify("role deleted successfully", "success")
+        notify(data.message, "success")
         queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
       } else {
         notify(data?.message || "Failed to delete role", "error");
@@ -307,7 +307,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
-        notify("resource created successfully", "success")
+        notify(data.message, "success")
         setOpenResourceDialog(false);
         setResourceForm({ name: '', description: '', isActive: true });
       }
@@ -322,7 +322,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
-        notify("resource updated successfully", "success")
+        notify(data.message, "success")
         setOpenResourceDialog(false);
         setResourceForm({ name: '', description: '', isActive: true });
       } else {
@@ -335,7 +335,7 @@ export default function AdminPage() {
     mutationFn: adminAPI.deleteResource,
     onSuccess: (data: any) => {
       if (data?.success) {
-        notify("resource deleted successfully", "success")
+        notify(data.message, "success")
         queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
       } else {
         notify(data?.message || "Failed to delete resource", "error");
@@ -349,7 +349,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
-        notify("permission created successfully", "success")
+        notify(data.message, "success")
         setOpenPermissionDialog(false);
         setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
       } else {
@@ -363,7 +363,7 @@ export default function AdminPage() {
     onSuccess: (data: any) => {
       if (data?.success) {
         queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
-        notify("permission updated successfully", "success")
+        notify(data.message, "success")
         setOpenPermissionDialog(false);
         setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
       } else {
@@ -376,7 +376,7 @@ export default function AdminPage() {
     mutationFn: adminAPI.deletePermission,
     onSuccess: (data: any) => {
       if (data?.success) {
-        notify("permission deleted successfully", "success")
+        notify(data.message, "success")
         queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
       } else {
         notify(data?.message || "Failed to delete permission", "error");
