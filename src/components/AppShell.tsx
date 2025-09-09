@@ -62,10 +62,10 @@ const getUserInitials = (name: string): string => {
 
 const NAV_ITEMS = [
   { 
-    label: "Overview", 
+    label: "Dashboard", 
     href: "/dashboard", 
     icon: LayoutDashboard,
-    description: "Dashboard & metrics"
+    description: "Insights & metrics"
   },
   { 
     label: "Jobs", 
@@ -77,14 +77,14 @@ const NAV_ITEMS = [
     label: "Candidates", 
     href: "/candidates", 
     icon: Users,
-    description: "Review applications"
+    description: "Manage applications"
   },
-  { 
-    label: "Analytics", 
-    href: "/analytics", 
-    icon: Target,
-    description: "Insights & reports"
-  },
+  // { 
+  //   label: "Analytics", 
+  //   href: "/analytics", 
+  //   icon: Target,
+  //   description: "Insights & reports"
+  // },
   { 
     label: "Admin", 
     href: "/admin", 
@@ -680,7 +680,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </Link>
                   <div className="w-px h-4 bg-border"></div>
                   <span className="text-foreground font-medium">
-                    {NAV_ITEMS.find(item => pathname.startsWith(item.href))?.label || "Overview"}
+                    {pathname === "/dashboard" ? "Overview" : NAV_ITEMS.find(item => pathname.startsWith(item.href))?.label || "Overview"}
                   </span>
                 </div>
               </div>
