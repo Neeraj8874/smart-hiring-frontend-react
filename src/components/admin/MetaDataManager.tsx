@@ -117,13 +117,13 @@ export default function MetaDataManager({
       'job-roles': jobsMetaAPI.getJobRoles,
       'job-types': jobsMetaAPI.getJobTypes,
       'countries': jobsMetaAPI.getCountries,
-      'projects': jobsMetaAPI.getProjects,
+      'customers': jobsMetaAPI.getCustomers,
       'skills': jobsMetaAPI.getSkills,
       'skill-levels': jobsMetaAPI.getSkillLevels,
       'employment-types': jobsMetaAPI.getEmploymentTypes,
       'working-conditions': jobsMetaAPI.getWorkingConditions,
       'qualifications': jobsMetaAPI.getQualifications,
-      'streams': jobsMetaAPI.getStreams
+      'projects': jobsMetaAPI.getProjects
     };
     return apiMap[category];
   };
@@ -133,13 +133,13 @@ export default function MetaDataManager({
       'job-roles': jobsMetaAPI.createJobRole,
       'job-types': jobsMetaAPI.createJobType,
       'countries': jobsMetaAPI.createCountry,
-      'projects': jobsMetaAPI.createProject,
+      'customers': jobsMetaAPI.createCustomer,
       'skills': jobsMetaAPI.createSkill,
       'skill-levels': jobsMetaAPI.createSkillLevel,
       'employment-types': jobsMetaAPI.createEmploymentType,
       'working-conditions': jobsMetaAPI.createWorkingCondition,
       'qualifications': jobsMetaAPI.createQualification,
-      'streams': jobsMetaAPI.createStream
+      'projects': jobsMetaAPI.createProject
     };
     return createMap[category];
   };
@@ -149,13 +149,13 @@ export default function MetaDataManager({
       'job-roles': jobsMetaAPI.updateJobRole,
       'job-types': jobsMetaAPI.updateJobType,
       'countries': jobsMetaAPI.updateCountry,
-      'projects': jobsMetaAPI.updateProject,
+      'customers': jobsMetaAPI.updateCustomer,
       'skills': jobsMetaAPI.updateSkill,
       'skill-levels': jobsMetaAPI.updateSkillLevel,
       'employment-types': jobsMetaAPI.updateEmploymentType,
       'working-conditions': jobsMetaAPI.updateWorkingCondition,
       'qualifications': jobsMetaAPI.updateQualification,
-      'streams': jobsMetaAPI.updateStream
+      'projects': jobsMetaAPI.updateProject
     };
     return updateMap[category];
   };
@@ -165,13 +165,13 @@ export default function MetaDataManager({
       'job-roles': jobsMetaAPI.deleteJobRole,
       'job-types': jobsMetaAPI.deleteJobType,
       'countries': jobsMetaAPI.deleteCountry,
-      'projects': jobsMetaAPI.deleteProject,
+      'customers': jobsMetaAPI.deleteCustomer,
       'skills': jobsMetaAPI.deleteSkill,
       'skill-levels': jobsMetaAPI.deleteSkillLevel,
       'employment-types': jobsMetaAPI.deleteEmploymentType,
       'working-conditions': jobsMetaAPI.deleteWorkingCondition,
       'qualifications': jobsMetaAPI.deleteQualification,
-      'streams': jobsMetaAPI.deleteStream
+      'projects': jobsMetaAPI.deleteProject
     };
     return deleteMap[category];
   };
@@ -492,7 +492,7 @@ export default function MetaDataManager({
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={() => handleSubmit(false)}
               disabled={createMutation.isPending}
             >
@@ -536,7 +536,7 @@ export default function MetaDataManager({
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
               Cancel
             </Button>
-            <Button 
+            <Button
               onClick={() => handleSubmit(true)}
               disabled={updateMutation.isPending}
             >
