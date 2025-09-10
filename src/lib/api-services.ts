@@ -1356,7 +1356,6 @@ export const dashboardAPI = {
     try {
       // Fetch analytics data from backend - using the correct endpoint
       const response = await api.get<{ success: boolean; data: DashboardAnalytics; message: string; error: any }>('/api/jobs/analytics');
-      console.log('Dashboard analytics response:', response.data);
       return response.data;
     } catch (error) {
       console.error('Error fetching dashboard analytics:', error);
