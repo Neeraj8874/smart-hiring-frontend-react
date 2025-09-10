@@ -1,12 +1,7 @@
-import { Suspense } from "react";
-import AppShell from "@/components/AppShell";
+import AppShellWrapper from "@/components/AppShellWrapper";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <AppShell>{children}</AppShell>
-    </Suspense>
-  );
+  return <AppShellWrapper>{children}</AppShellWrapper>;
 }
 
 
