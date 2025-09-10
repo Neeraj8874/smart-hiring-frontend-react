@@ -94,17 +94,17 @@ const NAV_ITEMS = [
           {
             label: "Job Reports",
             href: "/reports?type=job-reports",
-            description: "Jobs by project & role"
+            description: "Jobs, customers & projects"
           },
           {
             label: "Candidate Reports",
             href: "/reports?type=candidate-reports",
-            description: "Candidates by role & work type"
+            description: "candidates, name & address"
           },
           {
-            label: "Candidate Score",
+            label: "Evalution Reports",
             href: "/reports?type=candidate-score",
-            description: "Candidate evaluation & test reports"
+            description: "candidates score and reports"
           }
         ]
       },
@@ -160,6 +160,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [loginTime, setLoginTime] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [isMac, setIsMac] = useState(false);
+  const [reportType, setReportType] = useState<string>('');
 
   // Auto-expand Reports section when on a reports page
   useEffect(() => {
@@ -208,7 +210,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       second: '2-digit' 
     });
     setLoginTime(timeString);
+    
+    // Detect if user is on Mac
+    setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
   }, []);
+
+  // Safely handle search params on client side
+  useEffect(() => {
+    if (isClient) {
+      const type = searchParams.get('type') || '';
+      setReportType(type);
+    }
+  }, [searchParams, isClient]);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -373,7 +386,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         {item.subItems.map((subItem) => {
                           // For Reports sub-items, check if the current URL matches the sub-item href
                           const isSubActive = subItem.href.includes('?') 
-                            ? pathname === subItem.href.split('?')[0] && searchParams.get('type') === subItem.href.split('?')[1].split('=')[1]
+                            ? pathname === subItem.href.split('?')[0] && reportType === subItem.href.split('?')[1].split('=')[1]
                             : pathname === subItem.href;
                           return (
                             <Link
@@ -737,7 +750,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <span>Search</span>
                 <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                   <span className="text-xs">
-                    {typeof window !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? '⌘' : 'Ctrl'}
+                    {isClient && isMac ? '⌘' : 'Ctrl'}
                   </span>K
                 </kbd>
               </Button>

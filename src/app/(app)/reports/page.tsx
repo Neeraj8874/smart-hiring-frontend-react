@@ -10,48 +10,156 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Filter, Users, FileText, TrendingUp, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Search, Users, FileText, TrendingUp, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { api } from '@/lib/api';
+import { api, getBaseUrl } from '@/lib/api';
 
-// API interfaces based on the actual API response
-interface CandidateByRoleResult {
-  fullName: string;
-  jobRole: string;
-  project: string;
-  totalApplications: number;
-  country: string;
+// API interfaces based on the new API response structure
+interface JobRole {
+  id: string;
+  name: string;
 }
 
-interface CandidateWorkTypeResult {
-  fullName: string;
-  email: string;
+interface Country {
+  id: string;
+  name: string;
+  currency: string;
+  currencySymbol: string;
+}
+
+interface JobType {
+  id: string;
+  name: string;
+}
+
+interface Project {
+  id: string;
+  name: string;
+}
+
+interface Customer {
+  id: string;
+  name: string;
+  projects: Project[];
+}
+
+interface EmploymentType {
+  id: string;
+  name: string;
+}
+
+interface WorkingCondition {
+  id: string;
+  name: string;
+}
+
+interface CurrentStatus {
+  id: string;
+  status: string;
   createdAt: string;
-  jobType: string;
-  project: string;
-  workingCondition: string;
-  jobStatus: string;
 }
 
-interface JobByProjectResult {
-  project: string;
-  jobRole: string;
-  totalApplications: number;
-  country: string;
+interface Salary {
+  minSalary: number;
+  maxSalary: number;
+  workingConditionNote: string;
+}
+
+interface Qualification {
+  id: string;
+  name: string;
+}
+
+interface SkillLevel {
+  id: string;
+  name: string;
+  minExp: number;
+  maxExp: number;
+}
+
+interface Skill {
+  id: string;
+  name: string;
+}
+
+interface JobSkill {
+  type: string;
+  skill: Skill;
+  skillLevel: SkillLevel;
+}
+
+interface JobResult {
+  id: string;
+  jobId: string;
+  description: string;
+  descriptionUrl: string;
+  jobSummary: string;
   isTestRequired: boolean;
   createdAt: string;
+  updatedAt: string;
   status: string;
-  jobType: string;
+  jobRole: JobRole;
+  country: Country;
+  jobType: JobType;
+  customer: Customer;
+  openPosition: number;
+  employmentType: EmploymentType;
+  workingCondition: WorkingCondition;
+  currentStatus: CurrentStatus;
+  salary: Salary;
+  qualifications: Qualification[];
+  skills: JobSkill[];
+  totalApplied: number;
 }
 
-interface JobByRoleResult {
-  jobRole: string;
-  project: string;
-  jobType: string;
-  employmentType: string;
-  workingCondition: string;
+interface CandidateJob {
+  id: string;
+  candidateId: string;
+  jobId: string;
+  currentStatusId: string;
+  testLink: string;
+  testSentAt: string;
+  testCompletedAt: string;
   createdAt: string;
-  jobStatus: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  isActive: boolean;
+  scheduleAccessKey: string;
+  job: JobResult;
+  currentStatus: CurrentStatus;
+  statuses: CurrentStatus[];
+  resumes: any[];
+  testReports: TestReport[];
+  offerLetters: any[];
+}
+
+interface TestReport {
+  id: string;
+  candidateJobId: string;
+  reportData: {
+    totalQuestions: number;
+    correctAnswers: number;
+    timeTaken: string;
+  };
+  score: number;
+  passed: boolean;
+  createdAt: string;
+  updatedAt: string;
+  isActive: boolean;
+}
+
+interface CandidateResult {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+  candidateJobs: CandidateJob[];
+  status: string;
 }
 
 interface CandidateReportResponse {
@@ -61,7 +169,7 @@ interface CandidateReportResponse {
     page: number;
     pageSize: number;
     totalPages: number;
-    results: any[];
+    results: CandidateResult[];
   };
   message: string;
   error: {};
@@ -70,12 +178,11 @@ interface CandidateReportResponse {
 interface JobReportResponse {
   success: boolean;
   data: {
-    type: 'by-project' | 'by-role';
     totalRecords: number;
     page: number;
     pageSize: number;
     totalPages: number;
-    results: JobByProjectResult[] | JobByRoleResult[];
+    results: JobResult[];
   };
   message: string;
   error: {};
@@ -84,9 +191,6 @@ interface JobReportResponse {
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
-  jobRole?: string;
-  project?: string;
-  workType?: string;
   page: number;
   limit: number;
 }): Promise<CandidateReportResponse> => {
@@ -103,6 +207,10 @@ const fetchCandidateReports = async (params: {
   try {
     const data = await api.get<CandidateReportResponse>(endpoint);
     console.log('📊 Candidate reports response data:', data);
+    console.log('📊 Candidate reports results:', data?.data?.results);
+    if (data?.data?.results?.length > 0) {
+      console.log('📊 First candidate sample:', data.data.results[0]);
+    }
     return data;
   } catch (error) {
     console.error('❌ Candidate reports fetch error:', error);
@@ -111,11 +219,7 @@ const fetchCandidateReports = async (params: {
 };
 
 const fetchJobReports = async (params: {
-  type: 'by-project' | 'by-role';
   search?: string;
-  project?: string;
-  role?: string;
-  status?: string;
   page: number;
   limit: number;
 }): Promise<JobReportResponse> => {
@@ -132,6 +236,10 @@ const fetchJobReports = async (params: {
   try {
     const data = await api.get<JobReportResponse>(endpoint);
     console.log('📊 Job reports response data:', data);
+    console.log('📊 Job reports results:', data?.data?.results);
+    if (data?.data?.results?.length > 0) {
+      console.log('📊 First job sample:', data.data.results[0]);
+    }
     return data;
   } catch (error) {
     console.error('❌ Job reports fetch error:', error);
@@ -145,20 +253,16 @@ export default function ReportsPage() {
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedField, setSelectedField] = useState('all');
-  const [selectedProject, setSelectedProject] = useState('');
-  const [selectedStatus, setSelectedStatus] = useState('');
-  const [selectedWorkType, setSelectedWorkType] = useState('');
-  const [showAdvanced, setShowAdvanced] = useState(false);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  
+  // Export state
+  const [isExporting, setIsExporting] = useState(false);
+  const [isJobExporting, setIsJobExporting] = useState(false);
 
-  // State for active sub-tab within each report type
-  const [activeJobReportTab, setActiveJobReportTab] = useState('by-project');
-  const [activeCandidateReportTab, setActiveCandidateReportTab] = useState('by-job-role');
-  const [activeCandidateScoreTab, setActiveCandidateScoreTab] = useState('evaluation-summary');
+  // Removed candidate score toggle state - using single table now
 
   // Client-side only state to prevent hydration mismatch
   const [isClient, setIsClient] = useState(false);
@@ -171,87 +275,36 @@ export default function ReportsPage() {
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
-      console.log('🔄 Auto-fetching data for:', { reportType, activeJobReportTab, activeCandidateReportTab });
+      console.log('🔄 Auto-fetching data for:', { reportType });
       
       // Reset pagination when switching tabs
       setCurrentPage(1);
-      
-      // Clear filters when switching report types
-      if (reportType === 'job-reports') {
-        setActiveJobReportTab('by-project');
-      } else if (reportType === 'candidate-reports') {
-        setActiveCandidateReportTab('by-job-role');
-      } else if (reportType === 'candidate-score') {
-        setActiveCandidateScoreTab('evaluation-summary');
-      }
     }
   }, [reportType, isClient]);
 
-  // Candidate Reports Query - by role
-  const candidateReportsByRoleQuery = useQuery({
-    queryKey: ['candidate-reports', 'by-role', searchQuery, selectedProject, selectedWorkType, currentPage, pageSize],
+  // Candidate Reports Query
+  const candidateReportsQuery = useQuery({
+    queryKey: ['candidate-reports', searchQuery, currentPage, pageSize],
     queryFn: () => fetchCandidateReports({
       search: searchQuery || undefined,
-      jobRole: selectedField !== 'all' ? selectedField : undefined,
-      project: selectedProject || undefined,
-      workType: selectedWorkType || undefined,
       page: currentPage,
       limit: pageSize,
     }),
-    enabled: reportType === 'candidate-reports' && activeCandidateReportTab === 'by-job-role',
+    enabled: reportType === 'candidate-reports',
     staleTime: 5 * 60 * 1000,
     retry: 3,
     retryDelay: 1000,
   });
 
-  // Candidate Reports Query - work type
-  const candidateReportsWorkTypeQuery = useQuery({
-    queryKey: ['candidate-reports', 'work-type', searchQuery, selectedProject, selectedWorkType, currentPage, pageSize],
-    queryFn: () => fetchCandidateReports({
-      search: searchQuery || undefined,
-      jobRole: selectedField !== 'all' ? selectedField : undefined,
-      project: selectedProject || undefined,
-      workType: selectedWorkType || undefined,
-      page: currentPage,
-      limit: pageSize,
-    }),
-    enabled: reportType === 'candidate-reports' && activeCandidateReportTab === 'work-type',
-    staleTime: 5 * 60 * 1000,
-    retry: 3,
-    retryDelay: 1000,
-  });
-
-  // Job Reports Query - by project
-  const jobReportsByProjectQuery = useQuery({
-    queryKey: ['job-reports', 'by-project', searchQuery, selectedProject, selectedStatus, currentPage, pageSize],
+  // Job Reports Query
+  const jobReportsQuery = useQuery({
+    queryKey: ['job-reports', searchQuery, currentPage, pageSize],
     queryFn: () => fetchJobReports({
-      type: 'by-project',
       search: searchQuery || undefined,
-      project: selectedProject || undefined,
-      role: selectedField !== 'all' ? selectedField : undefined,
-      status: selectedStatus || undefined,
       page: currentPage,
       limit: pageSize,
     }),
-    enabled: reportType === 'job-reports' && activeJobReportTab === 'by-project',
-    staleTime: 5 * 60 * 1000,
-    retry: 3,
-    retryDelay: 1000,
-  });
-
-  // Job Reports Query - by role
-  const jobReportsByRoleQuery = useQuery({
-    queryKey: ['job-reports', 'by-role', searchQuery, selectedProject, selectedStatus, currentPage, pageSize],
-    queryFn: () => fetchJobReports({
-      type: 'by-role',
-      search: searchQuery || undefined,
-      project: selectedProject || undefined,
-      role: selectedField !== 'all' ? selectedField : undefined,
-      status: selectedStatus || undefined,
-      page: currentPage,
-      limit: pageSize,
-    }),
-    enabled: reportType === 'job-reports' && activeJobReportTab === 'by-role',
+    enabled: reportType === 'job-reports',
     staleTime: 5 * 60 * 1000,
     retry: 3,
     retryDelay: 1000,
@@ -260,10 +313,6 @@ export default function ReportsPage() {
   // Handle clear all filters
   const handleClearAll = () => {
     setSearchQuery('');
-    setSelectedField('all');
-    setSelectedProject('');
-    setSelectedStatus('');
-    setSelectedWorkType('');
     setCurrentPage(1);
   };
 
@@ -278,6 +327,132 @@ export default function ReportsPage() {
     setCurrentPage(1);
   };
 
+  // Handle CSV export
+  const handleExportCSV = async () => {
+    try {
+      setIsExporting(true);
+      
+      // Get current filters/search from the table state
+      const currentFilters = {
+        search: searchQuery || undefined,
+        // Add other filters as needed based on your current implementation
+      };
+      
+      // Build query string from current filters
+      const queryParams = new URLSearchParams();
+      Object.entries(currentFilters).forEach(([key, value]) => {
+        if (value && value !== '') {
+          queryParams.append(key, value);
+        }
+      });
+      
+      // Make API call to export endpoint
+      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;
+      console.log('🔍 Exporting candidates CSV:', endpoint);
+      
+      const response = await fetch(`${getBaseUrl()}${endpoint}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.status} ${response.statusText}`);
+      }
+      
+      // Get filename from response headers or create default
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
+        : `candidates_export_${new Date().toISOString().split('T')[0]}.csv`;
+      
+      // Convert response to blob and download
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      // Show success message (you can replace this with your toast/notification system)
+      console.log('✅ CSV exported successfully!');
+      
+    } catch (error) {
+      console.error('❌ Export error:', error);
+      // Show error message (you can replace this with your toast/notification system)
+      alert('Failed to export CSV. Please try again.');
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  // Handle Job Reports CSV export
+  const handleJobExportCSV = async () => {
+    try {
+      setIsJobExporting(true);
+      
+      // Get current filters/search from the table state
+      const currentFilters = {
+        search: searchQuery || undefined,
+        // Add other filters as needed based on your current implementation
+      };
+      
+      // Build query string from current filters
+      const queryParams = new URLSearchParams();
+      Object.entries(currentFilters).forEach(([key, value]) => {
+        if (value && value !== '') {
+          queryParams.append(key, value);
+        }
+      });
+      
+      // Make API call to export endpoint
+      const endpoint = `/api/reports/jobs/export?${queryParams.toString()}`;
+      console.log('🔍 Exporting jobs CSV:', endpoint);
+      
+      const response = await fetch(`${getBaseUrl()}${endpoint}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.status} ${response.statusText}`);
+      }
+      
+      // Get filename from response headers or create default
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
+        : `jobs_export_${new Date().toISOString().split('T')[0]}.csv`;
+      
+      // Convert response to blob and download
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      // Show success message (you can replace this with your toast/notification system)
+      console.log('✅ Jobs CSV exported successfully!');
+      
+    } catch (error) {
+      console.error('❌ Job export error:', error);
+      // Show error message (you can replace this with your toast/notification system)
+      alert('Failed to export jobs CSV. Please try again.');
+    } finally {
+      setIsJobExporting(false);
+    }
+  };
+
   // Don't render until client-side to prevent hydration mismatch
   if (!isClient) {
     return (
@@ -290,15 +465,15 @@ export default function ReportsPage() {
     );
   }
 
-  // Render Candidate Reports by Role with proper columns
-  const renderCandidateReportsByRole = () => {
-    const { isLoading, error, data, isError } = candidateReportsByRoleQuery;
+  // Render Job Reports with new structure
+  const renderJobReports = () => {
+    const { isLoading, error, data, isError } = jobReportsQuery;
     
     if (isLoading) {
       return (
         <div className="flex items-center justify-center py-8">
           <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span>Loading candidate reports by role...</span>
+          <span>Loading job reports...</span>
         </div>
       );
     }
@@ -308,7 +483,7 @@ export default function ReportsPage() {
         <div className="text-center py-8">
           <p className="text-red-600 mb-2">Error loading reports</p>
           <p className="text-sm text-gray-600 mb-4">{error?.message || 'Unknown error occurred'}</p>
-          <Button onClick={() => candidateReportsByRoleQuery.refetch()}>Retry</Button>
+          <Button onClick={() => jobReportsQuery.refetch()}>Retry</Button>
         </div>
       );
     }
@@ -316,263 +491,7 @@ export default function ReportsPage() {
     if (!data?.data?.results || data.data.results.length === 0) {
       return (
         <div className="text-center py-8 text-gray-500">
-          <p>No data available</p>
-          <p className="text-sm mt-2">Response: {JSON.stringify(data, null, 2)}</p>
-        </div>
-      );
-    }
-
-    const results = data.data.results;
-    
-             return (
-           <>
-             <div className="rounded-lg border border-border bg-card shadow-sm">
-               <div className="overflow-hidden">
-                 <Table>
-                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                     <TableRow className="hover:bg-transparent">
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Country</TableHead>
-                     </TableRow>
-                   </TableHeader>
-                   <TableBody>
-                     {results.map((candidate: any, index: number) => (
-                       <TableRow 
-                         key={index} 
-                         className={cn(
-                           "hover:bg-muted/50 transition-colors",
-                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                         )}
-                       >
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.firstName && candidate.lastName 
-                             ? `${candidate.firstName} ${candidate.lastName}` 
-                             : candidate.fullName || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.applications?.[0]?.job?.jobRole?.name || candidate.jobRole || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.applications?.[0]?.job?.project?.name || candidate.project || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.applications?.[0]?.job?.country?.name || candidate.country || 'N/A'}
-                         </TableCell>
-                       </TableRow>
-                     ))}
-                   </TableBody>
-                 </Table>
-               </div>
-             </div>
-             {renderPagination(data.data)}
-           </>
-         );
-  };
-
-  // Render Candidate Reports Work Type with proper columns
-  const renderCandidateReportsWorkType = () => {
-    const { isLoading, error, data, isError } = candidateReportsWorkTypeQuery;
-    
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span>Loading work type distribution...</span>
-        </div>
-      );
-    }
-
-    if (isError || error) {
-      return (
-        <div className="text-center py-8">
-          <p className="text-red-600 mb-2">Error loading reports</p>
-          <p className="text-sm text-gray-600 mb-4">{error?.message || 'Unknown error occurred'}</p>
-          <Button onClick={() => candidateReportsWorkTypeQuery.refetch()}>Retry</Button>
-        </div>
-      );
-    }
-
-    if (!data?.data?.results || data.data.results.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          <p>No data available</p>
-          <p className="text-sm mt-2">Response: {JSON.stringify(data, null, 2)}</p>
-        </div>
-      );
-    }
-
-    const results = data.data.results;
-    
-             return (
-           <>
-             <div className="rounded-lg border border-border bg-card shadow-sm">
-               <div className="overflow-hidden">
-                 <Table>
-                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                     <TableRow className="hover:bg-transparent">
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Status</TableHead>
-                     </TableRow>
-                   </TableHeader>
-                   <TableBody>
-                     {results.map((candidate: any, index: number) => (
-                       <TableRow 
-                         key={index} 
-                         className={cn(
-                           "hover:bg-muted/50 transition-colors",
-                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                         )}
-                       >
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.firstName && candidate.lastName 
-                             ? `${candidate.firstName} ${candidate.lastName}` 
-                             : candidate.fullName || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">{candidate.email || 'N/A'}</TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.applications?.[0]?.job?.jobType?.name || candidate.jobType || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {candidate.applications?.[0]?.job?.project?.name || candidate.project || 'N/A'}
-                         </TableCell>
-                         <TableCell className="px-4 py-2">
-                           <Badge variant="outline" className="border-primary/20 text-primary">
-                             {candidate.applications?.[0]?.job?.currentStatus?.status || candidate.jobStatus || 'N/A'}
-                           </Badge>
-                         </TableCell>
-                       </TableRow>
-                     ))}
-                   </TableBody>
-                 </Table>
-               </div>
-             </div>
-             {renderPagination(data.data)}
-           </>
-         );
-  };
-
-  // Render Job Reports by Project with proper columns
-  const renderJobReportsByProject = () => {
-    const { isLoading, error, data, isError } = jobReportsByProjectQuery;
-    
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span>Loading job reports by project...</span>
-        </div>
-      );
-    }
-
-    if (isError || error) {
-      return (
-        <div className="text-center py-8">
-          <p className="text-red-600 mb-2">Error loading reports</p>
-          <p className="text-sm text-gray-600 mb-4">{error?.message || 'Unknown error occurred'}</p>
-          <Button onClick={() => jobReportsByProjectQuery.refetch()}>Retry</Button>
-        </div>
-      );
-    }
-
-    if (!data?.data?.results || data.data.results.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          <p>No data available</p>
-          <p className="text-sm mt-2">Response: {JSON.stringify(data, null, 2)}</p>
-        </div>
-      );
-    }
-
-    const results = data.data.results;
-    
-             return (
-           <>
-             <div className="rounded-lg border border-border bg-card shadow-sm">
-               <div className="overflow-hidden">
-                 <Table>
-                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                     <TableRow className="hover:bg-transparent">
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Total Applied</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Country</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
-                     </TableRow>
-                   </TableHeader>
-                   <TableBody>
-                     {results.map((job: any, index: number) => (
-                       <TableRow 
-                         key={index} 
-                         className={cn(
-                           "hover:bg-muted/50 transition-colors",
-                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                         )}
-                       >
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {job.project?.name || job.project || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {job.jobRole?.name || job.jobRole || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {job.totalApplications || job.applications?.length || 0}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {job.country?.name || job.country || 'N/A'}
-                         </TableCell>
-                         <TableCell className="px-4 py-2">
-                           <Badge variant="outline" className="border-primary/20 text-primary">
-                             {job.currentStatus?.status || job.status || 'N/A'}
-                           </Badge>
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                           {job.jobType?.name || job.jobType || 'N/A'}
-                         </TableCell>
-                       </TableRow>
-                     ))}
-                   </TableBody>
-                 </Table>
-               </div>
-             </div>
-             {renderPagination(data.data)}
-           </>
-         );
-  };
-
-  // Render Job Reports by Role with proper columns
-  const renderJobReportsByRole = () => {
-    const { isLoading, error, data, isError } = jobReportsByRoleQuery;
-    
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin mr-2" />
-          <span>Loading job reports by role...</span>
-        </div>
-      );
-    }
-
-    if (isError || error) {
-      return (
-        <div className="text-center py-8">
-          <p className="text-red-600 mb-2">Error loading reports</p>
-          <p className="text-sm text-gray-600 mb-4">{error?.message || 'Unknown error occurred'}</p>
-          <Button onClick={() => jobReportsByRoleQuery.refetch()}>Retry</Button>
-        </div>
-      );
-    }
-
-    if (!data?.data?.results || data.data.results.length === 0) {
-      return (
-        <div className="text-center py-8 text-gray-500">
-          <p>No data available</p>
-          <p className="text-sm mt-2">Response: {JSON.stringify(data, null, 2)}</p>
+          <p>No job data available</p>
         </div>
       );
     }
@@ -587,40 +506,61 @@ export default function ReportsPage() {
                    <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
                      <TableRow className="hover:bg-transparent">
                        <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Employment Type</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Status</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Open Position</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
-                     {results.map((job: any, index: number) => (
+                {results.map((job: JobResult, index: number) => {
+                  // Debug logging to see the actual data structure
+                  console.log('🔍 Job data:', {
+                    jobId: job.id,
+                    jobRole: job.jobRole,
+                    jobType: job.jobType,
+                    customer: job.customer,
+                    openPosition: job.openPosition,
+                    totalApplied: job.totalApplied,
+                    currentStatus: job.currentStatus
+                  });
+                  
+                  return (
                        <TableRow 
-                         key={index} 
+                      key={job.id} 
                          className={cn(
                            "hover:bg-muted/50 transition-colors",
                            index % 2 === 0 ? "bg-muted/20" : "bg-background"
                          )}
                        >
                          <TableCell className="text-gray-600 px-4 py-2">
-                           {job.jobRole?.name || job.jobRole || 'N/A'}
+                        {job.jobRole?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                           {job.project?.name || job.project || 'N/A'}
+                        {job.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                           {job.jobType?.name || job.jobType || 'N/A'}
+                        {job.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                           {job.employmentType?.name || job.employmentType || 'N/A'}
+                        {job.customer?.projects?.[0]?.name || 'N/A'}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {job.openPosition || 0}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {job.totalApplied || 0}
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge variant="outline" className="border-primary/20 text-primary">
-                             {job.currentStatus?.status || job.jobStatus || 'N/A'}
+                          {job.currentStatus?.status || 'N/A'}
                            </Badge>
                          </TableCell>
                        </TableRow>
-                     ))}
+                  );
+                })}
                    </TableBody>
                  </Table>
                </div>
@@ -630,71 +570,266 @@ export default function ReportsPage() {
          );
   };
 
-     // Render Candidate Evaluation Summary with dummy data
-   const renderCandidateEvaluationSummary = () => {
-     // Dummy data for candidate evaluation summary
-     const evaluationData = [
+  // Render Candidate Reports with new structure
+  const renderCandidateReports = () => {
+    const { isLoading, error, data, isError } = candidateReportsQuery;
+    
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin mr-2" />
+          <span>Loading candidate reports...</span>
+        </div>
+      );
+    }
+
+    if (isError || error) {
+      return (
+        <div className="text-center py-8">
+          <p className="text-red-600 mb-2">Error loading reports</p>
+          <p className="text-sm text-gray-600 mb-4">{error?.message || 'Unknown error occurred'}</p>
+          <Button onClick={() => candidateReportsQuery.refetch()}>Retry</Button>
+        </div>
+      );
+    }
+
+    if (!data?.data?.results || data.data.results.length === 0) {
+      return (
+        <div className="text-center py-8 text-gray-500">
+          <p>No candidate data available</p>
+        </div>
+      );
+    }
+
+    const results = data.data.results;
+    
+             return (
+           <>
+             <div className="rounded-lg border border-border bg-card shadow-sm">
+               <div className="overflow-hidden">
+                 <Table>
+                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
+                     <TableRow className="hover:bg-transparent">
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Candidate Name</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
+                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">WorkType</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Test Status</TableHead>
+                     </TableRow>
+                   </TableHeader>
+                   <TableBody>
+                {results.map((candidate: CandidateResult, index: number) => {
+                  const firstJob = candidate.candidateJobs?.[0];
+                                    
+                  // Debug logging to see the actual data structure
+                  console.log('🔍 Candidate data:', {
+                    candidateId: candidate.id,
+                    firstName: candidate.firstName,
+                    lastName: candidate.lastName,
+                    email: candidate.email,
+                    candidateJobs: candidate.candidateJobs?.length || 0,
+                    firstJob: firstJob ? {
+                      id: firstJob.id,
+                      jobId: firstJob.jobId,
+                      job: firstJob.job ? {
+                        id: firstJob.job.id,
+                        customer: firstJob.job.customer,
+                        jobRole: firstJob.job.jobRole
+                      } : null,
+                      currentStatus: firstJob.currentStatus,
+                      testReports: firstJob.testReports?.length || 0
+                    } : null
+                  });
+                  
+                  return (
+                       <TableRow 
+                      key={candidate.id} 
+                         className={cn(
+                           "hover:bg-muted/50 transition-colors",
+                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
+                         )}
+                       >
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {`${candidate.firstName || ''} ${candidate.lastName || ''}`.trim() || 'N/A'}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {candidate.email || 'N/A'}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {firstJob?.job?.customer?.name || 'N/A'}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {firstJob?.job?.customer?.projects?.[0]?.name || 'N/A'}
+                         </TableCell>
+                         <TableCell className="text-gray-600 px-4 py-2">
+                        {firstJob?.job?.jobType?.name || 'N/A'}
+                         </TableCell>
+                         <TableCell className="px-4 py-2">
+                           <Badge variant="outline" className="border-primary/20 text-primary">
+                          {firstJob?.currentStatus?.status || 'N/A'}
+                           </Badge>
+                         </TableCell>
+                       </TableRow>
+                  );
+                })}
+                   </TableBody>
+                 </Table>
+               </div>
+             </div>
+             {renderPagination(data.data)}
+           </>
+         );
+  };
+
+
+  // Render Comprehensive Candidate Score Report with dummy data
+  const renderCandidateScoreReport = () => {
+    // Comprehensive dummy data combining all unique columns
+    const candidateScoreData = [
        {
          candidateId: "C001",
-         candidateName: "John Smith",
+        fullName: "John Smith",
          email: "john.smith@email.com",
-         evaluationScore: 85,
+        testTaken: "Yes",
+        testScore: 85,
          status: "Pass",
          jobRole: "Senior Software Developer",
-         project: "EZCorp",
-         testDate: "2025-09-01",
+        customer: "EZCorp",
+        testDate: "2025-01-15",
          skills: ["JavaScript", "React", "Node.js"],
-         experience: "5 years"
+        experience: "5 years",
+        testReportUrl: "https://example.com/reports/candidate-c001-test-report.pdf",
+        detailedReport: "45/50 questions correct (45 minutes)",
+        currentStatus: "TEST_COMPLETED"
        },
        {
          candidateId: "C002",
-         candidateName: "Sarah Johnson",
+        fullName: "Sarah Johnson",
          email: "sarah.johnson@email.com",
-         evaluationScore: 92,
+        testTaken: "Yes",
+        testScore: 92,
          status: "Pass",
          jobRole: "Engineering Manager",
-         project: "JCP",
-         testDate: "2025-09-02",
+        customer: "JCP",
+        testDate: "2025-01-14",
          skills: ["Leadership", "Agile", "System Design"],
-         experience: "8 years"
+        experience: "8 years",
+        testReportUrl: "https://example.com/reports/candidate-c002-test-report.pdf",
+        detailedReport: "46/50 questions correct (38 minutes)",
+        currentStatus: "TEST_COMPLETED"
        },
        {
          candidateId: "C003",
-         candidateName: "Mike Chen",
+        fullName: "Mike Chen",
          email: "mike.chen@email.com",
-         evaluationScore: 78,
+        testTaken: "Yes",
+        testScore: 78,
          status: "Fail",
          jobRole: "Software Developer",
-         project: "EZCorp",
-         testDate: "2025-09-01",
+        customer: "EZCorp",
+        testDate: "2025-01-13",
          skills: ["Python", "Django", "SQL"],
-         experience: "3 years"
+        experience: "3 years",
+        testReportUrl: "https://example.com/reports/candidate-c003-test-report.pdf",
+        detailedReport: "39/50 questions correct (52 minutes)",
+        currentStatus: "TEST_COMPLETED"
        },
        {
          candidateId: "C004",
-         candidateName: "Emily Davis",
+        fullName: "Emily Davis",
          email: "emily.davis@email.com",
-         evaluationScore: 88,
-         status: "Pass",
+        testTaken: "No",
+        testScore: null,
+        status: null,
          jobRole: "Senior Software Developer",
-         project: "Tonic",
-         testDate: "2025-09-03",
+        customer: "Tonic",
+        testDate: null,
          skills: ["Java", "Spring", "Microservices"],
-         experience: "6 years"
+        experience: "6 years",
+        testReportUrl: null,
+        detailedReport: null,
+        currentStatus: "APPLIED"
        },
        {
          candidateId: "C005",
-         candidateName: "Alex Rodriguez",
+        fullName: "Alex Rodriguez",
          email: "alex.rodriguez@email.com",
-         evaluationScore: 95,
+        testTaken: "Yes",
+        testScore: 95,
          status: "Pass",
          jobRole: "Engineering Manager",
-         project: "EZCorp",
-         testDate: "2025-09-02",
+        customer: "EZCorp",
+        testDate: "2025-01-11",
          skills: ["Architecture", "DevOps", "Team Leadership"],
-         experience: "10 years"
-       }
-     ];
+        experience: "10 years",
+        testReportUrl: "https://example.com/reports/candidate-c005-test-report.pdf",
+        detailedReport: "47/50 questions correct (35 minutes)",
+        currentStatus: "TEST_COMPLETED"
+      },
+      {
+        candidateId: "C006",
+        fullName: "Lisa Wang",
+        email: "lisa.wang@email.com",
+        testTaken: "No",
+        testScore: null,
+        status: null,
+        jobRole: "Frontend Developer",
+        customer: "JCP",
+        testDate: null,
+        skills: ["Vue.js", "CSS", "HTML"],
+        experience: "2 years",
+        testReportUrl: null,
+        detailedReport: null,
+        currentStatus: "APPLIED"
+      },
+      {
+        candidateId: "C007",
+        fullName: "David Kim",
+        email: "david.kim@email.com",
+        testTaken: "Yes",
+        testScore: 91,
+         status: "Pass",
+        jobRole: "Backend Developer",
+        customer: "Tonic",
+        testDate: "2025-01-09",
+        skills: ["Go", "PostgreSQL", "Docker"],
+        experience: "4 years",
+        testReportUrl: "https://example.com/reports/candidate-c007-test-report.pdf",
+        detailedReport: "45/50 questions correct (42 minutes)",
+        currentStatus: "TEST_COMPLETED"
+      },
+      {
+        candidateId: "C008",
+        fullName: "Maria Garcia",
+        email: "maria.garcia@email.com",
+        testTaken: "No",
+        testScore: null,
+        status: null,
+        jobRole: "Full Stack Developer",
+        customer: "EZCorp",
+        testDate: null,
+        skills: ["TypeScript", "Next.js", "MongoDB"],
+        experience: "5 years",
+        testReportUrl: null,
+        detailedReport: null,
+        currentStatus: "APPLIED"
+      }
+    ];
+
+    // Calculate pagination for dummy data
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const paginatedData = candidateScoreData.slice(startIndex, endIndex);
+    const totalRecords = candidateScoreData.length;
+    const totalPages = Math.ceil(totalRecords / pageSize);
+
+    const paginationData = {
+      totalRecords,
+      page: currentPage,
+      pageSize,
+      totalPages
+    };
 
      return (
        <>
@@ -704,156 +839,52 @@ export default function ReportsPage() {
                <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
                  <TableRow className="hover:bg-transparent">
                    <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Evaluation Score</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
                    <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Test Taken</TableHead>
                    <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
-                 </TableRow>
-               </TableHeader>
-               <TableBody>
-                 {evaluationData.map((candidate, index) => (
-                   <TableRow 
-                     key={index} 
-                     className={cn(
-                       "hover:bg-muted/50 transition-colors",
-                       index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                     )}
-                   >
-                     <TableCell className="text-gray-600 px-4 py-2">{candidate.candidateName}</TableCell>
-                     <TableCell className="text-gray-600 px-4 py-2">{candidate.email}</TableCell>
-                     <TableCell className="px-4 py-2">
-                       <div className="flex items-center gap-2">
-                         <span className="text-gray-600">{candidate.evaluationScore}%</span>
-                         <div className="w-16 bg-gray-200 rounded-full h-2">
-                           <div 
-                             className={`h-2 rounded-full ${
-                               candidate.evaluationScore >= 90 ? 'bg-green-500' :
-                               candidate.evaluationScore >= 80 ? 'bg-blue-500' :
-                               candidate.evaluationScore >= 70 ? 'bg-yellow-500' : 'bg-red-500'
-                             }`}
-                             style={{ width: `${candidate.evaluationScore}%` }}
-                           />
-                         </div>
-                       </div>
-                     </TableCell>
-                     <TableCell className="text-gray-600 px-4 py-2">{candidate.jobRole}</TableCell>
-                     <TableCell className="px-4 py-2">
-                       <Badge variant={candidate.status === "Pass" ? "default" : "destructive"}>
-                         {candidate.status}
-                       </Badge>
-                     </TableCell>
-                   </TableRow>
-                 ))}
-               </TableBody>
-             </Table>
-           </div>
-         </div>
-       </>
-     );
-   };
-
-   // Render Pass vs Fail Report with dummy data
-   const renderPassFailReport = () => {
-     // Dummy data for pass vs fail report
-     const passFailData = [
-       {
-         candidateId: "C001",
-         fullName: "John Smith",
-         testScore: 85,
-         status: "Pass",
-         jobId: "J001",
-         jobRole: "Senior Software Developer",
-         jobTitle: "Senior Software Developer",
-         testReportUrl: "https://example.com/reports/candidate-c001-test-report.pdf"
-       },
-       {
-         candidateId: "C002",
-         fullName: "Sarah Johnson",
-         testScore: 92,
-         status: "Pass",
-         jobId: "J002",
-         jobRole: "Engineering Manager",
-         jobTitle: "Engineering Manager",
-         testReportUrl: "https://example.com/reports/candidate-c002-test-report.pdf"
-       },
-       {
-         candidateId: "C003",
-         fullName: "Mike Chen",
-         testScore: 78,
-         status: "Fail",
-         jobId: "J003",
-         jobRole: "Software Developer",
-         jobTitle: "Software Developer",
-         testReportUrl: "https://example.com/reports/candidate-c003-test-report.pdf"
-       },
-       {
-         candidateId: "C004",
-         fullName: "Emily Davis",
-         testScore: 88,
-         status: "Pass",
-         jobId: "J004",
-         jobRole: "Senior Software Developer",
-         jobTitle: "Senior Software Developer",
-         testReportUrl: "https://example.com/reports/candidate-c004-test-report.pdf"
-       },
-       {
-         candidateId: "C005",
-         fullName: "Alex Rodriguez",
-         testScore: 95,
-         status: "Pass",
-         jobId: "J005",
-         jobRole: "Engineering Manager",
-         jobTitle: "Engineering Manager",
-         testReportUrl: "https://example.com/reports/candidate-c005-test-report.pdf"
-       }
-     ];
-
-     return (
-       <>
-         <div className="rounded-lg border border-border bg-card shadow-sm">
-           <div className="overflow-hidden">
-             <Table>
-               <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                 <TableRow className="hover:bg-transparent">
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Test Score</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Test Status</TableHead>
                    <TableHead className="font-semibold text-foreground px-4 py-3">Test Reports</TableHead>
                  </TableRow>
                </TableHeader>
                <TableBody>
-                 {passFailData.map((candidate, index) => (
+                {paginatedData.map((candidate, index) => (
                    <TableRow 
-                     key={index} 
+                    key={candidate.candidateId} 
                      className={cn(
                        "hover:bg-muted/50 transition-colors",
                        index % 2 === 0 ? "bg-muted/20" : "bg-background"
                      )}
                    >
                      <TableCell className="text-gray-600 px-4 py-2">{candidate.fullName}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{candidate.email}</TableCell>
                      <TableCell className="text-gray-600 px-4 py-2">{candidate.jobRole}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{candidate.customer}</TableCell>
                      <TableCell className="px-4 py-2">
-                       <div className="flex items-center gap-2">
-                         <span className="text-gray-600">{candidate.testScore}%</span>
-                         <div className="w-16 bg-gray-200 rounded-full h-2">
-                           <div 
-                             className={`h-2 rounded-full ${
-                               candidate.testScore >= 90 ? 'bg-green-500' :
-                               candidate.testScore >= 80 ? 'bg-blue-500' :
-                               candidate.testScore >= 70 ? 'bg-yellow-500' : 'bg-red-500'
-                             }`}
-                             style={{ width: `${candidate.testScore}%` }}
-                           />
-                         </div>
-                       </div>
+                      <Badge 
+                        variant={candidate.testTaken === "Yes" ? "default" : "secondary"}
+                        className={candidate.testTaken === "Yes" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
+                      >
+                        {candidate.testTaken}
+                      </Badge>
                      </TableCell>
                      <TableCell className="px-4 py-2">
+                      {candidate.status ? (
                        <Badge variant={candidate.status === "Pass" ? "default" : "destructive"}>
                          {candidate.status}
                        </Badge>
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
                      </TableCell>
                      <TableCell className="px-4 py-2">
+                      <Badge variant="outline" className="border-primary/20 text-primary">
+                        {candidate.currentStatus}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="px-4 py-2">
+                      {candidate.testReportUrl ? (
                        <Button
                          variant="outline"
                          size="sm"
@@ -862,6 +893,9 @@ export default function ReportsPage() {
                        >
                          View Report
                        </Button>
+                      ) : (
+                        <span className="text-gray-400">-</span>
+                      )}
                      </TableCell>
                    </TableRow>
                  ))}
@@ -869,9 +903,11 @@ export default function ReportsPage() {
              </Table>
            </div>
          </div>
+        {renderPagination(paginationData)}
        </>
      );
    };
+
 
    // Render pagination component
    const renderPagination = (data: any) => {
@@ -952,85 +988,75 @@ export default function ReportsPage() {
   // Render content based on report type
   const renderContent = () => {
     switch (reportType) {
-             case 'job-reports':
-         return (
-           <Card className="w-full border-border bg-card shadow-sm">
-             <CardHeader className="border-b border-border">
-               <CardTitle className="flex items-center gap-2 text-foreground">
-                 <FileText className="h-5 w-5 text-primary" />
-                 Job Reports
-               </CardTitle>
-             </CardHeader>
-             <CardContent className="p-6">
-              <Tabs value={activeJobReportTab} onValueChange={setActiveJobReportTab} className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger 
-                    value="by-project"
-                    className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
+              case 'job-reports':
+          return (
+            <Card className="w-full border-border bg-card shadow-sm">
+              <CardHeader className="border-b border-border">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2 text-foreground">
+                    <FileText className="h-5 w-5 text-primary" />
+                    Job Reports
+                  </CardTitle>
+                  <Button
+                    onClick={handleJobExportCSV}
+                    disabled={isJobExporting}
+                    className="bg-green-600 hover:bg-green-700 text-white border-0"
+                    size="sm"
                   >
-                    By Project
-                  </TabsTrigger>
-                  <TabsTrigger 
-                    value="by-role"
-                    className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
+                    {isJobExporting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export CSV
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6">
+                {renderJobReports()}
+              </CardContent>
+            </Card>
+          );
+
+              case 'candidate-reports':
+          return (
+            <Card className="w-full border-border bg-card shadow-sm">
+              <CardHeader className="border-b border-border">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2 text-foreground">
+                    <Users className="h-5 w-5 text-primary" />
+                    Candidate Reports
+                  </CardTitle>
+                  <Button
+                    onClick={handleExportCSV}
+                    disabled={isExporting}
+                    className="bg-green-600 hover:bg-green-700 text-white border-0"
+                    size="sm"
                   >
-                    By Job Role
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Jobs by Project Tab */}
-                <TabsContent value="by-project" className="mt-6">
-                  {renderJobReportsByProject()}
-                </TabsContent>
-
-                {/* Jobs by Role Tab */}
-                <TabsContent value="by-role" className="mt-6">
-                  {renderJobReportsByRole()}
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-        );
-
-             case 'candidate-reports':
-         return (
-           <Card className="w-full border-border bg-card shadow-sm">
-             <CardHeader className="border-b border-border">
-               <CardTitle className="flex items-center gap-2 text-foreground">
-                 <Users className="h-5 w-5 text-primary" />
-                 Candidate Reports
-               </CardTitle>
-             </CardHeader>
-             <CardContent className="p-6">
-               <Tabs value={activeCandidateReportTab} onValueChange={setActiveCandidateReportTab} className="w-full">
-                 <TabsList className="grid w-full grid-cols-2">
-                   <TabsTrigger 
-                     value="by-job-role"
-                     className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
-                   >
-                     By Job Role
-                   </TabsTrigger>
-                   <TabsTrigger 
-                     value="work-type"
-                     className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
-                   >
-                     Work Type
-                   </TabsTrigger>
-                 </TabsList>
-
-                 {/* Candidates by Job Role Tab */}
-                 <TabsContent value="by-job-role" className="mt-6">
-                   {renderCandidateReportsByRole()}
-                 </TabsContent>
-
-                 {/* Work Type Distribution Tab */}
-                 <TabsContent value="work-type" className="mt-6">
-                   {renderCandidateReportsWorkType()}
-                 </TabsContent>
-               </Tabs>
-             </CardContent>
-           </Card>
-         );
+                    {isExporting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <Download className="h-4 w-4 mr-2" />
+                        Export CSV
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent className="p-6">
+                {renderCandidateReports()}
+              </CardContent>
+            </Card>
+          );
 
        case 'candidate-score':
          return (
@@ -1042,32 +1068,7 @@ export default function ReportsPage() {
                </CardTitle>
              </CardHeader>
              <CardContent className="p-6">
-               <Tabs value={activeCandidateScoreTab} onValueChange={setActiveCandidateScoreTab} className="w-full">
-                 <TabsList className="grid w-full grid-cols-2">
-                   <TabsTrigger 
-                     value="evaluation-summary"
-                     className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
-                   >
-                     Evaluation Summary
-                   </TabsTrigger>
-                   <TabsTrigger 
-                     value="pass-fail"
-                     className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:font-semibold hover:bg-green-100 hover:text-green-800"
-                   >
-                     Pass vs Fail Report
-                   </TabsTrigger>
-                 </TabsList>
-
-                 {/* Candidate Evaluation Summary Tab */}
-                 <TabsContent value="evaluation-summary" className="mt-6">
-                   {renderCandidateEvaluationSummary()}
-                 </TabsContent>
-
-                 {/* Pass vs Fail Report Tab */}
-                 <TabsContent value="pass-fail" className="mt-6">
-                   {renderPassFailReport()}
-                 </TabsContent>
-               </Tabs>
+              {renderCandidateScoreReport()}
              </CardContent>
            </Card>
          );
@@ -1102,99 +1103,31 @@ export default function ReportsPage() {
              </div>
 
                    {/* Search and Filters */}
-             <Card className="border-border bg-card shadow-sm">
-               <CardHeader className="border-b border-border">
-                 <CardTitle className="flex items-center gap-2 text-foreground">
-                   <Search className="h-5 w-5 text-primary" />
-                   Search & Filters
-                 </CardTitle>
-               </CardHeader>
-               <CardContent className="space-y-4 p-6">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1">
-              <Input
-                placeholder="Search..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full"
-              />
-            </div>
-            <Select value={selectedField} onValueChange={setSelectedField}>
-              <SelectTrigger className="w-full sm:w-48">
-                <SelectValue placeholder="Search Field" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Fields</SelectItem>
-                <SelectItem value="jobRole">Job Role</SelectItem>
-                <SelectItem value="project">Project</SelectItem>
-                <SelectItem value="status">Status</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <Button
-              variant="outline"
-              onClick={() => setShowAdvanced(!showAdvanced)}
-              className="flex items-center gap-2 bg-primary text-primary-foreground border-primary hover:bg-primary/90"
-            >
-              <Filter className="h-4 w-4" />
-              {showAdvanced ? 'Hide' : 'Show'} Advanced
-            </Button>
-            <Button 
-              variant="outline" 
-              onClick={handleClearAll}
-              className="bg-primary text-primary-foreground border-primary hover:bg-primary/90"
-            >
-              Clear All
-            </Button>
-          </div>
-
-          {showAdvanced && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t">
-              <Select value={selectedProject} onValueChange={setSelectedProject}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="">All Projects</SelectItem>
-                  <SelectItem value="EZCorp">EZCorp</SelectItem>
-                  <SelectItem value="JCP">JCP</SelectItem>
-                  <SelectItem value="Tonic">Tonic</SelectItem>
-                </SelectContent>
-              </Select>
-
-              {reportType === 'job-reports' && (
-                <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All Statuses</SelectItem>
-                    <SelectItem value="OPEN">Open</SelectItem>
-                    <SelectItem value="DRAFT">Draft</SelectItem>
-                    <SelectItem value="CLOSED">Closed</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-
-              {(reportType === 'candidate-reports') && (
-                <Select value={selectedWorkType} onValueChange={setSelectedWorkType}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Work Type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All Work Types</SelectItem>
-                    <SelectItem value="Hybrid">Hybrid</SelectItem>
-                    <SelectItem value="Remote">Remote</SelectItem>
-                    <SelectItem value="OnSite">OnSite</SelectItem>
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+             <Card className="p-3 sm:p-4">
+               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+                 <div className="flex items-center gap-3">
+                   <h3 className="text-sm font-medium">Search & Filters</h3>
+                 </div>
+                 <Button
+                   variant="outline"
+                   size="sm"
+                   onClick={handleClearAll}
+                   className="h-7 px-2 text-xs"
+                 >
+                   Clear All
+                 </Button>
+               </div>
+               <div className="flex flex-col sm:flex-row gap-3">
+                 <div className="flex-1">
+                   <Input
+                     placeholder="Search..."
+                     value={searchQuery}
+                     onChange={(e) => setSearchQuery(e.target.value)}
+                     className="w-full"
+                   />
+                 </div>
+               </div>
+             </Card>
 
       {/* Reports Content */}
       {renderContent()}
