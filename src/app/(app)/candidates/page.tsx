@@ -94,6 +94,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import OfferLetterUploader from "./uploadOfferLetter";
 
+
 const CANDIDATE_STATUSES = [
   {
     value: 'APPLIED',
@@ -157,6 +158,8 @@ export default function CandidatesPage() {
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
   const [showOfferLetterUploader, setShowOfferLetterUploader] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [selectedCandidateForUpload, setSelectedCandidateForUpload] = useState<any>(null);
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
@@ -330,11 +333,32 @@ export default function CandidatesPage() {
     const candidateData = candidate.candidate || candidate;
     return candidateData.email || '';
   };
+  const getCandidatePhone = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.phone || '';
+  };
+  const getCandidateExperience = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.experience || '';
+  };
+  const getCandidateEducation = (candidate: any) => {
+    const candidateData = candidate.job || candidate;
+    return candidateData.qualifications[0].name || '';
+  };
+
 
   const getCandidateId = (candidate: any) => {
+    if (!candidate) return ''; // safe fallback
     const candidateData = candidate.candidate || candidate;
-    return candidateData.id || '';
+    return candidateData?.id || '';
   };
+
+  const getCandidateJobId = (candidate: any) => {
+    if (!candidate) return '';
+    const candidateData = candidate.job || candidate;
+    return candidateData?.id || '';
+  };
+
 
   const getJobTitle = (candidate: any) => {
     const jobData = candidate.job || {};
@@ -380,9 +404,26 @@ export default function CandidatesPage() {
     });
   };
 
-  function handleClose(): void {
-    setShowOfferLetterUploader(false)
-  }
+  const handleClose = () => {
+    if (!isUploading) {
+      setShowOfferLetterUploader(false);
+    }
+  };
+
+  const candidateJobId = getCandidateJobId(selectedCandidate);
+  const candidateId = getCandidateId(selectedCandidate);
+
+  const { data: testResultResponse } = useQuery({
+    queryKey: ["testResult", candidateJobId, candidateId],
+    queryFn: () =>
+      candidatesAPI.getTestResult({
+        jobId: candidateJobId!,
+        candidateId: candidateId!,
+      }),
+    enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
+  });
+
+  const testResult = (testResultResponse as any)?.data?.result || [];
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -726,24 +767,14 @@ export default function CandidatesPage() {
                           size="sm"
                           className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                           onClick={() => {
-                            setShowOfferLetterUploader(true); // Close after successful upload
-
-                            console.log('Open offer letter uploader for candidate:', candidate.candidateJobId);
+                            setSelectedCandidateForUpload(candidate);
+                            setShowOfferLetterUploader(true);
                           }}
                         >
                           <Upload className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">Upload Offer Letter</span>
                         </Button>
-                        {showOfferLetterUploader && (
-                          <OfferLetterUploader
-                            candidateId={getCandidateId(candidates[0])}
-                            onClose={handleClose} // This should set showUploader to false
-                            onSuccess={(data) => {
-                              console.log('Upload success:', data);
-                              setShowOfferLetterUploader(false); // Close after successful upload
-                            }}
-                          />
-                        )}
+
 
                         {/* Commented out for now - will enable later */}
                         {/* <Button variant="outline" size="sm" className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center">
@@ -763,6 +794,23 @@ export default function CandidatesPage() {
           )}
         </CardContent>
       </Card>
+
+      {showOfferLetterUploader && selectedCandidateForUpload && (
+        <OfferLetterUploader
+          isOpen={showOfferLetterUploader}
+          candidateId={getCandidateId(selectedCandidateForUpload)}
+          candidateName={getCandidateName(selectedCandidateForUpload)}
+          onClose={() => {
+            setShowOfferLetterUploader(false);
+            setSelectedCandidateForUpload(null);
+          }}
+          onUploadingChange={setIsUploading}
+          onSuccess={(data) => {
+            setShowOfferLetterUploader(false);
+            setSelectedCandidateForUpload(null);
+          }}
+        />
+      )}
 
       {/* Pagination */}
       {!isLoading && candidates.length > 0 && totalPages > 1 && (
@@ -946,16 +994,9 @@ export default function CandidatesPage() {
                     <h2 className="text-xl font-bold">
                       {getCandidateName(selectedCandidate)}
                     </h2>
-                    <p className="text-muted-foreground">Candidate • 5+ years</p>
+                    <p className="text-muted-foreground">Candidate</p>
                   </div>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setOpenDialog(false)}
-                >
-                  Close
-                </Button>
               </div>
 
               {/* Navigation Tabs */}
@@ -1016,7 +1057,7 @@ export default function CandidatesPage() {
                       </div>
                       <div>
                         <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                        <p className="text-sm">+1 (555) 123-4567</p>
+                        <p className="text-sm">{getCandidatePhone(selectedCandidate)}</p>
                       </div>
                     </div>
                   </div>
@@ -1027,15 +1068,15 @@ export default function CandidatesPage() {
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
                         <Briefcase className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">5+ years experience</span>
+                        <span className="text-sm">{getCandidateExperience(selectedCandidate) || "N/A"}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <GraduationCap className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">Bachelor's in Computer Science</span>
+                        <span className="text-sm">{getCandidateEducation(selectedCandidate) || "N/A"}</span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Star className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">AI Match Score: 85%</span>
+                        <span className="text-sm">AI Match Score: N/A</span>
                       </div>
                     </div>
                   </div>
@@ -1083,7 +1124,7 @@ export default function CandidatesPage() {
                 </div>
               )}
 
-              {candidateActiveTab === 'testResults' && (
+              {candidateActiveTab === "testResults" && testResult && (
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold mb-3">Test Results</h3>
                   <div className="space-y-3">
@@ -1092,56 +1133,56 @@ export default function CandidatesPage() {
                         <h4 className="font-medium">Technical Assessment</h4>
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">92%</span>
+                          <span className="font-semibold">
+                            {((testResult.score / testResult.maxScore) * 100).toFixed(0)}%
+                          </span>
                         </div>
                       </div>
+
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                         <Clock className="h-3 w-3" />
-                        Completed on 2024-01-15
+                        {testResult.status === "Completed"
+                          ? "Completed"
+                          : "In Progress"}
                       </div>
+
                       <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
+                        <div
+                          className="bg-[#0d9488] h-2 rounded-full"
+                          style={{
+                            width: `${(testResult.score / testResult.maxScore) * 100}%`,
+                          }}
+                        />
                       </div>
                     </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">Coding Challenge</h4>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">88%</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-16
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
-                      </div>
-                    </div>
-
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">System Design</h4>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">85%</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-17
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '85%' }}></div>
-                      </div>
+                    {/* Links to reports if available */}
+                    <div className="flex gap-4 mt-3 text-sm">
+                      {testResult.pdfReport && (
+                        <a
+                          href={testResult.pdfReport}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-600 hover:underline"
+                        >
+                          View PDF Report
+                        </a>
+                      )}
+                      {testResult.htmlReport && (
+                        <a
+                          href={testResult.htmlReport}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-teal-600 hover:underline"
+                        >
+                          View HTML Report
+                        </a>
+                      )}
                     </div>
                   </div>
                 </div>
               )}
+
 
               {candidateActiveTab === 'history' && (
                 <div className="mb-6">
@@ -1150,18 +1191,25 @@ export default function CandidatesPage() {
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
-                          <h4 className="font-medium">Senior Frontend Developer</h4>
+                          <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
                           <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
                           <p className="text-sm text-muted-foreground flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            2024-01-15
+                            {formatDate(selectedCandidate.appliedAt)}
                           </p>
                         </div>
-                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
+                        {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                              'bg-gray-100 text-gray-800 border-gray-200'
+                          }`}>
+                          {selectedCandidate.currentStatus?.status || 'In process'}
+                        </Badge>
                       </div>
                     </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
+                    {/* <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h4 className="font-medium">Full Stack Developer</h4>
@@ -1173,18 +1221,19 @@ export default function CandidatesPage() {
                         </div>
                         <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
                       </div>
-                    </div>
+                    </div> */}
                   </div>
                 </div>
               )}
 
               {/* Actions */}
               <div className="flex gap-3 pt-4 border-t">
-                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
+                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                  disabled>
                   <Send className="h-4 w-4 mr-2" />
                   Send Message
                 </Button>
-                <Button variant="outline">
+                <Button variant="outline" disabled>
                   <Clock className="h-4 w-4 mr-2" />
                   Schedule Interview
                 </Button>

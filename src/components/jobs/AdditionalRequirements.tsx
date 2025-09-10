@@ -84,7 +84,13 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   // Validation
   useEffect(() => {
     const isValidQualifications = data.minQualifications && data.minQualifications.length > 0;
-    setIsValid(isValidQualifications);
+    
+    // Check for required skills: at least one primary and one secondary
+    const hasPrimarySkill = data.skills.some(skill => skill.skillType === 'primary');
+    const hasSecondarySkill = data.skills.some(skill => skill.skillType === 'secondary');
+    const isValidSkills = hasPrimarySkill && hasSecondarySkill;
+    
+    setIsValid(isValidQualifications && isValidSkills);
   }, [data]);
 
   const addSkill = () => {
@@ -131,14 +137,19 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
     <div className="space-y-3 w-full">
       {/* Skills Section */}
       <div className="space-y-2">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div>
-            <Label className="text-sm font-medium">Skill</Label>
+        <div className="flex items-center gap-2 mb-2">
+          <Label className="text-sm font-medium">Skills</Label>
+          <span className="text-red-500 text-sm">*</span>
+          <span className="text-xs text-muted-foreground">(One primary and one secondary skill required)</span>
+        </div>
+        
+        <div className="flex flex-col sm:flex-row gap-3 items-end">
+          <div className="flex-1 min-w-0">
             <Select 
               value={skillInputs.skillId} 
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillId: value }))}
             >
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
                 <SelectValue placeholder="Select skill" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
@@ -151,13 +162,12 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             </Select>
           </div>
           
-          <div>
-            <Label className="text-sm font-medium">Skill Level</Label>
+          <div className="flex-1 min-w-0">
             <Select 
               value={skillInputs.skillLevel} 
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillLevel: value }))}
             >
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
                 <SelectValue placeholder="Select level" />
               </SelectTrigger>
               <SelectContent className="max-h-[200px]">
@@ -170,32 +180,30 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             </Select>
           </div>
           
-          <div className="flex gap-2">
-            <div className="flex-1">
-              <Label className="text-sm font-medium">Type</Label>
-              <Select 
-                value={skillInputs.skillType} 
-                onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillType: value as 'primary' | 'secondary' }))}
-              >
-                <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="primary">Primary</SelectItem>
-                  <SelectItem value="secondary">Secondary</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              onClick={addSkill}
-              disabled={!skillInputs.skillId || !skillInputs.skillLevel || !skillInputs.skillType}
-              className="px-3"
+          <div className="flex-1 min-w-0">
+            <Select 
+              value={skillInputs.skillType} 
+              onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillType: value as 'primary' | 'secondary' }))}
             >
-              <Plus className="h-4 w-4" />
-            </Button>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+                <SelectValue placeholder="Select type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="primary">Primary</SelectItem>
+                <SelectItem value="secondary">Secondary</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+          
+          <Button
+            type="button"
+            size="sm"
+            onClick={addSkill}
+            disabled={!skillInputs.skillId || !skillInputs.skillLevel || !skillInputs.skillType}
+            className="px-3 h-10 flex-shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+          </Button>
         </div>
         
         {/* Selected Skills Display */}
@@ -210,16 +218,16 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                   variant="secondary"
                   className="flex items-center gap-1 transition-colors"
                   style={{
-                    backgroundColor: `${colors.teal}`,
-                    color: colors.input,
-                    borderColor: `${colors.teal}`
+                    backgroundColor: skill.skillType === 'primary' ? '#0d9488' : '#64748b',
+                    color: 'white',
+                    borderColor: skill.skillType === 'primary' ? '#0d9488' : '#64748b'
                   }}
                 >
                   <span>{skillName} • {skillLevelName} • {skill.skillType}</span>
                   <button
                     type="button"
                     className="h-3 w-3 cursor-pointer hover:scale-110 transition-transform"
-                    style={{ color: colors.input }}
+                    style={{ color: 'white' }}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -235,7 +243,57 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         )}
       </div>
 
-      {/* Salary & Working Conditions */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1 min-w-0">
+            <Label htmlFor="department" className="text-sm font-medium">
+              Department
+            </Label>
+            <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+                <SelectValue placeholder="Select department" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[200px]">
+                {((departments as any)?.data?.items || (departments as any)?.data || departments || []).map((dept: any) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <Label htmlFor="testRequired" className="text-sm font-medium">
+              Test Required
+            </Label>
+            <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="true">Yes</SelectItem>
+                <SelectItem value="false">No</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <Label htmlFor="openPositions" className="text-sm font-medium">
+              Open Positions
+            </Label>
+            <Input
+              id="openPositions"
+              type="number"
+              min="1"
+              placeholder="Enter number of positions"
+              value={data.openPositions || 1}
+              onChange={(e) => onUpdate({ openPositions: parseInt(e.target.value) || 1 })}
+              className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full"
+            />
+          </div>
+        </div>
+
+        {/* Salary & Working Conditions */}
       <div className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -274,58 +332,6 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                 className="pl-8"
               />
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="department" className="text-sm font-medium">
-              Department
-            </Label>
-            <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
-                <SelectValue placeholder="Select department" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[200px]">
-                {((departments as any)?.data?.items || (departments as any)?.data || departments || []).map((dept: any) => (
-                  <SelectItem key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1">
-            <Label htmlFor="testRequired" className="text-sm font-medium">
-              Test Required
-            </Label>
-            <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="true">Yes</SelectItem>
-                <SelectItem value="false">No</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="openPositions" className="text-sm font-medium">
-              Open Positions
-            </Label>
-            <Input
-              id="openPositions"
-              type="number"
-              min="1"
-              placeholder="Enter number of positions"
-              value={data.openPositions || 1}
-              onChange={(e) => onUpdate({ openPositions: parseInt(e.target.value) || 1 })}
-              className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)]"
-            />
           </div>
         </div>
 

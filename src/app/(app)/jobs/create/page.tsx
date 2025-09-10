@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2 } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import JobSummary from "@/components/jobs/JobSummary";
 import JobPreview from "../../../../components/jobs/JobPreview";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { useNotify } from "@/components/ui/NotificationProvider";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -74,10 +75,12 @@ export default function CreateJobPage() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const { notify } = useNotify();
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -284,13 +287,13 @@ export default function CreateJobPage() {
       };
 
       const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
-      
+
       if (response) {
         // Save the job ID to jobData instead of redirecting
         setJobData(prev => ({ ...prev, id: response.id }));
       }
-          } catch (error) {
-        // Handle error silently or show user-friendly message
+    } catch (error) {
+      // Handle error silently or show user-friendly message
     } finally {
       setIsSavingDraft(false);
     }
@@ -334,11 +337,11 @@ export default function CreateJobPage() {
       };
 
       const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
-      
+
       if (response) {
         // Handle different possible response structures
         let jobId: string | undefined;
-        
+
         // Try different possible response structures
         if (typeof response === 'object') {
           if ('id' in response) {
@@ -354,7 +357,7 @@ export default function CreateJobPage() {
             }
           }
         }
-        
+
         if (jobId) {
           // Save the job ID to jobData instead of redirecting
           setJobData(prev => ({ ...prev, id: jobId }));
@@ -364,13 +367,13 @@ export default function CreateJobPage() {
           try {
             // Add a small delay to ensure the job is created
             await new Promise(resolve => setTimeout(resolve, 1000));
-            
+
             const jobsResponse = await jobsAPI.getAll();
-            
+
             if (jobsResponse && jobsResponse.data && jobsResponse.data.jobs && jobsResponse.data.jobs.length > 0) {
               // Get the most recent job (assuming it's the one we just created)
               const latestJob = jobsResponse.data.jobs[0];
-              
+
               if (latestJob && latestJob.id) {
                 // Save the job ID instead of redirecting
                 setJobData(prev => ({ ...prev, id: latestJob.id }));
@@ -380,7 +383,7 @@ export default function CreateJobPage() {
           } catch (fallbackError) {
             // Handle fallback error
           }
-          
+
           alert('Job created successfully but could not get job ID. Please check the jobs list.');
           router.push('/jobs');
         }
@@ -434,15 +437,17 @@ export default function CreateJobPage() {
       };
 
       const response = await jobsAPI.createWithJD(createJobPayload);
-      
+
       if (response && response.data) {
         // Save the job ID to jobData
+        notify(response.message, "success")
         if (response.data.job && response.data.job.id) {
           setJobData(prev => ({ ...prev, id: response.data.job.id }));
         }
-        
+
         // Show the generated JD in the right panel
         if (response.data.jdGenerated && response.data.jdUrl) {
+          notify(response.message, "success")
           setGeneratedJD('Job description generated successfully!');
           setJdUrl(response.data.jdUrl);
           setShowJDPanel(true);
@@ -453,7 +458,8 @@ export default function CreateJobPage() {
           setShowJDPanel(true);
         }
       }
-    } catch (error) {
+    } catch (error: any) {
+      notify(error.message, "success")
       console.error('Error creating job with JD:', error);
       alert('Failed to create job and generate JD. Please try again.');
     } finally {
@@ -489,6 +495,9 @@ export default function CreateJobPage() {
             onPrevious={handlePrevious}
             onSubmit={handleGenerateWithAI}
             isSubmitting={isSubmitting}
+            isJobCreated={!!jobData.id}
+            onEditJob={handleEditJob}
+            onPublishJob={handlePublishJob}
           />
         );
       default:
@@ -520,12 +529,12 @@ export default function CreateJobPage() {
             <p className="text-sm text-muted-foreground">AI-generated professional job description</p>
           </div>
         </div> */}
-        
+
         {/* Action Buttons */}
         <div className="flex items-center gap-3">
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             className="flex items-center gap-2"
             onClick={() => {
               // Copy JD content to clipboard
@@ -541,7 +550,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
 ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 ? `Secondary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
               `.trim();
-              
+
               navigator.clipboard.writeText(jdContent).then(() => {
                 // Show "Copied" state for 2 seconds
                 setIsCopied(true);
@@ -557,9 +566,9 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Copy className="h-4 w-4" />
             {isCopied ? 'Copied!' : 'Copy'}
           </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             className="flex items-center gap-2"
             onClick={() => {
               // Open JD PDF in new tab (same as View JD Document)
@@ -572,9 +581,9 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Eye className="h-4 w-4" />
             Preview JD
           </Button>
-          <Button 
-            variant="outline" 
-            size="sm" 
+          <Button
+            variant="outline"
+            size="sm"
             className="flex items-center gap-2"
             onClick={() => {
               // Download JD directly
@@ -592,6 +601,27 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Download className="h-4 w-4" />
             Export PDF
           </Button>
+          {/* Publish Job Button - Show when job is created */}
+          {jobData.id && (
+            <Button
+              onClick={handlePublishJob}
+              disabled={isPublishing}
+              size="sm"
+              className="flex items-center gap-2"
+            >
+              {isPublishing ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                <>
+                  <Send className="h-4 w-4" />
+                  Publish Job
+                </>
+              )}
+            </Button>
+          )}
         </div>
 
         {/* Preview Badge */}
@@ -604,7 +634,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             The Preview content will be similar to the PDF version
           </span>
         </div>
-        
+
         {/* Job Description Content */}
         <div className="bg-card border rounded-lg p-6">
           <div className="space-y-4">
@@ -685,7 +715,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                 </ul>
               </div>
             )}
-            
+
             {jdUrl && (
               <div>
                 <strong>JD Document:</strong>
@@ -701,6 +731,30 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
         </div>
       </div>
     );
+  };
+
+  const handlePublishJob = async () => {
+    if (!jobData.id) {
+      notify("Job ID not found. Please try again.", "error");
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await jobsAPI.updateStatus(jobData.id, 'OPEN', 'Job published from create flow');
+      notify("Job published successfully!", "success");
+    } catch (error: any) {
+      console.error("Error publishing job:", error);
+      notify(error.message || "Failed to publish job. Please try again.", "error");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleEditJob = () => {
+    if (jobData.id) {
+      router.push(`/jobs/create/${jobData.id}`);
+    }
   };
 
   return (
@@ -753,17 +807,16 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             {steps.map((step, index) => {
               const isCompleted = currentStep > step.id;
               const isCurrent = currentStep === step.id;
-              
+
               return (
                 <div key={step.id} className="flex items-center">
                   <div
-                    className={`flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full ${
-                      isCompleted
-                        ? 'bg-primary text-primary-foreground'
-                        : isCurrent
+                    className={`flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 rounded-full ${isCompleted
+                      ? 'bg-primary text-primary-foreground'
+                      : isCurrent
                         ? 'bg-primary text-primary-foreground'
                         : 'bg-muted text-muted-foreground'
-                    }`}
+                      }`}
                   >
                     {isCompleted ? (
                       <CheckCircle className="h-3 w-3 sm:h-4 sm:w-4" />
@@ -771,9 +824,8 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                       <span className="text-xs sm:text-sm font-medium">{step.id}</span>
                     )}
                   </div>
-                  <span className={`ml-1 sm:ml-2 text-xs sm:text-sm font-medium ${
-                    isCurrent ? 'text-primary' : 'text-muted-foreground'
-                  }`}>
+                  <span className={`ml-1 sm:ml-2 text-xs sm:text-sm font-medium ${isCurrent ? 'text-primary' : 'text-muted-foreground'
+                    }`}>
                     {step.label}
                   </span>
                   {index < steps.length - 1 && (
@@ -811,6 +863,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
+              
             </CardContent>
           </Card>
         </div>

@@ -191,12 +191,12 @@ export default function DashboardPage() {
         fill: COLORS[index % COLORS.length],
       })
     ) || [
-      { name: "Software Engineer", value: 25, fill: "#38b2ac" },
-      { name: "Product Manager", value: 18, fill: "#9f7aea" },
-      { name: "Data Analyst", value: 15, fill: "#ed8936" },
-      { name: "UX Designer", value: 12, fill: "#f56565" },
-      { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
-    ],
+        { name: "Software Engineer", value: 25, fill: "#38b2ac" },
+        { name: "Product Manager", value: 18, fill: "#9f7aea" },
+        { name: "Data Analyst", value: 15, fill: "#ed8936" },
+        { name: "UX Designer", value: 12, fill: "#f56565" },
+        { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
+      ],
     jobOpenings: [
       { name: "Onsite", value: 20, fill: "#38b2ac" },
       { name: "Remote", value: 20, fill: "#9f7aea" },
@@ -266,9 +266,8 @@ export default function DashboardPage() {
                   <TrendingDown className="h-3 w-3 text-red-600" />
                 )}
                 <span
-                  className={`text-xs font-medium ${
-                    trend > 0 ? "text-green-600" : "text-red-600"
-                  }`}
+                  className={`text-xs font-medium ${trend > 0 ? "text-green-600" : "text-red-600"
+                    }`}
                 >
                   {Math.abs(trend)}% from last month
                 </span>
@@ -330,8 +329,8 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Avg. Time to Hire"
-          value={metrics?.totalJobs || "0 days"}
-          subtitle="-2 days improvement"
+          value={metrics?.totalJobs || "N/A"}
+          subtitle="N/A days improvement"
           icon={Briefcase}
           color="purple"
           trend={0}
@@ -339,8 +338,8 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Success Rate"
-          value={metrics?.activeJobs || "0%"}
-          subtitle="+1.2% from last month"
+          value={metrics?.activeJobs || "N/A"}
+          subtitle="N/A from last month"
           icon={FileText}
           color="orange"
           trend={0}
@@ -526,8 +525,8 @@ export default function DashboardPage() {
                       cy="45%"
                       outerRadius={90}
                       dataKey="value"
-                      label={({ name, percent }) =>
-                        `${name}: (${((percent as any) * 100).toFixed(1)}%)`
+                      label={({ name, percent }: { name?: string; percent?: number }) =>
+                        `${name}: (${((percent ?? 0) * 100).toFixed(1)}%)`
                       }
                       labelLine={false}
                     >
@@ -682,8 +681,8 @@ export default function DashboardPage() {
                             candidate.status === "Test Sent"
                               ? "default"
                               : candidate.status === "Applied"
-                              ? "secondary"
-                              : "outline"
+                                ? "secondary"
+                                : "outline"
                           }
                         >
                           {candidate.status || "Unknown"}

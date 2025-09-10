@@ -6,6 +6,7 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { CssBaseline, ThemeProvider as MuiThemeProvider, createTheme } from "@mui/material";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { UserProvider } from "@/lib/user-context";
+import { ConfigProvider } from "@/lib/config-context";
 
 function MuiThemeWrapper({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
@@ -49,8 +50,10 @@ export default function Providers({ children }: { children: ReactNode }) {
       <MuiThemeWrapper>
         <QueryClientProvider client={queryClient}>
           <UserProvider>
-            {children}
-            <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+            <ConfigProvider>
+              {children}
+              <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
+            </ConfigProvider>
           </UserProvider>
         </QueryClientProvider>
       </MuiThemeWrapper>

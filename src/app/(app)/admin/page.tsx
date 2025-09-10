@@ -2,13 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  Box, 
-  Typography, 
-  Card, 
-  CardContent, 
-  Stack, 
-  Button, 
+import {
+  Box,
+  Typography,
+  Card,
+  CardContent,
+  Stack,
+  Button,
   Chip,
   Avatar,
   IconButton,
@@ -37,7 +37,7 @@ import {
   TableHead,
   TableRow
 } from "@mui/material";
-import { 
+import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
@@ -54,6 +54,8 @@ import {
   SheetContent,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useNotify } from "@/components/ui/NotificationProvider";
+import ConfirmationModal from "@/components/ui/confirmationMessageToast";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -92,12 +94,14 @@ export default function AdminPage() {
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [selectedPermission, setSelectedPermission] = useState<Permission | null>(null);
   const [userRoles, setUserRoles] = useState<Record<string, string[]>>({});
-  
+  const [isWarningModalShown, setIsWarningModalShown] = useState(false);
   // Form states
   const [userForm, setUserForm] = useState({ name: '', email: '', password: '', roleIds: [] as string[], isActive: true });
   const [roleForm, setRoleForm] = useState({ name: '', isActive: true });
   const [resourceForm, setResourceForm] = useState({ name: '', description: '', isActive: true });
   const [permissionForm, setPermissionForm] = useState({ name: '', key: '', resourceId: '', description: '' });
+
+  const { notify } = useNotify();
 
   // Fetch admin data
   const { data: usersResponse, isLoading: usersLoading, refetch: refetchUsers } = useQuery({
@@ -123,35 +127,35 @@ export default function AdminPage() {
   });
 
   // Extract data from nested responses
-  const users = Array.isArray(usersResponse) 
-    ? usersResponse 
-    : Array.isArray(usersResponse?.data?.users) 
-      ? usersResponse.data.users 
-      : Array.isArray(usersResponse?.data) 
-        ? usersResponse.data 
+  const users = Array.isArray(usersResponse)
+    ? usersResponse
+    : Array.isArray(usersResponse?.data?.users)
+      ? usersResponse.data.users
+      : Array.isArray(usersResponse?.data)
+        ? usersResponse.data
         : [];
-  const roles = Array.isArray(rolesResponse) 
-    ? rolesResponse 
-    : Array.isArray(rolesResponse?.data?.roles) 
-      ? rolesResponse.data.roles 
-      : Array.isArray(rolesResponse?.data) 
-        ? rolesResponse.data 
+  const roles = Array.isArray(rolesResponse)
+    ? rolesResponse
+    : Array.isArray(rolesResponse?.data?.roles)
+      ? rolesResponse.data.roles
+      : Array.isArray(rolesResponse?.data)
+        ? rolesResponse.data
         : [];
-  
 
-  const resources = Array.isArray(resourcesResponse) 
-    ? resourcesResponse 
-    : Array.isArray(resourcesResponse?.data?.data) 
-      ? resourcesResponse.data.data 
-      : Array.isArray(resourcesResponse?.data) 
-        ? resourcesResponse.data 
+
+  const resources = Array.isArray(resourcesResponse)
+    ? resourcesResponse
+    : Array.isArray(resourcesResponse?.data?.data)
+      ? resourcesResponse.data.data
+      : Array.isArray(resourcesResponse?.data)
+        ? resourcesResponse.data
         : [];
-  const permissions = Array.isArray(permissionsResponse) 
-    ? permissionsResponse 
-    : Array.isArray(permissionsResponse?.data?.permissions) 
-      ? permissionsResponse.data.permissions 
-      : Array.isArray(permissionsResponse?.data) 
-        ? permissionsResponse.data 
+  const permissions = Array.isArray(permissionsResponse)
+    ? permissionsResponse
+    : Array.isArray(permissionsResponse?.data?.permissions)
+      ? permissionsResponse.data.permissions
+      : Array.isArray(permissionsResponse?.data)
+        ? permissionsResponse.data
         : [];
 
   // Fetch user roles when users data is available
@@ -162,7 +166,7 @@ export default function AdminPage() {
         for (const user of users) {
           try {
             const response = await adminAPI.getUserRoles(user.id);
-            
+
             // Extract role IDs from the response - handle different response formats
             let roleIds: string[] = [];
             if (Array.isArray(response)) {
@@ -210,104 +214,173 @@ export default function AdminPage() {
   // User mutations
   const createUserMutation = useMutation({
     mutationFn: adminAPI.createUser,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-      setOpenUserDialog(false);
-      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.message, "success");
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+        setOpenUserDialog(false);
+        setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+      } else {
+        notify(data?.message || "Failed to create user", "error");
+      }
+    },
+    onError: (error: any) => {
+
+      const message =
+        error instanceof Error ? error.message : "Something went wrong";
+      notify(error.message, "error");
     },
   });
 
   const updateUserMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateUser(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
-      setOpenUserDialog(false);
-      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
-    },
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+        notify(data.message, "success")
+        setOpenUserDialog(false);
+        setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+      }
+      else {
+        notify(data?.message || "Failed to update user", "error");
+      }
+    }
   });
 
   const deleteUserMutation = useMutation({
     mutationFn: adminAPI.deleteUser,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.message, "success")
+        queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
+      }
+      else {
+        notify(data?.message || "Failed to delete user", "error");
+      }
     },
   });
 
   // Role mutations
   const createRoleMutation = useMutation({
     mutationFn: adminAPI.createRole,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-      setOpenRoleDialog(false);
-      setRoleForm({ name: '', isActive: true });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.success, "success")
+        queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+        setOpenRoleDialog(false);
+        setRoleForm({ name: '', isActive: true });
+      } else {
+        notify(data?.message || "Failed to create role", "error");
+      }
     },
   });
 
   const updateRoleMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) => adminAPI.updateRole(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
-      setOpenRoleDialog(false);
-      setRoleForm({ name: '', isActive: true });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+        notify(data.message, "success")
+        setOpenRoleDialog(false);
+        setRoleForm({ name: '', isActive: true });
+      } else {
+        notify(data?.message || "Failed to update role", "error");
+      }
     },
   });
 
   const deleteRoleMutation = useMutation({
     mutationFn: adminAPI.deleteRole,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.message, "success")
+        queryClient.invalidateQueries({ queryKey: ["admin", "roles"] });
+      } else {
+        notify(data?.message || "Failed to delete role", "error");
+      }
     },
   });
 
   // Resource mutations
   const createResourceMutation = useMutation({
     mutationFn: adminAPI.createResource,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
-      setOpenResourceDialog(false);
-      setResourceForm({ name: '', description: '', isActive: true });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+        notify(data.message, "success")
+        setOpenResourceDialog(false);
+        setResourceForm({ name: '', description: '', isActive: true });
+      }
+      else {
+        notify(data?.message || "Failed to create resource", "error");
+      }
     },
   });
 
   const updateResourceMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: { name: string; description?: string; isActive?: boolean } }) => adminAPI.updateResource(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
-      setOpenResourceDialog(false);
-      setResourceForm({ name: '', description: '', isActive: true });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+        notify(data.message, "success")
+        setOpenResourceDialog(false);
+        setResourceForm({ name: '', description: '', isActive: true });
+      } else {
+        notify(data?.message || "Failed to update resource", "error");
+      }
     },
   });
 
   const deleteResourceMutation = useMutation({
     mutationFn: adminAPI.deleteResource,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
-    },
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.message, "success")
+        queryClient.invalidateQueries({ queryKey: ["admin", "resources"] });
+      } else {
+        notify(data?.message || "Failed to delete resource", "error");
+      }
+    }
   });
 
   // Permission mutations
   const createPermissionMutation = useMutation({
     mutationFn: adminAPI.createPermission,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
-      setOpenPermissionDialog(false);
-      setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+        notify(data.message, "success")
+        setOpenPermissionDialog(false);
+        setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+      } else {
+        notify(data?.message || "Failed to delete permission", "error");
+      }
     },
   });
 
   const updatePermissionMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => adminAPI.updatePermission(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
-      setOpenPermissionDialog(false);
-      setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
-    },
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+        notify(data.message, "success")
+        setOpenPermissionDialog(false);
+        setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+      } else {
+        notify(data?.message || "Failed to update permission", "error");
+      }
+    }
   });
 
   const deletePermissionMutation = useMutation({
     mutationFn: adminAPI.deletePermission,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+    onSuccess: (data: any) => {
+      if (data?.success) {
+        notify(data.message, "success")
+        queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
+      } else {
+        notify(data?.message || "Failed to delete permission", "error");
+      }
     },
   });
 
@@ -325,20 +398,21 @@ export default function AdminPage() {
     setSelectedUser(user);
     // Extract role IDs from userRoles array
     const roleIds = user.userRoles?.map(userRole => userRole.role?.id).filter(Boolean) || [];
-    setUserForm({ 
-      name: user.name || '', 
-      email: user.email || '', 
-      password: '', 
-      roleIds: roleIds, 
-      isActive: user.isActive ?? true 
+    setUserForm({
+      name: user.name || '',
+      email: user.email || '',
+      password: '',
+      roleIds: roleIds,
+      isActive: user.isActive ?? true
     });
     setOpenUserDialog(true);
   };
 
   const handleDeleteUser = (userId: string) => {
-    if (window.confirm('Are you sure you want to delete this user?')) {
-      deleteUserMutation.mutate(userId);
-    }
+    // if (window.confirm('Are you sure you want to delete this user?')) {
+    deleteUserMutation.mutate(userId);
+    setIsWarningModalShown(false);
+    // }
   };
 
   const handleCreateRole = () => {
@@ -367,10 +441,10 @@ export default function AdminPage() {
 
   const handleEditResource = (resource: Resource) => {
     setSelectedResource(resource);
-    setResourceForm({ 
-      name: resource.name || '', 
-      description: resource.description || '', 
-      isActive: resource.isActive ?? true 
+    setResourceForm({
+      name: resource.name || '',
+      description: resource.description || '',
+      isActive: resource.isActive ?? true
     });
     setOpenResourceDialog(true);
   };
@@ -389,11 +463,11 @@ export default function AdminPage() {
 
   const handleEditPermission = (permission: Permission) => {
     setSelectedPermission(permission);
-    setPermissionForm({ 
-      name: permission.name || '', 
-      key: permission.key || '', 
-      resourceId: permission.resourceId || '', 
-      description: permission.description || '' 
+    setPermissionForm({
+      name: permission.name || '',
+      key: permission.key || '',
+      resourceId: permission.resourceId || '',
+      description: permission.description || ''
     });
     setOpenPermissionDialog(true);
   };
@@ -420,32 +494,32 @@ export default function AdminPage() {
   };
 
   const getRoleNames = (roleIds: string[] | undefined) => {
-    
+
     if (!Array.isArray(roleIds)) {
       return [];
     }
     if (!Array.isArray(roles)) {
       return roleIds.map(() => 'Unknown Role');
     }
-    
+
     const roleNames = roleIds.map(id => {
       const role = roles.find((role: any) => role.id === id);
       return role?.name || 'Unknown Role';
     });
-    
+
     return roleNames;
   };
 
   const handleSubmitUser = () => {
     if (selectedUser) {
-      updateUserMutation.mutate({ 
-        id: selectedUser.id, 
-        data: { 
-          name: userForm.name, 
-          email: userForm.email, 
+      updateUserMutation.mutate({
+        id: selectedUser.id,
+        data: {
+          name: userForm.name,
+          email: userForm.email,
           roleIds: userForm.roleIds,
-          isActive: userForm.isActive 
-        } 
+          isActive: userForm.isActive
+        }
       });
     } else {
       createUserMutation.mutate(userForm);
@@ -454,12 +528,12 @@ export default function AdminPage() {
 
   const handleSubmitRole = () => {
     if (selectedRole) {
-      updateRoleMutation.mutate({ 
-        id: selectedRole.id, 
-        data: { 
-          name: roleForm.name, 
-          isActive: roleForm.isActive 
-        } 
+      updateRoleMutation.mutate({
+        id: selectedRole.id,
+        data: {
+          name: roleForm.name,
+          isActive: roleForm.isActive
+        }
       });
     } else {
       createRoleMutation.mutate({ name: roleForm.name });
@@ -468,13 +542,13 @@ export default function AdminPage() {
 
   const handleSubmitResource = () => {
     if (selectedResource) {
-      updateResourceMutation.mutate({ 
-        id: selectedResource.id, 
-        data: { 
-          name: resourceForm.name, 
+      updateResourceMutation.mutate({
+        id: selectedResource.id,
+        data: {
+          name: resourceForm.name,
           description: resourceForm.description,
           isActive: resourceForm.isActive
-        } 
+        }
       });
     } else {
       createResourceMutation.mutate(resourceForm);
@@ -483,14 +557,14 @@ export default function AdminPage() {
 
   const handleSubmitPermission = () => {
     if (selectedPermission) {
-      updatePermissionMutation.mutate({ 
-        id: selectedPermission.id, 
-        data: { 
-          name: permissionForm.name, 
+      updatePermissionMutation.mutate({
+        id: selectedPermission.id,
+        data: {
+          name: permissionForm.name,
           key: permissionForm.key,
           resourceId: permissionForm.resourceId,
           description: permissionForm.description
-        } 
+        }
       });
     } else {
       createPermissionMutation.mutate({
@@ -529,23 +603,23 @@ export default function AdminPage() {
       <Card>
         <Box sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tabs value={tabValue} onChange={handleTabChange} aria-label="admin tabs">
-            <Tab 
-              icon={<PeopleIcon />} 
+            <Tab
+              icon={<PeopleIcon />}
               label={`Users (${users?.length || 0})`}
               iconPosition="start"
             />
-            <Tab 
-              icon={<SecurityIcon />} 
+            <Tab
+              icon={<SecurityIcon />}
               label={`Roles (${roles?.length || 0})`}
               iconPosition="start"
             />
-            <Tab 
-              icon={<ShieldIcon />} 
+            <Tab
+              icon={<ShieldIcon />}
               label={`Permissions (${permissions?.length || 0})`}
               iconPosition="start"
             />
-            <Tab 
-              icon={<BuildIcon />} 
+            <Tab
+              icon={<BuildIcon />}
               label={`Resources (${resources?.length || 0})`}
               iconPosition="start"
             />
@@ -563,9 +637,9 @@ export default function AdminPage() {
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handleCreateUser}
-                sx={{ 
-                  backgroundColor: 'var(--primary)', 
-                  '&:hover': { backgroundColor: 'var(--secondary)' } 
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  '&:hover': { backgroundColor: 'var(--secondary)' }
                 }}
               >
                 Add User
@@ -604,18 +678,18 @@ export default function AdminPage() {
                         <TableCell>
                           <Stack direction="row" spacing={1} flexWrap="wrap">
                             {user.userRoles?.map((userRole: any, index: number) => (
-                              <Chip 
-                                key={index} 
-                                label={userRole.role?.name || 'Unknown Role'} 
-                                size="small" 
+                              <Chip
+                                key={index}
+                                label={userRole.role?.name || 'Unknown Role'}
+                                size="small"
                                 variant="outlined"
                               />
                             )) || []}
                           </Stack>
                         </TableCell>
                         <TableCell>
-                          <Chip 
-                            label={user.isActive ? 'Active' : 'Inactive'} 
+                          <Chip
+                            label={user.isActive ? 'Active' : 'Inactive'}
                             color={user.isActive ? 'success' : 'default'}
                             size="small"
                           />
@@ -638,12 +712,28 @@ export default function AdminPage() {
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Delete">
-                              <IconButton 
-                                size="small" 
+                              <IconButton
+                                size="small"
                                 color="error"
-                                onClick={() => handleDeleteUser(user.id)}
+                                onClick={() => setIsWarningModalShown(true)}
                                 disabled={deleteUserMutation.isPending}
                               >
+                                {/* <ConfirmationModal
+                                  open={isWarningModalShown}
+                                  heading="Confirm Delete"
+                                  cancelButtonLabel="Cancel"
+                                  submitButtonLabel="Delete"
+                                  onClose={() => {
+                                    setIsWarningModalShown(false);
+                                    // setSelectedJobId(null);
+                                  }}
+                                  confirmationMessage={"Do you really want to delete this job?"}
+                                  onSubmit={() => {
+                                    if (user.id !== null) {
+                                      handleDeleteUser(user.id)
+                                    }
+                                  }}
+                                /> */}
                                 <DeleteIcon />
                               </IconButton>
                             </Tooltip>
@@ -662,13 +752,13 @@ export default function AdminPage() {
                 <Typography variant="body2" color="text.secondary" mb={3}>
                   Get started by adding your first user.
                 </Typography>
-                <Button 
-                  variant="contained" 
-                  startIcon={<AddIcon />} 
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
                   onClick={handleCreateUser}
-                  sx={{ 
-                    backgroundColor: 'var(--primary)', 
-                    '&:hover': { backgroundColor: 'var(--secondary)' } 
+                  sx={{
+                    backgroundColor: 'var(--primary)',
+                    '&:hover': { backgroundColor: 'var(--secondary)' }
                   }}
                 >
                   Add First User
@@ -689,9 +779,9 @@ export default function AdminPage() {
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handleCreateRole}
-                sx={{ 
-                  backgroundColor: 'var(--primary)', 
-                  '&:hover': { backgroundColor: 'var(--secondary)' } 
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  '&:hover': { backgroundColor: 'var(--secondary)' }
                 }}
               >
                 Add Role
@@ -725,8 +815,8 @@ export default function AdminPage() {
                           <Chip label={role.key} size="small" variant="outlined" />
                         </TableCell>
                         <TableCell>
-                          <Chip 
-                            label={role.isActive ? 'Active' : 'Inactive'} 
+                          <Chip
+                            label={role.isActive ? 'Active' : 'Inactive'}
                             color={role.isActive ? 'success' : 'default'}
                             size="small"
                           />
@@ -759,8 +849,8 @@ export default function AdminPage() {
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Delete">
-                              <IconButton 
-                                size="small" 
+                              <IconButton
+                                size="small"
                                 color="error"
                                 onClick={() => handleDeleteRole(role.id)}
                                 disabled={deleteRoleMutation.isPending}
@@ -802,9 +892,9 @@ export default function AdminPage() {
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handleCreatePermission}
-                sx={{ 
-                  backgroundColor: 'var(--primary)', 
-                  '&:hover': { backgroundColor: 'var(--secondary)' } 
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  '&:hover': { backgroundColor: 'var(--secondary)' }
                 }}
               >
                 Add Permission
@@ -854,8 +944,8 @@ export default function AdminPage() {
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Delete">
-                              <IconButton 
-                                size="small" 
+                              <IconButton
+                                size="small"
                                 color="error"
                                 onClick={() => handleDeletePermission(permission.id)}
                                 disabled={deletePermissionMutation.isPending}
@@ -878,13 +968,13 @@ export default function AdminPage() {
                 <Typography variant="body2" color="text.secondary" mb={3}>
                   Get started by creating your first permission.
                 </Typography>
-                <Button 
-                  variant="contained" 
-                  startIcon={<AddIcon />} 
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
                   onClick={handleCreatePermission}
-                  sx={{ 
-                    backgroundColor: 'var(--primary)', 
-                    '&:hover': { backgroundColor: 'var(--secondary)' } 
+                  sx={{
+                    backgroundColor: 'var(--primary)',
+                    '&:hover': { backgroundColor: 'var(--secondary)' }
                   }}
                 >
                   Add First Permission
@@ -905,9 +995,9 @@ export default function AdminPage() {
                 variant="contained"
                 startIcon={<AddIcon />}
                 onClick={handleCreateResource}
-                sx={{ 
-                  backgroundColor: 'var(--primary)', 
-                  '&:hover': { backgroundColor: 'var(--secondary)' } 
+                sx={{
+                  backgroundColor: 'var(--primary)',
+                  '&:hover': { backgroundColor: 'var(--secondary)' }
                 }}
               >
                 Add Resource
@@ -947,8 +1037,8 @@ export default function AdminPage() {
                               </IconButton>
                             </Tooltip>
                             <Tooltip title="Delete">
-                              <IconButton 
-                                size="small" 
+                              <IconButton
+                                size="small"
                                 color="error"
                                 onClick={() => handleDeleteResource(resource.id)}
                                 disabled={deleteResourceMutation.isPending}
@@ -971,13 +1061,13 @@ export default function AdminPage() {
                 <Typography variant="body2" color="text.secondary" mb={3}>
                   Get started by creating your first resource.
                 </Typography>
-                <Button 
-                  variant="contained" 
-                  startIcon={<AddIcon />} 
+                <Button
+                  variant="contained"
+                  startIcon={<AddIcon />}
                   onClick={handleCreateResource}
-                  sx={{ 
-                    backgroundColor: 'var(--primary)', 
-                    '&:hover': { backgroundColor: 'var(--secondary)' } 
+                  sx={{
+                    backgroundColor: 'var(--primary)',
+                    '&:hover': { backgroundColor: 'var(--secondary)' }
                   }}
                 >
                   Add First Resource
@@ -1053,8 +1143,8 @@ export default function AdminPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenUserDialog(false)}>Cancel</Button>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             onClick={handleSubmitUser}
             disabled={createUserMutation.isPending || updateUserMutation.isPending}
           >
@@ -1089,8 +1179,8 @@ export default function AdminPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenRoleDialog(false)}>Cancel</Button>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             onClick={handleSubmitRole}
             disabled={createRoleMutation.isPending || updateRoleMutation.isPending}
           >
@@ -1133,8 +1223,8 @@ export default function AdminPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenResourceDialog(false)}>Cancel</Button>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             onClick={handleSubmitResource}
             disabled={createResourceMutation.isPending || updateResourceMutation.isPending}
           >
@@ -1189,8 +1279,8 @@ export default function AdminPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setOpenPermissionDialog(false)}>Cancel</Button>
-          <Button 
-            variant="contained" 
+          <Button
+            variant="contained"
             onClick={handleSubmitPermission}
             disabled={createPermissionMutation.isPending || updatePermissionMutation.isPending}
           >
@@ -1207,7 +1297,7 @@ export default function AdminPage() {
               <SheetTitle className="sr-only">
                 Role Details - {selectedRole.name}
               </SheetTitle>
-              
+
               {/* Header */}
               <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
                 <div className="flex items-center justify-between mb-4">
@@ -1225,133 +1315,130 @@ export default function AdminPage() {
               <div className="flex-1 overflow-y-auto">
                 <div className="p-6">
                   <div className="space-y-4">
-              {/* Stats Overview */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Users</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Permissions</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
-                      <div className="text-xs text-muted-foreground">Status</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">
-                        {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric'
-                        })}
+                    {/* Stats Overview */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedRole.userRoles?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Users</div>
                       </div>
-                      <div className="text-xs text-muted-foreground">Created</div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedRole.rolePerms?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Permissions</div>
+                      </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedRole.isActive ? 'Active' : 'Inactive'}</div>
+                        <div className="text-xs text-muted-foreground">Status</div>
+                      </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">
+                          {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric'
+                          })}
+                        </div>
+                        <div className="text-xs text-muted-foreground">Created</div>
+                      </div>
                     </div>
-              </div>
 
-              {/* Basic Info */}
-              <div className="bg-card rounded-lg border border-border p-4">
-                <h3 className="font-semibold text-card-foreground mb-3">Basic Information</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Name</label>
-                    <p className="font-medium text-foreground">{selectedRole.name}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Key</label>
-                    <p className="font-medium text-foreground">{selectedRole.key}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Status</label>
-                    <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                      selectedRole.isActive 
-                        ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300' 
-                        : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
-                    }`}>
-                      {selectedRole.isActive ? 'Active' : 'Inactive'}
-                    </span>
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground uppercase tracking-wide">Created</label>
-                    <p className="font-medium text-foreground">
-                      {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric'
-                      })}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Assigned Users */}
-              <div className="bg-card rounded-lg border border-border p-4">
-                                  <h3 className="font-semibold text-card-foreground mb-3">
-                    Assigned Users ({selectedRole.userRoles?.length || 0})
-                  </h3>
-                {selectedRole.userRoles && selectedRole.userRoles.length > 0 ? (
-                  <div className="space-y-2">
-                    {selectedRole.userRoles.map((userRole: any) => (
-                      <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    {/* Basic Info */}
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">Basic Information</h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                          <p className="font-medium">User #{userRole.userId?.slice(0, 8) || 'Unknown'}</p>
-                          <p className="text-sm text-gray-500">
-                            {new Date(userRole.assignedAt).toLocaleDateString('en-US', {
+                          <label className="text-xs text-muted-foreground uppercase tracking-wide">Name</label>
+                          <p className="font-medium text-foreground">{selectedRole.name}</p>
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground uppercase tracking-wide">Key</label>
+                          <p className="font-medium text-foreground">{selectedRole.key}</p>
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground uppercase tracking-wide">Status</label>
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${selectedRole.isActive
+                            ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300'
+                            : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300'
+                            }`}>
+                            {selectedRole.isActive ? 'Active' : 'Inactive'}
+                          </span>
+                        </div>
+                        <div>
+                          <label className="text-xs text-muted-foreground uppercase tracking-wide">Created</label>
+                          <p className="font-medium text-foreground">
+                            {new Date(selectedRole.createdAt).toLocaleDateString('en-US', {
                               month: 'short',
                               day: 'numeric',
                               year: 'numeric'
                             })}
                           </p>
                         </div>
-                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                          userRole.isActive 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {userRole.isActive ? 'Active' : 'Inactive'}
-                        </span>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No users assigned to this role</p>
-                )}
-              </div>
+                    </div>
 
-              {/* Assigned Permissions */}
-              <div className="bg-card rounded-lg border border-border p-4">
-                                  <h3 className="font-semibold text-card-foreground mb-3">
-                    Assigned Permissions ({selectedRole.rolePerms?.length || 0})
-                  </h3>
-                {selectedRole.rolePerms && selectedRole.rolePerms.length > 0 ? (
-                  <div className="space-y-2">
-                    {selectedRole.rolePerms.map((rolePerm: any) => (
-                      <div key={rolePerm.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                        <div>
-                          <p className="font-medium">Permission #{rolePerm.permissionId?.slice(0, 8) || 'Unknown'}</p>
-                          <p className="text-sm text-gray-500">
-                            {new Date(rolePerm.assignedAt).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric'
-                            })}
-                          </p>
+                    {/* Assigned Users */}
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">
+                        Assigned Users ({selectedRole.userRoles?.length || 0})
+                      </h3>
+                      {selectedRole.userRoles && selectedRole.userRoles.length > 0 ? (
+                        <div className="space-y-2">
+                          {selectedRole.userRoles.map((userRole: any) => (
+                            <div key={userRole.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                              <div>
+                                <p className="font-medium">User #{userRole.userId?.slice(0, 8) || 'Unknown'}</p>
+                                <p className="text-sm text-gray-500">
+                                  {new Date(userRole.assignedAt).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  })}
+                                </p>
+                              </div>
+                              <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${userRole.isActive
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-red-100 text-red-800'
+                                }`}>
+                                {userRole.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          ))}
                         </div>
-                        <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                          rolePerm.isActive 
-                            ? 'bg-green-100 text-green-800' 
-                            : 'bg-red-100 text-red-800'
-                        }`}>
-                          {rolePerm.isActive ? 'Active' : 'Inactive'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-gray-500 text-center py-4">No permissions assigned to this role</p>
-                )}
-              </div>
+                      ) : (
+                        <p className="text-gray-500 text-center py-4">No users assigned to this role</p>
+                      )}
+                    </div>
+
+                    {/* Assigned Permissions */}
+                    <div className="bg-card rounded-lg border border-border p-4">
+                      <h3 className="font-semibold text-card-foreground mb-3">
+                        Assigned Permissions ({selectedRole.rolePerms?.length || 0})
+                      </h3>
+                      {selectedRole.rolePerms && selectedRole.rolePerms.length > 0 ? (
+                        <div className="space-y-2">
+                          {selectedRole.rolePerms.map((rolePerm: any) => (
+                            <div key={rolePerm.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                              <div>
+                                <p className="font-medium">Permission #{rolePerm.permissionId?.slice(0, 8) || 'Unknown'}</p>
+                                <p className="text-sm text-gray-500">
+                                  {new Date(rolePerm.assignedAt).toLocaleDateString('en-US', {
+                                    month: 'short',
+                                    day: 'numeric',
+                                    year: 'numeric'
+                                  })}
+                                </p>
+                              </div>
+                              <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${rolePerm.isActive
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-red-100 text-red-800'
+                                }`}>
+                                {rolePerm.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-gray-500 text-center py-4">No permissions assigned to this role</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1359,13 +1446,13 @@ export default function AdminPage() {
               {/* Footer */}
               <div className="p-6 border-t bg-gray-50 flex-shrink-0">
                 <div className="flex items-center justify-between">
-                  <button 
+                  <button
                     className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => setOpenRoleDetailsDialog(false)}
                   >
                     Close
                   </button>
-                  <button 
+                  <button
                     className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => {
                       setOpenRoleDetailsDialog(false);
@@ -1405,7 +1492,7 @@ export default function AdminPage() {
         </DialogActions>
       </Dialog>
 
-            {/* User Details Drawer */}
+      {/* User Details Drawer */}
       <Sheet open={openUserDetailsDialog} onOpenChange={setOpenUserDetailsDialog}>
         <SheetContent side="right" className="!w-[500px] sm:!w-[60vw] !max-w-none p-0 overflow-hidden transition-all duration-300 ease-in-out">
           {selectedUser && (
@@ -1413,7 +1500,7 @@ export default function AdminPage() {
               <SheetTitle className="sr-only">
                 User Details - {selectedUser.name}
               </SheetTitle>
-              
+
               {/* Header */}
               <div className="bg-gradient-to-r from-card to-card/80 text-card-foreground p-6 flex-shrink-0">
                 <div className="flex items-center justify-between mb-4">
@@ -1427,28 +1514,28 @@ export default function AdminPage() {
                 </div>
               </div>
 
-                            {/* Scrollable Content */}
+              {/* Scrollable Content */}
               <div className="flex-1 overflow-y-auto">
                 <div className="p-6">
                   <div className="space-y-4">
                     {/* Stats Overview */}
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                                          <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Roles</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Changes</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Actions</div>
-                    </div>
-                    <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
-                      <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
-                      <div className="text-xs text-muted-foreground">Logs</div>
-                    </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedUser.userRoles?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Roles</div>
+                      </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedUser.histories?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Changes</div>
+                      </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedUser.changedHistories?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Actions</div>
+                      </div>
+                      <div className="bg-card border border-border text-card-foreground rounded-lg p-3">
+                        <div className="text-2xl font-bold">{selectedUser.auditLogs?.length || 0}</div>
+                        <div className="text-xs text-muted-foreground">Logs</div>
+                      </div>
                     </div>
 
                     {/* Basic Info */}
@@ -1465,11 +1552,10 @@ export default function AdminPage() {
                         </div>
                         <div>
                           <label className="text-xs text-gray-500 uppercase tracking-wide">Status</label>
-                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                            selectedUser.isActive 
-                              ? 'bg-green-100 text-green-800' 
-                              : 'bg-red-100 text-red-800'
-                          }`}>
+                          <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${selectedUser.isActive
+                            ? 'bg-green-100 text-green-800'
+                            : 'bg-red-100 text-red-800'
+                            }`}>
                             {selectedUser.isActive ? 'Active' : 'Inactive'}
                           </span>
                         </div>
@@ -1517,16 +1603,14 @@ export default function AdminPage() {
                         <div className="space-y-3">
                           {selectedUser.histories.slice(0, 5).map((history: any) => (
                             <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                              <div className={`w-2 h-2 rounded-full mt-2 ${
-                                history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
-                              }`} />
+                              <div className={`w-2 h-2 rounded-full mt-2 ${history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                                }`} />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
-                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                                    history.changeType === 'assigned' 
-                                      ? 'bg-green-100 text-green-800' 
-                                      : 'bg-red-100 text-red-800'
-                                  }`}>
+                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${history.changeType === 'assigned'
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-red-100 text-red-800'
+                                    }`}>
                                     {history.changeType}
                                   </span>
                                   <span className="text-xs text-gray-500">
@@ -1576,16 +1660,14 @@ export default function AdminPage() {
                         <div className="space-y-3">
                           {selectedUser.changedHistories.slice(0, 3).map((history: any) => (
                             <div key={history.id} className="flex items-start gap-3 p-3 bg-gray-50 rounded-lg">
-                              <div className={`w-2 h-2 rounded-full mt-2 ${
-                                history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
-                              }`} />
+                              <div className={`w-2 h-2 rounded-full mt-2 ${history.changeType === 'assigned' ? 'bg-green-500' : 'bg-red-500'
+                                }`} />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 mb-1">
-                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${
-                                    history.changeType === 'assigned' 
-                                      ? 'bg-green-100 text-green-800' 
-                                      : 'bg-red-100 text-red-800'
-                                  }`}>
+                                  <span className={`inline-flex px-2 py-1 text-xs font-medium rounded-full ${history.changeType === 'assigned'
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-red-100 text-red-800'
+                                    }`}>
                                     {history.changeType}
                                   </span>
                                   <span className="text-xs text-gray-500">
@@ -1630,13 +1712,13 @@ export default function AdminPage() {
               {/* Footer */}
               <div className="p-6 border-t bg-gray-50 flex-shrink-0">
                 <div className="flex items-center justify-between">
-                  <button 
+                  <button
                     className="px-4 py-2 text-sm font-medium text-muted-foreground bg-card border border-border rounded-md hover:bg-accent focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => setOpenUserDetailsDialog(false)}
                   >
                     Close
                   </button>
-                  <button 
+                  <button
                     className="px-4 py-2 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring"
                     onClick={() => {
                       setOpenUserDetailsDialog(false);

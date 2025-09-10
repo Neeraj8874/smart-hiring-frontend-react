@@ -28,6 +28,9 @@ interface JobPreviewProps {
   onPrevious: () => void;
   onSubmit: () => void;
   isSubmitting: boolean;
+  isJobCreated?: boolean; // Track if job has been created
+  onEditJob?: () => void; // Callback for edit button
+  onPublishJob?: () => void; // Callback for publish button
 }
 
 export default function JobPreview({ 
@@ -35,7 +38,10 @@ export default function JobPreview({
   jobId: jobIdProp,
   onPrevious, 
   onSubmit, 
-  isSubmitting 
+  isSubmitting,
+  isJobCreated = false,
+  onEditJob,
+  onPublishJob
 }: JobPreviewProps) {
   // Scroll to top when component mounts
   useEffect(() => {
@@ -45,6 +51,7 @@ export default function JobPreview({
 
 
   const [submissionStep, setSubmissionStep] = useState<'idle' | 'creating' | 'updating' | 'generating' | 'completed'>('idle');
+  const [isPublishing, setIsPublishing] = useState(false);
 
   // Fetch metadata for display names
   const { data: jobRoles, isLoading: jobRolesLoading } = useQuery({
@@ -187,9 +194,31 @@ export default function JobPreview({
       } else {
         throw new Error('Failed to generate job description');
       }
-          } catch (error) {
-        setSubmissionStep('idle');
-        // Handle error silently or show user-friendly message
+    } catch (error) {
+      setSubmissionStep('idle');
+      // Handle error silently or show user-friendly message
+    }
+  };
+
+  const handlePublishJob = async () => {
+    const jobId = data.id || jobIdProp;
+    if (!jobId) {
+      alert('Job ID not found. Please try again.');
+      return;
+    }
+
+    setIsPublishing(true);
+    try {
+      await jobsAPI.updateStatus(jobId, 'OPEN', 'Job published from create flow');
+      if (onPublishJob) {
+        onPublishJob();
+      }
+      alert('Job published successfully!');
+    } catch (error) {
+      console.error('Error publishing job:', error);
+      alert('Failed to publish job. Please try again.');
+    } finally {
+      setIsPublishing(false);
     }
   };
 
@@ -459,40 +488,33 @@ export default function JobPreview({
             <Eye className="h-4 w-4 mr-2" />
             Preview JD
           </Button>
-          <Button
-            onClick={handleGenerateJD}
-            disabled={isSubmitting || submissionStep === 'generating'}
-            className="px-6"
-          >
-            {submissionStep === 'generating' ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                Generate with AI
-              </>
-            )}
-          </Button>
-          <Button
-            onClick={handleGenerateJD}
-            disabled={isSubmitting || submissionStep === 'generating'}
-            className="px-6"
-          >
-            {submissionStep === 'generating' ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Generating...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                Generate with AI
-              </>
-            )}
-          </Button>
+          {isJobCreated ? (
+            <Button
+              onClick={onEditJob}
+              className="px-6"
+            >
+              <Sparkles className="h-4 w-4 mr-2" />
+              Edit Job
+            </Button>
+          ) : (
+            <Button
+              onClick={handleGenerateJD}
+              disabled={isSubmitting || submissionStep === 'generating'}
+              className="px-6"
+            >
+              {submissionStep === 'generating' ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Generate with AI
+                </>
+              )}
+            </Button>
+          )}
         </div>
       </div>
     </div>
