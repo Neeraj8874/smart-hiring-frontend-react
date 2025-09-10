@@ -697,6 +697,41 @@ export const jobsAPI = {
     return api.put<Job>(`/api/jobs/update/${id}`, jobData);
   },
 
+  updateWithJD: async (id: string, jobData: {
+    jobRoleId: string;
+    jobTypeId: string;
+    customerId: string;
+    countryId: string;
+    isTestRequired: boolean;
+    description?: string;
+    descriptionUrl?: string;
+    jobSummary?: string;
+    employmentTypeId?: string;
+    workingConditionId?: string;
+    skills?: Array<{
+      skillId: string;
+      skillLevelId: string;
+      type: 'PRIMARY' | 'SECONDARY';
+    }>;
+    jobDetails?: {
+      minSalary?: number;
+      maxSalary?: number;
+      workingConditionNote?: string;
+      minQualificationIds?: string[];
+    };
+  }) => {
+    return api.put<{
+      success: boolean;
+      data: {
+        job: Job;
+        jdGenerated: boolean;
+        jdUrl: string | null;
+        message: string;
+      };
+      message: string;
+    }>(`/api/jobs/update-with-jd/${id}`, jobData);
+  },
+
   updateStatus: async (id: string, status: string, notes?: string) => {
     return api.put<{ success: boolean; message: string }>(`/api/jobs/${id}/status`, {
       status,
@@ -1408,8 +1443,24 @@ export const reportsAPI = {
     if (params.page) queryParams.append('page', params.page.toString());
     if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
 
-    const response = await api.get<JobReportResponse>(`/api/reports/jobs?${queryParams.toString()}`);
-    return response.data;
+    const response = await api.get<{
+      jobs: Array<{
+        id: string;
+        jobRole: string;
+        projectName: string;
+        status: string;
+        createdAt: string;
+      }>;
+      total: number;
+      page: number;
+      pageSize: number;
+    }>(`/api/reports/jobs?${queryParams.toString()}`);
+    
+    return {
+      success: true,
+      data: response,
+      message: 'Jobs report retrieved successfully'
+    };
   },
 
   // Get Candidate Reports
@@ -1433,7 +1484,25 @@ export const reportsAPI = {
     if (params.page) queryParams.append('page', params.page.toString());
     if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
 
-    const response = await api.get<CandidateReportResponse>(`/api/reports/candidates?${queryParams.toString()}`);
-    return response.data;
+    const response = await api.get<{
+      candidates: Array<{
+        id: string;
+        candidateName: string;
+        email: string;
+        jobRole: string;
+        workType: string;
+        status: string;
+        createdAt: string;
+      }>;
+      total: number;
+      page: number;
+      pageSize: number;
+    }>(`/api/reports/candidates?${queryParams.toString()}`);
+    
+    return {
+      success: true,
+      data: response,
+      message: 'Candidates report retrieved successfully'
+    };
   },
 };

@@ -339,7 +339,7 @@ export default function EditJobPage() {
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const createJobPayload = {
+      const updateJobPayload = {
         jobRoleId: jobData.jobRole,
         jobTypeId: jobData.jobType,
         customerId: jobData.customer,
@@ -347,31 +347,42 @@ export default function EditJobPage() {
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription,
         descriptionUrl: jdUrl || undefined,
-        domainId: jobData.companyIndustry,
-        departmentId: jobData.department,
-        keyResp: jobData.keyResponsibilities,
-        openPositions: jobData.openPositions,
-        benefitsPerksIds: jobData.benefitsPerks,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType,
         workingConditionId: "remote", // Default value
         skills: jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
-          type: skill.skillType as 'PRIMARY' | 'SECONDARY'
+          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
         })),
         jobDetails: {
           minSalary: jobData.minSalary,
           maxSalary: jobData.maxSalary,
-          workingConditionNote: "Remote work available"
+          workingConditionNote: "Remote work available",
+          minQualificationIds: jobData.minQualifications
         }
       };
 
-      const response = await jobsAPI.update(jobId, createJobPayload as any);
+      const response = await jobsAPI.updateWithJD(jobId, updateJobPayload);
       
-      if (response) {
-        notify("Job updated and published successfully", "success");
-        router.push("/jobs");
+      if (response && response.data) {
+        notify(response.message, "success");
+        
+        // Update job data with the response
+        if (response.data.job && response.data.job.id) {
+          setJobData(prev => ({ ...prev, id: response.data.job.id }));
+        }
+        
+        // Show the generated JD in the right panel
+        if (response.data.jdGenerated && response.data.jdUrl) {
+          setGeneratedJD('Job description updated and regenerated successfully!');
+          setJdUrl(response.data.jdUrl);
+          setShowJDPanel(true);
+        } else {
+          setGeneratedJD('Job updated successfully but JD generation was skipped.');
+          setJdUrl(null);
+          setShowJDPanel(true);
+        }
       }
     } catch (error: any) {
       console.error("Error updating job:", error);

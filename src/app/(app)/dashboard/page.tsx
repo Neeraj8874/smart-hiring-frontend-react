@@ -95,20 +95,6 @@ export default function DashboardPage() {
     retryDelay: 1000,
   });
 
-  // Debug: Log analytics data
-  useEffect(() => {
-    if (analytics) {
-      console.log("Analytics data received:", analytics);
-      console.log("Top skills data:", analytics.topSkillsInDemand);
-      console.log(
-        "Candidate distribution data:",
-        analytics.candidateDistribution
-      );
-    }
-    if (analyticsError) {
-      console.error("Analytics error:", analyticsError);
-    }
-  }, [analytics, analyticsError]);
 
   // Fetch dashboard metrics data (fallback)
   const { data: metrics, isLoading: metricsLoading } = useQuery({
@@ -118,9 +104,10 @@ export default function DashboardPage() {
 
   // Recent jobs data from analytics
   const recentJobs =
-    analytics?.jobsDistribution?.projectJobs
-      ?.flatMap((project) =>
-        project.jobs.map((job) => ({
+    (analytics as any)?.data?.jobsDistribution?.projectJobs ||
+    (analytics as any)?.jobsDistribution?.projectJobs
+      ?.flatMap((project: any) =>
+        project.jobs.map((job: any) => ({
           ...job,
           customerName: project.projectName,
         }))
@@ -129,7 +116,8 @@ export default function DashboardPage() {
 
   // Recent candidates data from analytics
   const recentCandidates =
-    analytics?.recentCandidates?.candidates?.slice(0, 5) || [];
+    (analytics as any)?.data?.recentCandidates?.candidates ||
+    (analytics as any)?.recentCandidates?.candidates?.slice(0, 5) || [];
 
   // Fetch metadata for enhanced display
   const { data: jobRolesResponse } = useQuery({
@@ -184,7 +172,8 @@ export default function DashboardPage() {
 
   // Chart data for the new charts
   const chartData = {
-    candidatesByRole: analytics?.candidateDistribution?.byJobRole?.map(
+    candidatesByRole: ((analytics as any)?.data?.candidateDistribution?.byJobRole ||
+      (analytics as any)?.candidateDistribution?.byJobRole)?.map(
       (role: any, index: number) => ({
         name: role.jobRoleName,
         value: role.candidateCount,
@@ -311,7 +300,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <MetricCard
           title="Total Applications"
-          value={analytics?.summary?.totalCandidates || 0}
+          value={(analytics as any)?.data?.summary?.totalCandidates || (analytics as any)?.summary?.totalCandidates || 0}
           subtitle="Total candidates"
           icon={FileText}
           color="blue"
@@ -320,7 +309,7 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Active Jobs"
-          value={analytics?.summary?.activeJobs || 0}
+          value={(analytics as any)?.data?.summary?.activeJobs || (analytics as any)?.summary?.activeJobs || 0}
           subtitle="Open positions"
           icon={Briefcase}
           color="green"
@@ -398,10 +387,10 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 </div>
-              ) : analytics?.topSkillsInDemand?.skills?.length ? (
+              ) : ((analytics as any)?.data?.topSkillsInDemand?.skills || (analytics as any)?.topSkillsInDemand?.skills)?.length ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
-                    data={analytics.topSkillsInDemand.skills.slice(0, 5)}
+                    data={((analytics as any)?.data?.topSkillsInDemand?.skills || (analytics as any)?.topSkillsInDemand?.skills)?.slice(0, 5)}
                   >
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="skillName" />
