@@ -2,6 +2,85 @@
 import { api } from './api';
 
 // Types based on actual backend structure
+
+// Dashboard Analytics Interface
+export interface DashboardAnalytics {
+  summary: {
+    totalCandidates: number;
+    activeJobs: number;
+    totalApplications: number;
+    recentApplications: number;
+  };
+  jobsDistribution: {
+    projectJobs: Array<{
+      projectName: string;
+      jobs: Array<{
+        jobId: string;
+        jobRole?: string;
+        hasTestRequired?: boolean;
+      }>;
+    }>;
+  };
+  recentCandidates: {
+    candidates: Array<{
+      candidateId: string;
+      candidateName?: string;
+      email?: string;
+      status?: string;
+    }>;
+  };
+  candidateDistribution: {
+    byJobRole: Array<{
+      jobRoleName: string;
+      candidateCount: number;
+    }>;
+  };
+  topSkillsInDemand: {
+    skills: Array<{
+      skillName: string;
+      totalUsage: number;
+    }>;
+  };
+}
+
+// Job Report Response Interface
+export interface JobReportResponse {
+  success: boolean;
+  data: {
+    jobs: Array<{
+      id: string;
+      jobRole: string;
+      projectName: string;
+      status: string;
+      createdAt: string;
+    }>;
+    total: number;
+    page: number;
+    pageSize: number;
+  };
+  message: string;
+}
+
+// Candidate Report Response Interface
+export interface CandidateReportResponse {
+  success: boolean;
+  data: {
+    candidates: Array<{
+      id: string;
+      candidateName: string;
+      email: string;
+      jobRole: string;
+      workType: string;
+      status: string;
+      createdAt: string;
+    }>;
+    total: number;
+    page: number;
+    pageSize: number;
+  };
+  message: string;
+}
+
 export interface UserHistory {
   id: string;
   userId: string;
@@ -1054,6 +1133,7 @@ export const jobsMetaAPI = {
 export const candidatesAPI = {
   uploadResumes: async (jobId: string, files: File[]) => {
     const formData = new FormData();
+    formData.append('jobId', jobId);
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
   },
@@ -1255,143 +1335,7 @@ export const adminAPI = {
   }
 };
 
-// Analytics types based on the backend response
-export interface JobAnalyticsResponse {
-  success: boolean;
-  data: JobAnalytics;
-  message: string;
-  error: Record<string, unknown>;
-}
-
-export interface JobAnalytics {
-  summary: {
-    totalJobs: number;
-    activeJobs: number;
-    draftJobs: number;
-    closedJobs: number;
-    totalCandidates: number;
-    jobsWithoutCandidates: number;
-    totalProjects: number;
-    totalJobRole: number;
-    totalJobType: number;
-    totalCountries: number;
-  };
-  jobsDistribution: {
-    projectJobs: Array<{
-      projectId: string;
-      projectName: string;
-      totalJobs: number;
-      jobsByStatus: {
-        draft: number;
-        open: number;
-        closed: number;
-      };
-      totalCandidates: number;
-      avgSalaryRange: {
-        min: number | null;
-        max: number | null;
-        currency: string;
-        currencySymbol: string;
-      };
-      jobs: Array<{
-        jobId: string;
-        jobRole: string;
-        jobType: string;
-        status: string;
-        candidateCount: number;
-        hasJD: boolean;
-        hasTestRequired: boolean;
-        daysOpen: number | null;
-        salaryRange: {
-          min: number | null;
-          max: number | null;
-          currency: string;
-        };
-      }>;
-    }>;
-    roleDistribution: Array<{
-      jobRoleId: string;
-      jobRoleName: string;
-      jobCount: number;
-      statusBreakdown: {
-        draft: number;
-        open: number;
-        closed: number;
-      };
-    }>;
-    typeDistribution: Array<{
-      jobTypeId: string;
-      jobTypeName: string;
-      jobCount: number;
-      statusBreakdown: {
-        draft: number;
-        open: number;
-        closed: number;
-      };
-    }>;
-  };
-  topSkillsInDemand: {
-    totalSkills: number;
-    skills: Array<{
-      skillId: string;
-      skillName: string;
-      totalUsage: number;
-      primaryUsage: number;
-      secondaryUsage: number;
-      skillLevels: Record<string, number>;
-      averageExperienceRange: {
-        min: number;
-        max: number;
-      };
-    }>;
-    summary: {
-      mostDemandedSkill: {
-        skillId: string;
-        skillName: string;
-        totalUsage: number;
-        primaryUsage: number;
-        secondaryUsage: number;
-        skillLevels: Record<string, number>;
-        averageExperienceRange: {
-          min: number;
-          max: number;
-        };
-      };
-      averageUsagePerSkill: number;
-      skillsWithHighDemand: number;
-      primarySkillsCount: number;
-      secondarySkillsCount: number;
-    };
-  };
-  candidateDistribution: {
-    byJobRole: Array<{
-      jobRoleId: string;
-      jobRoleName: string;
-      candidateCount: number;
-    }>;
-    byStatus: Array<{
-      status: string;
-      candidateCount: number;
-    }>;
-    byExperience: Array<{
-      experienceRange: string;
-      candidateCount: number;
-    }>;
-  };
-  recentCandidates: {
-    totalCandidates: number;
-    candidates: Array<{
-      candidateId: string;
-      candidateName: string;
-      email: string;
-      status: string;
-      jobRole: string;
-      avatarUrl: string;
-    }>;
-  };
-}
-
-// Dashboard API with analytics endpoint
+// Dashboard API - placeholder for now
 export const dashboardAPI = {
   getMetrics: async () => {
     // This would need to be implemented based on actual backend endpoints
@@ -1408,8 +1352,88 @@ export const dashboardAPI = {
     } as DashboardMetrics);
   },
 
-  getAnalytics: async (): Promise<JobAnalytics> => {
-    const response = await api.get<JobAnalyticsResponse>('/api/jobs/analytics');
-    return response.data;
+  getAnalytics: async () => {
+    try {
+      // Fetch analytics data from backend - using the correct endpoint
+      const response = await api.get<{ success: boolean; data: DashboardAnalytics; message: string; error: any }>('/api/jobs/analytics');
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching dashboard analytics:', error);
+      // Return fallback data structure to prevent UI crashes
+      return {
+        success: true,
+        data: {
+          summary: {
+            totalCandidates: 0,
+            activeJobs: 0,
+            totalApplications: 0,
+            recentApplications: 0
+          },
+          jobsDistribution: {
+            projectJobs: []
+          },
+          recentCandidates: {
+            candidates: []
+          },
+          candidateDistribution: {
+            byJobRole: []
+          },
+          topSkillsInDemand: {
+            skills: []
+          }
+        },
+        message: "Fallback data",
+        error: {}
+      };
+    }
   }
+};
+
+// Reports API
+export const reportsAPI = {
+  // Get Jobs Reports
+  getJobsReports: async (params: {
+    type: 'by-role' | 'by-project';
+    project?: string;
+    status?: string;
+    search?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<JobReportResponse> => {
+    const queryParams = new URLSearchParams();
+    queryParams.append('type', params.type);
+    if (params.project) queryParams.append('project', params.project);
+    if (params.status) queryParams.append('status', params.status);
+    if (params.search) queryParams.append('search', params.search);
+    if (params.page) queryParams.append('page', params.page.toString());
+    if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
+
+    const response = await api.get<JobReportResponse>(`/api/reports/jobs?${queryParams.toString()}`);
+    return response.data;
+  },
+
+  // Get Candidate Reports
+  getCandidateReports: async (params: {
+    type: 'by-role' | 'work-type';
+    project?: string;
+    status?: string;
+    search?: string;
+    jobRole?: string;
+    workType?: string;
+    page?: number;
+    pageSize?: number;
+  }): Promise<CandidateReportResponse> => {
+    const queryParams = new URLSearchParams();
+    queryParams.append('type', params.type);
+    if (params.project) queryParams.append('project', params.project);
+    if (params.status) queryParams.append('status', params.status);
+    if (params.search) queryParams.append('search', params.search);
+    if (params.jobRole) queryParams.append('jobRole', params.jobRole);
+    if (params.workType) queryParams.append('workType', params.workType);
+    if (params.page) queryParams.append('page', params.page.toString());
+    if (params.pageSize) queryParams.append('pageSize', params.pageSize.toString());
+
+    const response = await api.get<CandidateReportResponse>(`/api/reports/candidates?${queryParams.toString()}`);
+    return response.data;
+  },
 };

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Card, CardContent } from "@/components/ui/card";
@@ -81,6 +81,30 @@ const NAV_ITEMS = [
     icon: Users,
     description: "Manage applications"
   },
+        { 
+        label: "Reports", 
+        href: "/reports", 
+        icon: FileText,
+        description: "Job reports & analytics",
+        subItems: [
+          {
+            label: "Job Reports",
+            href: "/reports?type=job-reports",
+            description: "Jobs, customers & projects"
+          },
+          {
+            label: "Candidate Reports",
+            href: "/reports?type=candidate-reports",
+            description: "candidates, name & address"
+          },
+          {
+            label: "Evalution Reports",
+            href: "/reports?type=candidate-score",
+            description: "candidates score and reports"
+          }
+        ]
+      },
+
   // { 
   //   label: "Analytics", 
   //   href: "/analytics", 
@@ -131,6 +155,7 @@ const AI_TOOLS = [
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { theme, setTheme, isDark } = useTheme();
   const { user, isLoading: userLoading, clearUser } = useUser();
   const { config } = useConfig();
@@ -138,6 +163,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [loginTime, setLoginTime] = useState<string>("");
   const [isClient, setIsClient] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+  const [isMac, setIsMac] = useState(false);
+  const [reportType, setReportType] = useState<string>('');
+
+  // Auto-expand Reports section when on a reports page
+  useEffect(() => {
+    if (pathname === '/reports') {
+      setExpandedItems(prev => new Set([...prev, '/reports']));
+    }
+  }, [pathname]);
 
   // Fetch jobs and candidates data for sidebar counts
   const { data: jobsResponse } = useQuery({
@@ -179,7 +213,18 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       second: '2-digit' 
     });
     setLoginTime(timeString);
+    
+    // Detect if user is on Mac
+    setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
   }, []);
+
+  // Safely handle search params on client side
+  useEffect(() => {
+    if (isClient) {
+      const type = searchParams.get('type') || '';
+      setReportType(type);
+    }
+  }, [searchParams, isClient]);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -342,7 +387,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     {hasSubItems && isExpanded && (
                       <div className="ml-6 mt-1 space-y-1">
                         {item.subItems.map((subItem) => {
-                          const isSubActive = pathname === subItem.href;
+                          // For Reports sub-items, check if the current URL matches the sub-item href
+                          const isSubActive = subItem.href.includes('?') 
+                            ? pathname === subItem.href.split('?')[0] && reportType === subItem.href.split('?')[1].split('=')[1]
+                            : pathname === subItem.href;
                           return (
                             <Link
                               key={subItem.href}
@@ -709,7 +757,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <span>Search</span>
                 <kbd className="pointer-events-none inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                   <span className="text-xs">
-                    {typeof window !== 'undefined' && navigator.platform.toUpperCase().indexOf('MAC') >= 0 ? '⌘' : 'Ctrl'}
+                    {isClient && isMac ? '⌘' : 'Ctrl'}
                   </span>K
                 </kbd>
               </Button>
