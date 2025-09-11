@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { JobFormData } from "@/types/job";
 import { Separator } from "@/components/ui/separator";
-import { CheckCircle, AlertCircle, Edit, Loader2, Sparkles, Send } from "lucide-react";
+import { CheckCircle, AlertCircle, Edit, Loader2, Sparkles, ExternalLink } from "lucide-react";
 import { jobsMetaAPI, jobsAPI } from "@/lib/api-services";
 import { Label } from "@/components/ui/label";
 import { useTheme } from "@/lib/theme";
@@ -25,11 +25,13 @@ interface JobSummaryProps {
   onEditJob?: () => void; // Callback for edit button
   onPublishJob?: () => void; // Callback for publish button
   isEditMode?: boolean; // Track if we're in edit mode
+  jobStatus?: string; // Job status for conditional button logic
+  onOpenJD?: () => void; // Callback for open JD button
+  isCreateMode?: boolean; // Track if we're in create mode
 }
 
-export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting, isJobCreated = false, onEditJob, onPublishJob, isEditMode = false }: JobSummaryProps) {
+export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting, isJobCreated = false, onEditJob, onPublishJob, isEditMode = false, jobStatus, onOpenJD, isCreateMode = false }: JobSummaryProps) {
   const { colors } = useTheme();
-  const [isPublishing, setIsPublishing] = useState(false);
   
   // Scroll to top when component mounts
   useEffect(() => {
@@ -195,26 +197,6 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
     return country.currencySymbol || '$';
   };
 
-  const handlePublishJob = async () => {
-    if (!data.id) {
-      alert('Job ID not found. Please try again.');
-      return;
-    }
-
-    setIsPublishing(true);
-    try {
-      await jobsAPI.updateStatus(data.id, 'OPEN', 'Job published from create flow');
-      if (onPublishJob) {
-        onPublishJob();
-      }
-      alert('Job published successfully!');
-    } catch (error) {
-      console.error('Error publishing job:', error);
-      alert('Failed to publish job. Please try again.');
-    } finally {
-      setIsPublishing(false);
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -545,28 +527,39 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
         <Button
           variant="outline"
           onClick={onPrevious}
-          disabled={isSubmitting || !!data.id}
+          disabled={isSubmitting || (isCreateMode && (isJobCreated || !!data.id))}
         >
           Previous Step
         </Button>
         {isEditMode ? (
-          <Button
-            onClick={onSubmit}
-            disabled={isSubmitting || (data.jobSummary || '').length < 10}
-            className="px-8"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Updating Job & Generating JD...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4 mr-2" />
-                Update JD
-              </>
-            )}
-          </Button>
+          // Show Update JD only for Draft/Reopen status, otherwise show View JD
+          jobStatus && ['DRAFT', 'REOPEN'].includes(jobStatus) ? (
+            <Button
+              onClick={onSubmit}
+              disabled={isSubmitting || (data.jobSummary || '').length < 10}
+              className="px-8"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Updating Job & Generating JD...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-2" />
+                  Update JD
+                </>
+              )}
+            </Button>
+          ) : (
+            <Button
+              onClick={onOpenJD}
+              className="px-8"
+            >
+              <ExternalLink className="h-4 w-4 mr-2" />
+              Open JD
+            </Button>
+          )
         ) : isJobCreated ? (
           <Button
             onClick={onEditJob}
@@ -596,31 +589,6 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
         )}
       </div>
 
-      {/* Publish Button - Show when job is created */}
-      {isJobCreated && (
-        <div className="mt-6 pt-6 border-t">
-          <Button
-            onClick={handlePublishJob}
-            disabled={isPublishing}
-            className="w-full"
-          >
-            {isPublishing ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Publishing...
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4 mr-2" />
-                Publish Job
-              </>
-            )}
-          </Button>
-          <p className="text-xs text-muted-foreground mt-2 text-center">
-            Publish this job to make it visible to candidates
-          </p>
-        </div>
-      )}
     </div>
   );
 }

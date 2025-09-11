@@ -13,10 +13,19 @@ import BasicInformation from "@/components/jobs/BasicInformation";
 import { JobFormData } from "@/types/job";
 import AdditionalRequirements from "@/components/jobs/AdditionalRequirements";
 import JobSummary from "@/components/jobs/JobSummary";
-import JobPreview from "../../../../components/jobs/JobPreview";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { useNotify } from "@/components/ui/NotificationProvider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -80,7 +89,9 @@ export default function CreateJobPage() {
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
+
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -290,7 +301,7 @@ export default function CreateJobPage() {
 
       if (response) {
         // Save the job ID to jobData instead of redirecting
-        setJobData(prev => ({ ...prev, id: response.id }));
+        setJobData(prev => ({ ...prev, id: response.id, status: 'DRAFT' }));
       }
     } catch (error) {
       // Handle error silently or show user-friendly message
@@ -299,103 +310,6 @@ export default function CreateJobPage() {
     }
   };
 
-  const handleCreateJob = async () => {
-    // Validate job summary
-    // if (!jobData.jobSummary || jobData.jobSummary.length < 10) {
-    //   alert('Job summary must be at least 10 characters long.');
-    //   return;
-    // }
-
-    setIsSubmitting(true);
-    try {
-      const createJobPayload = {
-        jobRoleId: jobData.jobRole,
-        jobTypeId: jobData.jobType,
-        customerId: jobData.customer,
-        countryId: jobData.country,
-        isTestRequired: jobData.isTestRequired,
-        description: jobData.jobDescription || undefined,
-        descriptionUrl: undefined,
-        jobSummary: jobData.jobSummary,
-        employmentTypeId: jobData.employmentType || undefined,
-        companyIndustryId: jobData.companyIndustry || undefined,
-        seniorityLevelId: jobData.seniorityLevel || undefined,
-        keyResp: jobData.keyResponsibilities || undefined,
-        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
-          skillId: skill.skillId,
-          skillLevelId: skill.skillLevel,
-          type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
-        })) : undefined,
-        jobDetails: {
-          minSalary: jobData.minSalary || undefined,
-          maxSalary: jobData.maxSalary || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
-          departmentId: jobData.department || undefined,
-          benefitsPerks: jobData.benefitsPerks || undefined,
-          openPositions: jobData.openPositions || undefined
-        }
-      };
-
-      const response = await jobsAPI.create(createJobPayload) as CreateJobResponse;
-
-      if (response) {
-        // Handle different possible response structures
-        let jobId: string | undefined;
-
-        // Try different possible response structures
-        if (typeof response === 'object') {
-          if ('id' in response) {
-            jobId = response.id;
-          } else if ('data' in response && response.data && typeof response.data === 'object') {
-            const data = response.data as { id?: string; job?: { id?: string } };
-            if ('id' in data && data.id) {
-              jobId = data.id;
-            } else if ('job' in data && data.job && typeof data.job === 'object') {
-              if ('id' in data.job && data.job.id) {
-                jobId = data.job.id;
-              }
-            }
-          }
-        }
-
-        if (jobId) {
-          // Save the job ID to jobData instead of redirecting
-          setJobData(prev => ({ ...prev, id: jobId }));
-        } else {
-          // Handle missing job ID
-          // Try to get the job ID from the jobs list as a fallback
-          try {
-            // Add a small delay to ensure the job is created
-            await new Promise(resolve => setTimeout(resolve, 1000));
-
-            const jobsResponse = await jobsAPI.getAll();
-
-            if (jobsResponse && jobsResponse.data && jobsResponse.data.jobs && jobsResponse.data.jobs.length > 0) {
-              // Get the most recent job (assuming it's the one we just created)
-              const latestJob = jobsResponse.data.jobs[0];
-
-              if (latestJob && latestJob.id) {
-                // Save the job ID instead of redirecting
-                setJobData(prev => ({ ...prev, id: latestJob.id }));
-                return;
-              }
-            }
-          } catch (fallbackError) {
-            // Handle fallback error
-          }
-
-          alert('Job created successfully but could not get job ID. Please check the jobs list.');
-          router.push('/jobs');
-        }
-      } else {
-        throw new Error('Failed to create job');
-      }
-    } catch (error) {
-      // Handle error silently or show user-friendly message
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
 
   const handleGenerateWithAI = async () => {
     if (!jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country) {
@@ -416,11 +330,12 @@ export default function CreateJobPage() {
         descriptionUrl: undefined,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType || undefined,
-        domainId: jobData.companyIndustry || undefined,
         seniorityLevelId: jobData.seniorityLevel || undefined,
-        openPositions: jobData.openPositions || undefined,
         departmentId: jobData.department || undefined,
-        keyResp: jobData.keyResponsibilities || undefined,
+        domainId: jobData.companyIndustry || undefined,
+        benefitsPerksId: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks[0] : undefined,
+        openPositions: jobData.openPositions || undefined,
+        keyResp: jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? jobData.keyResponsibilities : undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
@@ -429,8 +344,7 @@ export default function CreateJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
-          benefitsPerksIds: jobData.benefitsPerks || undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
         },
         generateJD: true,
         jdTemplate: "basic"
@@ -442,7 +356,11 @@ export default function CreateJobPage() {
         // Save the job ID to jobData
         notify(response.message, "success")
         if (response.data.job && response.data.job.id) {
-          setJobData(prev => ({ ...prev, id: response.data.job.id }));
+          setJobData(prev => ({ 
+            ...prev, 
+            id: response.data.job.id,
+            status: response.data.job.currentStatus?.status || 'DRAFT'
+          }));
         }
 
         // Show the generated JD in the right panel
@@ -498,6 +416,7 @@ export default function CreateJobPage() {
             isJobCreated={!!jobData.id}
             onEditJob={handleEditJob}
             onPublishJob={handlePublishJob}
+            isCreateMode={true}
           />
         );
       default:
@@ -601,8 +520,8 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Download className="h-4 w-4" />
             Export PDF
           </Button>
-          {/* Publish Job Button - Show when job is created */}
-          {jobData.id && (
+          {/* Publish Job Button - Show when job is created and status allows publishing */}
+          {jobData.id && jobData.status && !['OPEN', 'CLOSED', 'Open', 'Closed'].includes(jobData.status) && (
             <Button
               onClick={handlePublishJob}
               disabled={isPublishing}
@@ -733,16 +652,30 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
     );
   };
 
-  const handlePublishJob = async () => {
+  const handlePublishJob = () => {
+    if (!jobData.id) {
+      notify("Job ID not found. Please try again.", "error");
+      return;
+    }
+
+    // Show confirmation dialog
+    setShowPublishConfirmation(true);
+  };
+
+  const handleConfirmPublish = async () => {
     if (!jobData.id) {
       notify("Job ID not found. Please try again.", "error");
       return;
     }
 
     setIsPublishing(true);
+    setShowPublishConfirmation(false);
+    
     try {
       await jobsAPI.updateStatus(jobData.id, 'OPEN', 'Job published from create flow');
       notify("Job published successfully!", "success");
+      // Redirect to jobs section after successful publish
+      router.push('/jobs');
     } catch (error: any) {
       console.error("Error publishing job:", error);
       notify(error.message || "Failed to publish job. Please try again.", "error");
@@ -767,11 +700,12 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.push('/dashboard')}
+                onClick={() => router.push('/jobs')}
+                disabled={isSubmitting}
                 className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="hidden sm:inline">Back to Jobs</span>
                 <span className="sm:hidden">Back</span>
               </Button>
               <Separator orientation="vertical" className="h-6 hidden sm:block" />
@@ -868,6 +802,27 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
           </Card>
         </div>
       </div>
+
+      {/* Publish Confirmation Dialog */}
+      <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish Job</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to publish this job? This will change the job status to Open.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmPublish}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {isPublishing ? 'Publishing...' : 'Publish Job'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

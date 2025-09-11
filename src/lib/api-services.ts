@@ -139,6 +139,7 @@ export interface Job {
   countryId: string;
   jobTypeId: string;
   customerId: string;
+  projectId?: string;
   isActive: boolean;
   isTestRequired: boolean;
   openPositions?: number;
@@ -665,10 +666,15 @@ export const jobsAPI = {
     countryId: string;
     isTestRequired: boolean;
     description?: string;
-    descriptionUrl?: string;
     jobSummary?: string;
     employmentTypeId?: string;
-    workingConditionId?: string;
+    seniorityLevelId?: string;
+    departmentId?: string;
+    domainId?: string;
+    benefitsPerksId?: string;
+    openPositions?: number;
+    keyResp?: string[];
+    projectId?: string;
     skills?: Array<{
       skillId: string;
       skillLevelId: string;
@@ -677,9 +683,10 @@ export const jobsAPI = {
     jobDetails?: {
       minSalary?: number;
       maxSalary?: number;
-      workingConditionNote?: string;
       minQualificationIds?: string[];
     };
+    generateJD?: boolean;
+    jdTemplate?: string;
   }) => {
     return api.post<{
       success: boolean;
@@ -704,10 +711,15 @@ export const jobsAPI = {
     countryId: string;
     isTestRequired: boolean;
     description?: string;
-    descriptionUrl?: string;
     jobSummary?: string;
     employmentTypeId?: string;
-    workingConditionId?: string;
+    seniorityLevelId?: string;
+    departmentId?: string;
+    domainId?: string;
+    benefitsPerksId?: string;
+    openPositions?: number;
+    keyResp?: string[];
+    projectId?: string;
     skills?: Array<{
       skillId: string;
       skillLevelId: string;
@@ -716,9 +728,10 @@ export const jobsAPI = {
     jobDetails?: {
       minSalary?: number;
       maxSalary?: number;
-      workingConditionNote?: string;
       minQualificationIds?: string[];
     };
+    generateJD?: boolean;
+    jdTemplate?: string;
   }) => {
     return api.put<{
       success: boolean;

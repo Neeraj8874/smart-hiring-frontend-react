@@ -17,6 +17,16 @@ import JobPreview from "../../../../../components/jobs/JobPreview";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { useNotify } from "@/components/ui/NotificationProvider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -80,6 +90,7 @@ export default function EditJobPage() {
   const [jdUrl, setJdUrl] = useState<string | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
+  const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
 
   // Fetch existing job data
@@ -104,7 +115,10 @@ export default function EditJobPage() {
     queryKey: ["projects", jobData.customer],
     queryFn: async () => {
       if (jobData.customer) {
-        return await jobsMetaAPI.getProjectsByCustomer(jobData.customer);
+        console.log("Fetching projects for customer:", jobData.customer);
+        const result = await jobsMetaAPI.getProjectsByCustomer(jobData.customer);
+        console.log("Projects response:", result);
+        return result;
       }
       return { data: { items: [] } };
     },
@@ -164,7 +178,6 @@ export default function EditJobPage() {
   // Load existing job data when available
   useEffect(() => {
     if (existingJob) {
-      console.log("Loading existing job data:", existingJob);
       // Check if the response is wrapped in a data property
       const job = (existingJob as any)?.data || existingJob;
       
@@ -179,7 +192,7 @@ export default function EditJobPage() {
         id: job.id || "",
         jobRole: job.jobRoleId || "",
         customer: job.customerId || "",
-        project: "", // Project field not available in job data
+        project: job.projectId || "", // Map project if available
         country: job.countryId || "",
         jobType: job.jobTypeId || "",
         isTestRequired: job.isTestRequired || false,
@@ -199,10 +212,21 @@ export default function EditJobPage() {
         status: job.currentStatus?.status || "",
         createdAt: job.createdAt || "",
         updatedAt: job.updatedAt || "",
+        descriptionUrl: job.descriptionUrl || "", // Map description URL
       };
       
-      console.log("Mapped job data:", mappedJobData);
+      console.log("Setting job data:", mappedJobData);
+      console.log("Customer ID:", mappedJobData.customer);
+      console.log("Project ID:", mappedJobData.project);
+      console.log("Description URL:", mappedJobData.descriptionUrl);
       setJobData(mappedJobData);
+      
+      // Set JD URL and show panel if description URL exists
+      if (mappedJobData.descriptionUrl) {
+        setJdUrl(mappedJobData.descriptionUrl);
+        setShowJDPanel(true);
+        setGeneratedJD('Job description loaded successfully!');
+      }
     }
   }, [existingJob]);
 
@@ -345,22 +369,28 @@ export default function EditJobPage() {
         customerId: jobData.customer,
         countryId: jobData.country,
         isTestRequired: jobData.isTestRequired,
-        description: jobData.jobDescription,
+        description: jobData.jobDescription || undefined,
         descriptionUrl: jdUrl || undefined,
         jobSummary: jobData.jobSummary,
-        employmentTypeId: jobData.employmentType,
-        workingConditionId: "remote", // Default value
-        skills: jobData.skills.map(skill => ({
+        employmentTypeId: jobData.employmentType || undefined,
+        seniorityLevelId: jobData.seniorityLevel || undefined,
+        departmentId: jobData.department || undefined,
+        domainId: jobData.companyIndustry || undefined,
+        benefitsPerksId: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks[0] : undefined,
+        openPositions: jobData.openPositions || undefined,
+        keyResp: jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? jobData.keyResponsibilities : undefined,
+        skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,
           skillLevelId: skill.skillLevel,
           type: skill.skillType.toUpperCase() as 'PRIMARY' | 'SECONDARY'
-        })),
+        })) : undefined,
         jobDetails: {
-          minSalary: jobData.minSalary,
-          maxSalary: jobData.maxSalary,
-          workingConditionNote: "Remote work available",
-          minQualificationIds: jobData.minQualifications
-        }
+          minSalary: jobData.minSalary || undefined,
+          maxSalary: jobData.maxSalary || undefined,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+        },
+        generateJD: true,
+        jdTemplate: "basic"
       };
 
       const response = await jobsAPI.updateWithJD(jobId, updateJobPayload);
@@ -392,16 +422,30 @@ export default function EditJobPage() {
     }
   };
 
-  const handlePublishJob = async () => {
+  const handlePublishJob = () => {
+    if (!jobId) {
+      notify("Job ID not found. Please try again.", "error");
+      return;
+    }
+
+    // Show confirmation dialog
+    setShowPublishConfirmation(true);
+  };
+
+  const handleConfirmPublish = async () => {
     if (!jobId) {
       notify("Job ID not found. Please try again.", "error");
       return;
     }
 
     setIsPublishing(true);
+    setShowPublishConfirmation(false);
+    
     try {
       await jobsAPI.updateStatus(jobId, 'OPEN', 'Job published from edit flow');
       notify("Job published successfully!", "success");
+      // Redirect to jobs section after successful publish
+      router.push('/jobs');
     } catch (error: any) {
       console.error("Error publishing job:", error);
       notify(error.message || "Failed to publish job. Please try again.", "error");
@@ -415,14 +459,18 @@ export default function EditJobPage() {
     notify("You are already editing this job", "info");
   };
 
+  const handleOpenJD = () => {
+    if (jdUrl) {
+      window.open(jdUrl, '_blank');
+    } else {
+      notify("No job description URL available", "error");
+    }
+  };
+
   const updateJobData = (data: Partial<JobFormData>) => {
     setJobData(prev => ({ ...prev, ...data }));
   };
 
-  // Debug: Log current jobData state
-  useEffect(() => {
-    console.log("Current jobData state:", jobData);
-  }, [jobData]);
 
   const renderStepContent = () => {
     switch (currentStep) {
@@ -456,6 +504,8 @@ export default function EditJobPage() {
             onEditJob={handleEditJob}
             onPublishJob={handlePublishJob}
             isEditMode={true}
+            jobStatus={jobData.status}
+            onOpenJD={handleOpenJD}
           />
         );
       default:
@@ -544,8 +594,8 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               View PDF
             </Button>
           )}
-          {/* Publish Job Button - Show when job is created */}
-          {jobId && (
+          {/* Publish Job Button - Show when job is created and status allows publishing */}
+          {jobId && jobData.status && !['OPEN', 'CLOSED'].includes(jobData.status) && (
             <Button
               onClick={handlePublishJob}
               disabled={isPublishing}
@@ -590,11 +640,11 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => router.back()}
+                onClick={() => router.push('/jobs')}
                 className="flex items-center gap-2"
               >
                 <ArrowLeft className="h-4 w-4" />
-                <span className="hidden sm:inline">Back to Dashboard</span>
+                <span className="hidden sm:inline">Back to Jobs</span>
                 <span className="sm:hidden">Back</span>
               </Button>
               <Separator orientation="vertical" className="h-6 hidden sm:block" />
@@ -691,6 +741,27 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
           </Card>
         </div>
       </div>
+
+      {/* Publish Confirmation Dialog */}
+      <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publish Job</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to publish this job? This will change job status to Open.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleConfirmPublish}
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+            >
+              {isPublishing ? 'Publishing...' : 'Publish Job'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
