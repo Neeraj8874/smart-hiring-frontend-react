@@ -174,7 +174,7 @@ export default function JobsPage() {
     queryFn: () => jobsAPI.fetchAll({
       page: currentPage,
       limit: pageSize,
-      search: searchTerm ? [searchTerm] : undefined,
+      search: searchTerm || undefined,
       statuses: statusFilter !== "all" ? [statusFilter] : undefined,
       jobRoleIds: jobRoleFilter !== "all" ? [jobRoleFilter] : undefined,
       countryIds: countryFilter !== "all" ? [countryFilter] : undefined,
