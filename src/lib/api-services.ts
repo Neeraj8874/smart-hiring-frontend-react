@@ -776,7 +776,7 @@ export const jobsAPI = {
   fetchAll: async (params: {
     page?: number;
     limit?: number;
-    search?: string[];
+    search?: string;
     jobRoleIds?: string[];
     countryIds?: string[];
     skillIds?: string[];
@@ -1185,6 +1185,13 @@ export const candidatesAPI = {
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
   },
+  uploadOfferLetter: async (candidateId: string, jobId: string, file: File) => {
+    const formData = new FormData();
+    formData.append('candidateId', candidateId);
+    formData.append('jobId', jobId);
+    formData.append('offerLetter', file);
+    return api.post(`/api/candidates/upload/offerLetter/${candidateId}/${jobId}`, formData);
+  },
 
   getByJobId: async (jobId: string) => {
     return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}`);
@@ -1201,20 +1208,37 @@ export const candidatesAPI = {
   fetchAll: async (params: {
     page?: number;
     limit?: number;
+    search?: string;
+    jobIds?: string[];
+    countryIds?: string[];
+    customerIds?: string[];
+    jobRoleIds?: string[];
+    jobTypeIds?: string[];
     skillIds?: string[];
-    skillTypes?: string[];
-    minSkillExp?: number;
-    maxSkillExp?: number;
-    skillLevelIds?: string[];
+    employmentTypeIds?: string[];
+    statuses?: string[];
     qualificationIds?: string[];
+    skillLevelIds?: string[];
     minSalary?: number;
     maxSalary?: number;
+    minSkillExp?: number;
+    maxSkillExp?: number;
+    testPassed?: boolean;
+    hasResume?: boolean;
+    hasTestReport?: boolean;
+    isActive?: boolean;
     isTestRequired?: boolean;
-    search?: string[];
-    jobTypeIds?: string[];
-    jobRoleIds?: string[];
-    customerIds?: string[];
-    countryIds?: string[];
+    appliedAfter?: string;
+    appliedBefore?: string;
+    testCompletedAfter?: string;
+    testCompletedBefore?: string;
+    testSentAfter?: string;
+    testSentBefore?: string;
+    skillTypes?: string[];
+    sortBy?: string;
+    order?: 'asc' | 'desc';
+    includeInactive?: boolean;
+    fields?: string[];
   }) => {
     return api.post<{
       success: boolean;

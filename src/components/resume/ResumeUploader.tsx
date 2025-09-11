@@ -185,6 +185,7 @@ export default function ResumeUploader({
         throw new Error('No valid files to upload');
       }
 
+      // Upload resumes
       const response = await candidatesAPI.uploadResumes(jobId, filesToUpload);
       const responseData = response as any;
 
