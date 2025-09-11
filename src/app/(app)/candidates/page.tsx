@@ -92,7 +92,6 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import OfferLetterUploader from "./uploadOfferLetter";
 
 
 const CANDIDATE_STATUSES = [
@@ -157,9 +156,6 @@ export default function CandidatesPage() {
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
-  const [showOfferLetterUploader, setShowOfferLetterUploader] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
-  const [selectedCandidateForUpload, setSelectedCandidateForUpload] = useState<any>(null);
 
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
@@ -404,11 +400,6 @@ export default function CandidatesPage() {
     });
   };
 
-  const handleClose = () => {
-    if (!isUploading) {
-      setShowOfferLetterUploader(false);
-    }
-  };
 
   const candidateJobId = getCandidateJobId(selectedCandidate);
   const candidateId = getCandidateId(selectedCandidate);
@@ -762,18 +753,6 @@ export default function CandidatesPage() {
                           <Upload className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">Resume</span>
                         </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
-                          onClick={() => {
-                            setSelectedCandidateForUpload(candidate);
-                            setShowOfferLetterUploader(true);
-                          }}
-                        >
-                          <Upload className="h-3 w-3 mr-1" />
-                          <span className="hidden sm:inline">Upload Offer Letter</span>
-                        </Button>
 
 
                         {/* Commented out for now - will enable later */}
@@ -795,22 +774,6 @@ export default function CandidatesPage() {
         </CardContent>
       </Card>
 
-      {showOfferLetterUploader && selectedCandidateForUpload && (
-        <OfferLetterUploader
-          isOpen={showOfferLetterUploader}
-          candidateId={getCandidateId(selectedCandidateForUpload)}
-          candidateName={getCandidateName(selectedCandidateForUpload)}
-          onClose={() => {
-            setShowOfferLetterUploader(false);
-            setSelectedCandidateForUpload(null);
-          }}
-          onUploadingChange={setIsUploading}
-          onSuccess={(data) => {
-            setShowOfferLetterUploader(false);
-            setSelectedCandidateForUpload(null);
-          }}
-        />
-      )}
 
       {/* Pagination */}
       {!isLoading && candidates.length > 0 && totalPages > 1 && (

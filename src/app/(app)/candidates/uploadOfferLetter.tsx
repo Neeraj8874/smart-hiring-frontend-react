@@ -20,6 +20,7 @@ import { useNotify } from "@/components/ui/NotificationProvider";
 
 interface OfferLetterUploaderProps {
   candidateId: string;
+  jobId: string;
   candidateName?: string;
   isOpen: boolean;
   onClose: () => void;
@@ -40,6 +41,7 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB
 
 export default function OfferLetterUploader({
   candidateId,
+  jobId,
   candidateName,
   isOpen: parentIsOpen,
   onClose,
@@ -160,7 +162,7 @@ export default function OfferLetterUploader({
 
       // API call
       const response = await api.post(
-        `/api/candidates/upload/offerLetter/${candidateId}`,
+        `/api/candidates/upload/offerLetter/${candidateId}/${jobId}`,
         formData
       );
 

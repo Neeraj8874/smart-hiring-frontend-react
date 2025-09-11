@@ -1185,6 +1185,13 @@ export const candidatesAPI = {
     files.forEach(file => formData.append('resumes', file));
     return api.post(`/api/candidates/resumes/upload/${jobId}`, formData);
   },
+  uploadOfferLetter: async (candidateId: string, jobId: string, file: File) => {
+    const formData = new FormData();
+    formData.append('candidateId', candidateId);
+    formData.append('jobId', jobId);
+    formData.append('offerLetter', file);
+    return api.post(`/api/candidates/upload/offerLetter/${candidateId}/${jobId}`, formData);
+  },
 
   getByJobId: async (jobId: string) => {
     return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}`);
