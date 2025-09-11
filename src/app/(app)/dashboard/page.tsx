@@ -104,12 +104,12 @@ export default function DashboardPage() {
 
   // Recent jobs data from analytics
   const recentJobs =
-    (analytics as any)?.data?.jobsDistribution?.projectJobs ||
-    (analytics as any)?.jobsDistribution?.projectJobs
+    (analytics as any)?.data?.jobsDistribution?.customerJobs ||
+    (analytics as any)?.jobsDistribution?.customerJobs
       ?.flatMap((project: any) =>
         project.jobs.map((job: any) => ({
           ...job,
-          customerName: project.projectName,
+          customerName: project.customerName,
         }))
       )
       .slice(0, 5) || [];

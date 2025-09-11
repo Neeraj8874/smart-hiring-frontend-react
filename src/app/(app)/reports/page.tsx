@@ -188,6 +188,33 @@ interface JobReportResponse {
   error: {};
 }
 
+// Helper function to format status display
+const formatStatus = (status: string | undefined): string => {
+  if (!status) return 'N/A';
+  return status.replace(/_/g, ' ');
+};
+
+// Helper function to get status badge variant and color
+const getStatusBadgeStyle = (status: string | undefined) => {
+  if (!status) return { variant: "secondary" as const, className: "bg-gray-100 text-gray-800" };
+  
+  const formattedStatus = formatStatus(status).toLowerCase();
+  
+  if (formattedStatus.includes('test completed') || formattedStatus.includes('offer accepted')) {
+    return { variant: "default" as const, className: "bg-green-100 text-green-800 border-green-200" };
+  } else if (formattedStatus.includes('test sent')) {
+    return { variant: "default" as const, className: "bg-blue-100 text-blue-800 border-blue-200" };
+  } else if (formattedStatus.includes('applied')) {
+    return { variant: "default" as const, className: "bg-yellow-100 text-yellow-800 border-yellow-200" };
+  } else if (formattedStatus.includes('on hold')) {
+    return { variant: "default" as const, className: "bg-orange-100 text-orange-800 border-orange-200" };
+  } else if (formattedStatus.includes('rejected')) {
+    return { variant: "destructive" as const, className: "bg-red-100 text-red-800 border-red-200" };
+  } else {
+    return { variant: "outline" as const, className: "bg-gray-100 text-gray-800 border-gray-200" };
+  }
+};
+
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
@@ -201,19 +228,11 @@ const fetchCandidateReports = async (params: {
     }
   });
 
-  const endpoint = `/api/reports/candidates?${queryParams}`;
-  console.log('🔍 Fetching candidate reports:', endpoint);
-  
+  const endpoint = `/api/reports/candidates?${queryParams}`;  
   try {
     const data = await api.get<CandidateReportResponse>(endpoint);
-    console.log('📊 Candidate reports response data:', data);
-    console.log('📊 Candidate reports results:', data?.data?.results);
-    if (data?.data?.results?.length > 0) {
-      console.log('📊 First candidate sample:', data.data.results[0]);
-    }
     return data;
   } catch (error) {
-    console.error('❌ Candidate reports fetch error:', error);
     throw error;
   }
 };
@@ -230,19 +249,12 @@ const fetchJobReports = async (params: {
     }
   });
 
-  const endpoint = `/api/reports/jobs?${queryParams}`;
-  console.log('🔍 Fetching job reports:', endpoint);
-  
+  const endpoint = `/api/reports/jobs?${queryParams}`;  
   try {
     const data = await api.get<JobReportResponse>(endpoint);
-    console.log('📊 Job reports response data:', data);
-    console.log('📊 Job reports results:', data?.data?.results);
-    if (data?.data?.results?.length > 0) {
-      console.log('📊 First job sample:', data.data.results[0]);
-    }
     return data;
   } catch (error) {
-    console.error('❌ Job reports fetch error:', error);
+    console.error(' Job reports fetch error:', error);
     throw error;
   }
 };
@@ -269,13 +281,11 @@ export default function ReportsPage() {
 
   useEffect(() => {
     setIsClient(true);
-    console.log('🚀 Reports page mounted with reportType:', reportType);
   }, [reportType]);
 
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
-      console.log('🔄 Auto-fetching data for:', { reportType });
       
       // Reset pagination when switching tabs
       setCurrentPage(1);
@@ -347,9 +357,7 @@ export default function ReportsPage() {
       });
       
       // Make API call to export endpoint
-      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;
-      console.log('🔍 Exporting candidates CSV:', endpoint);
-      
+      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;      
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
         headers: {
@@ -378,11 +386,8 @@ export default function ReportsPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      // Show success message (you can replace this with your toast/notification system)
-      console.log('✅ CSV exported successfully!');
-      
     } catch (error) {
-      console.error('❌ Export error:', error);
+      console.error(' Export error:', error);
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export CSV. Please try again.');
     } finally {
@@ -555,7 +560,7 @@ export default function ReportsPage() {
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge variant="outline" className="border-primary/20 text-primary">
-                          {job.currentStatus?.status || 'N/A'}
+                          {formatStatus(job.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -666,8 +671,11 @@ export default function ReportsPage() {
                         {firstJob?.job?.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="px-4 py-2">
-                           <Badge variant="outline" className="border-primary/20 text-primary">
-                          {firstJob?.currentStatus?.status || 'N/A'}
+                           <Badge 
+                             variant={getStatusBadgeStyle(firstJob?.currentStatus?.status).variant}
+                             className={getStatusBadgeStyle(firstJob?.currentStatus?.status).className}
+                           >
+                          {formatStatus(firstJob?.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -879,8 +887,11 @@ export default function ReportsPage() {
                       )}
                      </TableCell>
                      <TableCell className="px-4 py-2">
-                      <Badge variant="outline" className="border-primary/20 text-primary">
-                        {candidate.currentStatus}
+                      <Badge 
+                        variant={getStatusBadgeStyle(candidate.currentStatus).variant}
+                        className={getStatusBadgeStyle(candidate.currentStatus).className}
+                      >
+                        {formatStatus(candidate.currentStatus)}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-4 py-2">
@@ -1112,7 +1123,7 @@ export default function ReportsPage() {
                    variant="outline"
                    size="sm"
                    onClick={handleClearAll}
-                   className="h-7 px-2 text-xs"
+                   className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700"
                  >
                    Clear All
                  </Button>
@@ -1123,7 +1134,7 @@ export default function ReportsPage() {
                      placeholder="Search..."
                      value={searchQuery}
                      onChange={(e) => setSearchQuery(e.target.value)}
-                     className="w-full"
+                     className="w-full bg-amber-50 border-amber-200 focus:border-amber-400 focus:ring-amber-400"
                    />
                  </div>
                </div>

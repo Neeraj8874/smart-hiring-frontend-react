@@ -1430,7 +1430,6 @@ export const dashboardAPI = {
       const response = await api.get<{ success: boolean; data: DashboardAnalytics; message: string; error: any }>('/api/jobs/analytics');
       return response.data;
     } catch (error) {
-      console.error('Error fetching dashboard analytics:', error);
       // Return fallback data structure to prevent UI crashes
       return {
         success: true,
