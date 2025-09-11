@@ -134,6 +134,7 @@ const JOB_STATUSES = [
 
 export default function JobsPage() {
   const router = useRouter();
+  const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const { user } = useUser();
 
@@ -143,8 +144,16 @@ export default function JobsPage() {
   const [jobRoleFilter, setJobRoleFilter] = useState<string>("all");
   const [countryFilter, setCountryFilter] = useState<string>("all");
   const [customerFilter, setCustomerFilter] = useState<string>("all");
+  const [jobTypeFilter, setJobTypeFilter] = useState<string>("all");
   const [employmentTypeFilter, setEmploymentTypeFilter] = useState<string>("all");
   const [testRequiredFilter, setTestRequiredFilter] = useState<string>("all");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [seniorityLevelFilter, setSeniorityLevelFilter] = useState<string>("all");
+  const [domainFilter, setDomainFilter] = useState<string>("all");
+  const [createdAfter, setCreatedAfter] = useState<string>("");
+  const [createdBefore, setCreatedBefore] = useState<string>("");
+  const [updatedAfter, setUpdatedAfter] = useState<string>("");
+  const [updatedBefore, setUpdatedBefore] = useState<string>("");
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
@@ -168,9 +177,27 @@ export default function JobsPage() {
   const [showCloseJobConfirmation, setShowCloseJobConfirmation] = useState(false);
   const [isClosingJob, setIsClosingJob] = useState(false);
 
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchTerm(searchInput);
+    }, 500); // 500ms delay
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // Reset to first page when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
+    employmentTypeFilter, testRequiredFilter, departmentFilter, seniorityLevelFilter, domainFilter,
+    createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder
+  ]);
+
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
-    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, employmentTypeFilter, testRequiredFilter, sortBy, sortOrder],
+    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter, employmentTypeFilter, testRequiredFilter, departmentFilter, seniorityLevelFilter, domainFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder],
     queryFn: () => jobsAPI.fetchAll({
       page: currentPage,
       limit: pageSize,
@@ -179,8 +206,16 @@ export default function JobsPage() {
       jobRoleIds: jobRoleFilter !== "all" ? [jobRoleFilter] : undefined,
       countryIds: countryFilter !== "all" ? [countryFilter] : undefined,
       customerIds: customerFilter !== "all" ? [customerFilter] : undefined,
+      jobTypeIds: jobTypeFilter !== "all" ? [jobTypeFilter] : undefined,
       employmentTypeIds: employmentTypeFilter !== "all" ? [employmentTypeFilter] : undefined,
       isTestRequired: testRequiredFilter !== "all" ? testRequiredFilter === "true" : undefined,
+      departmentIds: departmentFilter !== "all" ? [departmentFilter] : undefined,
+      seniorityLevelIds: seniorityLevelFilter !== "all" ? [seniorityLevelFilter] : undefined,
+      domainIds: domainFilter !== "all" ? [domainFilter] : undefined,
+      createdAfter: createdAfter || undefined,
+      createdBefore: createdBefore || undefined,
+      updatedAfter: updatedAfter || undefined,
+      updatedBefore: updatedBefore || undefined,
       sortBy: sortBy,
       order: sortOrder,
     }),
@@ -212,6 +247,21 @@ export default function JobsPage() {
   const { data: domainsResponse } = useQuery({
     queryKey: ["domains"],
     queryFn: () => jobsMetaAPI.getDomains(),
+  });
+
+  const { data: jobTypesResponse } = useQuery({
+    queryKey: ["jobTypes"],
+    queryFn: () => jobsMetaAPI.getJobTypes(),
+  });
+
+  const { data: departmentsResponse } = useQuery({
+    queryKey: ["departments"],
+    queryFn: () => jobsMetaAPI.getDepartments(),
+  });
+
+  const { data: seniorityLevelsResponse } = useQuery({
+    queryKey: ["seniorityLevels"],
+    queryFn: () => jobsMetaAPI.getSeniorityLevels(),
   });
 
   // Fetch candidates for the selected job
@@ -260,6 +310,10 @@ export default function JobsPage() {
   const countries = getDataFromResponse(countriesResponse) as MetadataItem[];
   const customers = getDataFromResponse(customersResponse) as MetadataItem[];
   const employmentTypes = getDataFromResponse(employmentTypesResponse) as MetadataItem[];
+  const domains = getDataFromResponse(domainsResponse) as MetadataItem[];
+  const jobTypes = getDataFromResponse(jobTypesResponse) as MetadataItem[];
+  const departments = getDataFromResponse(departmentsResponse) as MetadataItem[];
+  const seniorityLevels = getDataFromResponse(seniorityLevelsResponse) as MetadataItem[];
 
   // Extract jobs from the nested response structure with better error handling
   const jobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
@@ -434,13 +488,22 @@ export default function JobsPage() {
             variant="outline"
             size="sm"
             onClick={() => {
+              setSearchInput("");
               setSearchTerm("");
               setStatusFilter("all");
               setJobRoleFilter("all");
               setCountryFilter("all");
               setCustomerFilter("all");
+              setJobTypeFilter("all");
               setEmploymentTypeFilter("all");
               setTestRequiredFilter("all");
+              setDepartmentFilter("all");
+              setSeniorityLevelFilter("all");
+              setDomainFilter("all");
+              setCreatedAfter("");
+              setCreatedBefore("");
+              setUpdatedAfter("");
+              setUpdatedBefore("");
               setSortBy("createdAt");
               setSortOrder("desc");
             }}
@@ -452,25 +515,67 @@ export default function JobsPage() {
 
         {/* Search and Quick Filters Row */}
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 mb-3">
-          <div className="relative flex-1 min-w-0">
+          <div className="relative flex-1 sm:flex-none sm:w-64">
             <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-muted-foreground" />
             <Input
               placeholder="Search jobs..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
               className="pl-7 h-8 text-sm"
             />
           </div>
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={jobRoleFilter} onValueChange={setJobRoleFilter}>
             <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Status" />
+              <SelectValue placeholder="Job Role" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              {JOB_STATUSES.map((status) => (
-                <SelectItem key={status.value} value={status.value}>
-                  {status.label}
+              <SelectItem value="all">All Roles</SelectItem>
+              {Array.isArray(jobRoles) && jobRoles.map((role) => (
+                <SelectItem key={role.id} value={role.id}>
+                  {role.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={countryFilter} onValueChange={setCountryFilter}>
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
+              <SelectValue placeholder="Country" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Countries</SelectItem>
+              {Array.isArray(countries) && countries.map((country) => (
+                <SelectItem key={country.id} value={country.id}>
+                  {country.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={customerFilter} onValueChange={setCustomerFilter}>
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
+              <SelectValue placeholder="Customer" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Customers</SelectItem>
+              {Array.isArray(customers) && customers.map((customer) => (
+                <SelectItem key={customer.id} value={customer.id}>
+                  {customer.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={jobTypeFilter} onValueChange={setJobTypeFilter}>
+            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
+              <SelectValue placeholder="Job Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Job Types</SelectItem>
+              {Array.isArray(jobTypes) && jobTypes.map((jobType) => (
+                <SelectItem key={jobType.id} value={jobType.id}>
+                  {jobType.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -483,9 +588,10 @@ export default function JobsPage() {
             <SelectContent>
               <SelectItem value="createdAt">Date Created</SelectItem>
               <SelectItem value="updatedAt">Last Updated</SelectItem>
-              <SelectItem value="jobRole.name">Job Role</SelectItem>
-              <SelectItem value="customer.name">Customer</SelectItem>
-              <SelectItem value="country.name">Country</SelectItem>
+              <SelectItem value="jobRoleIds">Job Role</SelectItem>
+              <SelectItem value="countryIds">Country</SelectItem>
+              <SelectItem value="customerIds">Customer</SelectItem>
+              <SelectItem value="jobTypeIds">Job Type</SelectItem>
             </SelectContent>
           </Select>
 
@@ -501,18 +607,18 @@ export default function JobsPage() {
 
         {/* Advanced Filters */}
         {showFilters && (
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 pt-3 border-t">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pt-3 border-t">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Job Role</label>
-              <Select value={jobRoleFilter} onValueChange={setJobRoleFilter}>
+              <label className="text-xs font-medium text-muted-foreground">Department</label>
+              <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All roles" />
+                  <SelectValue placeholder="All departments" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All roles</SelectItem>
-                  {Array.isArray(jobRoles) && jobRoles.map((role) => (
-                    <SelectItem key={role.id} value={role.id}>
-                      {role.name}
+                  <SelectItem value="all">All departments</SelectItem>
+                  {Array.isArray(departments) && departments.map((department) => (
+                    <SelectItem key={department.id} value={department.id}>
+                      {department.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -520,16 +626,16 @@ export default function JobsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Customer</label>
-              <Select value={customerFilter} onValueChange={setCustomerFilter}>
+              <label className="text-xs font-medium text-muted-foreground">Seniority Level</label>
+              <Select value={seniorityLevelFilter} onValueChange={setSeniorityLevelFilter}>
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All customers" />
+                  <SelectValue placeholder="All seniority levels" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All customers</SelectItem>
-                  {Array.isArray(customers) && customers.map((customer) => (
-                    <SelectItem key={customer.id} value={customer.id}>
-                      {customer.name}
+                  <SelectItem value="all">All seniority levels</SelectItem>
+                  {Array.isArray(seniorityLevels) && seniorityLevels.map((level) => (
+                    <SelectItem key={level.id} value={level.id}>
+                      {level.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -537,16 +643,16 @@ export default function JobsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Country</label>
-              <Select value={countryFilter} onValueChange={setCountryFilter}>
+              <label className="text-xs font-medium text-muted-foreground">Domain</label>
+              <Select value={domainFilter} onValueChange={setDomainFilter}>
                 <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All countries" />
+                  <SelectValue placeholder="All domains" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All countries</SelectItem>
-                  {Array.isArray(countries) && countries.map((country) => (
-                    <SelectItem key={country.id} value={country.id}>
-                      {country.name}
+                  <SelectItem value="all">All domains</SelectItem>
+                  {Array.isArray(domains) && domains.map((domain) => (
+                    <SelectItem key={domain.id} value={domain.id}>
+                      {domain.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -554,41 +660,51 @@ export default function JobsPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Employment Type</label>
-              <Select value={employmentTypeFilter} onValueChange={setEmploymentTypeFilter}>
-                <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All types" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All types</SelectItem>
-                  {Array.isArray(employmentTypes) && employmentTypes.map((type) => (
-                    <SelectItem key={type.id} value={type.id}>
-                      {type.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <label className="text-xs font-medium text-muted-foreground">Created After</label>
+              <Input
+                type="date"
+                value={createdAfter}
+                onChange={(e) => setCreatedAfter(e.target.value)}
+                className="h-8"
+              />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Test Required</label>
-              <Select value={testRequiredFilter} onValueChange={setTestRequiredFilter}>
-                <SelectTrigger className="h-8">
-                  <SelectValue placeholder="All jobs" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All jobs</SelectItem>
-                  <SelectItem value="true">Test Required</SelectItem>
-                  <SelectItem value="false">No Test Required</SelectItem>
-                </SelectContent>
-              </Select>
+              <label className="text-xs font-medium text-muted-foreground">Created Before</label>
+              <Input
+                type="date"
+                value={createdBefore}
+                onChange={(e) => setCreatedBefore(e.target.value)}
+                className="h-8"
+              />
             </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Updated After</label>
+              <Input
+                type="date"
+                value={updatedAfter}
+                onChange={(e) => setUpdatedAfter(e.target.value)}
+                className="h-8"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-muted-foreground">Updated Before</label>
+              <Input
+                type="date"
+                value={updatedBefore}
+                onChange={(e) => setUpdatedBefore(e.target.value)}
+                className="h-8"
+              />
+            </div>
+
           </div>
         )}
       </Card>
 
       {/* Results Summary */}
-      {(searchTerm || statusFilter !== "all" || jobRoleFilter !== "all" || countryFilter !== "all" || customerFilter !== "all" || employmentTypeFilter !== "all" || testRequiredFilter !== "all") && (
+      {(searchTerm || statusFilter !== "all" || jobRoleFilter !== "all" || countryFilter !== "all" || customerFilter !== "all" || jobTypeFilter !== "all" || employmentTypeFilter !== "all" || testRequiredFilter !== "all" || departmentFilter !== "all" || seniorityLevelFilter !== "all" || domainFilter !== "all" || createdAfter || createdBefore || updatedAfter || updatedBefore) && (
         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {filteredJobs.length} of {total} jobs</span>
@@ -617,9 +733,49 @@ export default function JobsPage() {
                 Customer: {getCustomerName(customerFilter)}
               </Badge>
             )}
+            {jobTypeFilter !== "all" && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Job Type: {jobTypes.find((t: any) => t.id === jobTypeFilter)?.name}
+              </Badge>
+            )}
             {employmentTypeFilter !== "all" && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Type: {employmentTypes.find((t: any) => t.id === employmentTypeFilter)?.name}
+              </Badge>
+            )}
+            {departmentFilter !== "all" && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Department: {departments.find((d: any) => d.id === departmentFilter)?.name}
+              </Badge>
+            )}
+            {seniorityLevelFilter !== "all" && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Seniority: {seniorityLevels.find((s: any) => s.id === seniorityLevelFilter)?.name}
+              </Badge>
+            )}
+            {domainFilter !== "all" && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Domain: {domains.find((d: any) => d.id === domainFilter)?.name}
+              </Badge>
+            )}
+            {createdAfter && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Created After: {createdAfter}
+              </Badge>
+            )}
+            {createdBefore && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Created Before: {createdBefore}
+              </Badge>
+            )}
+            {updatedAfter && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Updated After: {updatedAfter}
+              </Badge>
+            )}
+            {updatedBefore && (
+              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
+                Updated Before: {updatedBefore}
               </Badge>
             )}
             {testRequiredFilter !== "all" && (
@@ -724,7 +880,7 @@ export default function JobsPage() {
                                   <span className="hidden sm:inline">•</span>
                                   <span>{job.candidateAnalytics?.interviewed || 0} interviews</span>
                                   <span className="hidden sm:inline">•</span>
-                                  <span>{job.openPositions || 0} open positions</span>
+                                  <span>{job.totalPositions || 0} total positions</span>
                                 </div>
                               </div>
                             </div>
@@ -816,7 +972,7 @@ export default function JobsPage() {
                                       )}
                                       
                                       {/* Mark as Closed Button - Only show for Open status */}
-                                      {selectedJob.currentStatus?.status === 'OPEN' && (
+                                      {/* {selectedJob.currentStatus?.status === 'OPEN' && (
                                         <Button
                                           variant="destructive"
                                           size="sm"
@@ -827,7 +983,7 @@ export default function JobsPage() {
                                           <X className="h-3 w-3 mr-1" />
                                           {isClosingJob ? 'Closing...' : 'Mark as Closed'}
                                         </Button>
-                                      )}
+                                      )} */}
                                     </div>
                                     <div className="flex items-center gap-3 text-muted-foreground text-base sm:text-lg">
                                       <span>{selectedJob.customer?.name || getCustomerName(selectedJob.customerId) || 'No customer'}</span>
@@ -900,9 +1056,9 @@ export default function JobsPage() {
                                         <Briefcase className="h-4 w-4 text-primary" />
                                       </div>
                                       <div>
-                                        <p className="text-xs text-muted-foreground font-medium">Open Positions</p>
+                                        <p className="text-xs text-muted-foreground font-medium">Total Positions</p>
                                         <p className="text-lg font-bold text-foreground">
-                                          {selectedJob.openPositions || 0}
+                                          {selectedJob.totalPositions || 0}
                                         </p>
                                       </div>
                                     </div>
@@ -1179,11 +1335,11 @@ export default function JobsPage() {
                                         {isSendingTests ? 'Sending...' : `Send (${selectedCandidates.size})`}
                                       </span>
                                     </Button>
-                                    <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
+                                    {/* <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
                                       <Upload className="h-4 w-4 mr-2" />
                                       <span className="hidden sm:inline">Upload Resume</span>
                                       <span className="sm:hidden">Upload</span>
-                                    </Button>
+                                    </Button> */}
                                   </div>
                                 </div>
 

@@ -278,16 +278,16 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           </div>
 
           <div className="flex-1 min-w-0">
-            <Label htmlFor="openPositions" className="text-sm font-medium">
-              Open Positions
+            <Label htmlFor="totalPositions" className="text-sm font-medium">
+              Total Positions
             </Label>
             <Input
-              id="openPositions"
+              id="totalPositions"
               type="number"
               min="1"
               placeholder="Enter number of positions"
-              value={data.openPositions || 1}
-              onChange={(e) => onUpdate({ openPositions: parseInt(e.target.value) || 1 })}
+              value={data.totalPositions || 1}
+              onChange={(e) => onUpdate({ totalPositions: parseInt(e.target.value) || 1 })}
               className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full"
             />
           </div>

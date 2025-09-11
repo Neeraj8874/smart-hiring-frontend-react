@@ -76,7 +76,7 @@ export default function CreateJobPage() {
     employmentType: "",
     department: "",
     benefitsPerks: [],
-    openPositions: 1,
+    totalPositions: 1,
     minQualifications: [],
     minSalary: undefined,
     maxSalary: undefined,
@@ -293,7 +293,7 @@ export default function CreateJobPage() {
           minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
           departmentId: jobData.department || undefined,
           benefitsPerks: jobData.benefitsPerks || undefined,
-          openPositions: jobData.openPositions || undefined
+          totalPositions: jobData.totalPositions || undefined
         }
       };
 
@@ -334,7 +334,7 @@ export default function CreateJobPage() {
         departmentId: jobData.department || undefined,
         domainId: jobData.companyIndustry || undefined,
         benefitsPerksId: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks[0] : undefined,
-        openPositions: jobData.openPositions || undefined,
+        totalPositions: jobData.totalPositions || undefined,
         keyResp: jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? jobData.keyResponsibilities : undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
           skillId: skill.skillId,

@@ -142,7 +142,7 @@ export interface Job {
   projectId?: string;
   isActive: boolean;
   isTestRequired: boolean;
-  openPositions?: number;
+  totalPositions?: number;
   employmentTypeId?: string;
   workingConditionId?: string;
   currentStatusId: string;
@@ -639,7 +639,7 @@ export const jobsAPI = {
     domainId?: string;
     departmentId?: string;
     keyResp?: string[];
-    openPositions?: number;
+    totalPositions?: number;
     benefitsPerksIds?: string[];
     jobSummary?: string;
     employmentTypeId?: string;
@@ -672,7 +672,7 @@ export const jobsAPI = {
     departmentId?: string;
     domainId?: string;
     benefitsPerksId?: string;
-    openPositions?: number;
+    totalPositions?: number;
     keyResp?: string[];
     projectId?: string;
     skills?: Array<{
@@ -717,7 +717,7 @@ export const jobsAPI = {
     departmentId?: string;
     domainId?: string;
     benefitsPerksId?: string;
-    openPositions?: number;
+    totalPositions?: number;
     keyResp?: string[];
     projectId?: string;
     skills?: Array<{
@@ -774,58 +774,102 @@ export const jobsAPI = {
   },
 
   fetchAll: async (params: {
+    // Pagination
     page?: number;
     limit?: number;
-    search?: string;
+    
+    // Search
+    search?: string | string[];
+    
+    // Multi-select filters (arrays of IDs)
     jobRoleIds?: string[];
+    jobTypeIds?: string[];
+    customerIds?: string[];
     countryIds?: string[];
     skillIds?: string[];
-    skillTypes?: string[];
+    skillLevelIds?: string[];
+    qualificationIds?: string[];
+    employmentTypeIds?: string[];
+    seniorityLevelIds?: string[];
+    departmentIds?: string[];
+    domainIds?: string[];
+    benefitsPerksIds?: string[];
     statuses?: string[];
+    
+    // Range filters
     minSalary?: number;
     maxSalary?: number;
-    isTestRequired?: boolean;
-    hasJobDetails?: boolean;
-    sortBy?: string;
-    order?: 'asc' | 'desc';
-    skillLevelIds?: string[];
     minSkillExp?: number;
     maxSkillExp?: number;
-    qualificationIds?: string[];
-    customerIds?: string[];
+    minTotalPositions?: number;
+    maxTotalPositions?: number;
+    
+    // Boolean filters
+    isActive?: boolean;
+    isTestRequired?: boolean;
+    hasJobDetails?: boolean;
+    hasSkills?: boolean;
+    hasQualifications?: boolean;
+    
+    // Date range filters (ISO date strings)
     createdAfter?: string;
     createdBefore?: string;
-    hasQualifications?: boolean;
-    employmentTypeIds?: string[];
-    workingConditionIds?: string[];
-    domainIds?: string[];
+    updatedAfter?: string;
+    updatedBefore?: string;
+    
+    // Skill type filter
+    skillTypes?: string[];
+    
+    // Sorting
+    sortBy?: string;
+    order?: 'asc' | 'desc';
+    
+    // Additional options
+    includeInactive?: boolean;
+    fields?: string[];
   }) => {
-    // Convert params to query string for GET request
-    const searchParams = new URLSearchParams();
-    Object.entries(params).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        if (Array.isArray(value)) {
-          value.forEach(v => searchParams.append(key, v));
-        } else {
-          searchParams.append(key, value.toString());
-        }
-      }
-    });
-    const query = searchParams.toString() ? `?${searchParams.toString()}` : '';
-
-    return api.get<{
+    return api.post<{
       success: boolean;
       data: {
         pagination: { page: number; limit: number; totalPages: number; totalItems: number; hasNextPage: boolean; hasPrevPage: boolean };
-        appliedFilters: Record<string, unknown>;
-        sorting: Record<string, unknown>;
-        summary: Record<string, unknown>;
+        appliedFilters: {
+          search?: string[];
+          jobRoleIds?: string[];
+          customerIds?: string[];
+          statuses?: string[];
+          salaryRange?: { min: number; max: number };
+          skillExperienceRange?: { min: number; max: number };
+          dateRanges?: {
+            created?: { after: string | null; before: string | null };
+            updated?: { after: string | null; before: string | null };
+          };
+          booleanFilters?: {
+            isActive?: boolean;
+            isTestRequired?: boolean;
+            hasJobDetails?: boolean;
+            hasSkills?: boolean;
+            hasQualifications?: boolean;
+            includeInactive?: boolean;
+          };
+        };
+        sorting: {
+          sortBy: string;
+          order: string;
+        };
+        summary: {
+          totalJobs: number;
+          activeJobs: number;
+          jobsWithTests: number;
+        };
         jobs: Job[];
-        filters: Record<string, unknown>;
+        filters: {
+          jobRoles: Array<{ id: string; name: string }>;
+          countries: Array<{ id: string; name: string }>;
+          customers: Array<{ id: string; name: string }>;
+        };
       };
       message: string;
-      error: Record<string, unknown>;
-    }>(`/api/jobs${query}`);
+    }>('/api/jobs/fetch', params);
   },
 
   getPreview: async (params?: { page?: number; limit?: number }) => {

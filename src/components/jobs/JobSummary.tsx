@@ -392,9 +392,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </p>
             </div>
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Open Positions</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Total Positions</Label>
               <p className="text-sm font-medium mt-1">
-                {data.openPositions || 1}
+                {data.totalPositions || 1}
               </p>
             </div>
           </div>
