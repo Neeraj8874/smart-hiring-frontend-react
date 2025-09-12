@@ -102,7 +102,7 @@ interface JobResult {
   country: Country;
   jobType: JobType;
   customer: Customer;
-  openPosition: number;
+  totalPosition: number;
   employmentType: EmploymentType;
   workingCondition: WorkingCondition;
   currentStatus: CurrentStatus;
@@ -254,7 +254,6 @@ const fetchJobReports = async (params: {
     const data = await api.get<JobReportResponse>(endpoint);
     return data;
   } catch (error) {
-    console.error(' Job reports fetch error:', error);
     throw error;
   }
 };
@@ -387,7 +386,6 @@ export default function ReportsPage() {
       window.URL.revokeObjectURL(url);
       
     } catch (error) {
-      console.error(' Export error:', error);
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export CSV. Please try again.');
     } finally {
@@ -416,7 +414,6 @@ export default function ReportsPage() {
       
       // Make API call to export endpoint
       const endpoint = `/api/reports/jobs/export?${queryParams.toString()}`;
-      console.log('🔍 Exporting jobs CSV:', endpoint);
       
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
@@ -447,10 +444,8 @@ export default function ReportsPage() {
       window.URL.revokeObjectURL(url);
       
       // Show success message (you can replace this with your toast/notification system)
-      console.log('✅ Jobs CSV exported successfully!');
       
     } catch (error) {
-      console.error('❌ Job export error:', error);
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export jobs CSV. Please try again.');
     } finally {
@@ -514,23 +509,13 @@ export default function ReportsPage() {
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                  <TableHead className="font-semibold text-foreground px-4 py-3">Open Position</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Position</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
-                  // Debug logging to see the actual data structure
-                  console.log('🔍 Job data:', {
-                    jobId: job.id,
-                    jobRole: job.jobRole,
-                    jobType: job.jobType,
-                    customer: job.customer,
-                    openPosition: job.openPosition,
-                    totalApplied: job.totalApplied,
-                    currentStatus: job.currentStatus
-                  });
                   
                   return (
                        <TableRow 
@@ -553,7 +538,7 @@ export default function ReportsPage() {
                         {job.customer?.projects?.[0]?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {job.openPosition || 0}
+                        {job.totalPosition || 0}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalApplied || 0}
@@ -626,26 +611,6 @@ export default function ReportsPage() {
                    <TableBody>
                 {results.map((candidate: CandidateResult, index: number) => {
                   const firstJob = candidate.candidateJobs?.[0];
-                                    
-                  // Debug logging to see the actual data structure
-                  console.log('🔍 Candidate data:', {
-                    candidateId: candidate.id,
-                    firstName: candidate.firstName,
-                    lastName: candidate.lastName,
-                    email: candidate.email,
-                    candidateJobs: candidate.candidateJobs?.length || 0,
-                    firstJob: firstJob ? {
-                      id: firstJob.id,
-                      jobId: firstJob.jobId,
-                      job: firstJob.job ? {
-                        id: firstJob.job.id,
-                        customer: firstJob.job.customer,
-                        jobRole: firstJob.job.jobRole
-                      } : null,
-                      currentStatus: firstJob.currentStatus,
-                      testReports: firstJob.testReports?.length || 0
-                    } : null
-                  });
                   
                   return (
                        <TableRow 
