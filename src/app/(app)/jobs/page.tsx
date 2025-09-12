@@ -150,9 +150,6 @@ export default function JobsPage() {
   const [jobTypeFilter, setJobTypeFilter] = useState<string[]>([]);
   const [employmentTypeFilter, setEmploymentTypeFilter] = useState<string[]>([]);
   const [testRequiredFilter, setTestRequiredFilter] = useState<string>("all");
-  const [departmentFilter, setDepartmentFilter] = useState<string[]>([]);
-  const [seniorityLevelFilter, setSeniorityLevelFilter] = useState<string[]>([]);
-  const [domainFilter, setDomainFilter] = useState<string[]>([]);
   const [createdAfter, setCreatedAfter] = useState<string>("");
   const [createdBefore, setCreatedBefore] = useState<string>("");
   const [updatedAfter, setUpdatedAfter] = useState<string>("");
@@ -194,13 +191,13 @@ export default function JobsPage() {
     setCurrentPage(1);
   }, [
     searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
-    employmentTypeFilter, testRequiredFilter, departmentFilter, seniorityLevelFilter, domainFilter,
+    employmentTypeFilter, testRequiredFilter,
     createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder
   ]);
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
-    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter, employmentTypeFilter, testRequiredFilter, departmentFilter, seniorityLevelFilter, domainFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder],
+    queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter, employmentTypeFilter, testRequiredFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder],
     queryFn: () => jobsAPI.fetchAll({
       page: currentPage,
       limit: pageSize,
@@ -212,9 +209,6 @@ export default function JobsPage() {
       jobTypeIds: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
       employmentTypeIds: employmentTypeFilter.length > 0 ? employmentTypeFilter : undefined,
       isTestRequired: testRequiredFilter !== "all" ? testRequiredFilter === "true" : undefined,
-      departmentIds: departmentFilter.length > 0 ? departmentFilter : undefined,
-      seniorityLevelIds: seniorityLevelFilter.length > 0 ? seniorityLevelFilter : undefined,
-      domainIds: domainFilter.length > 0 ? domainFilter : undefined,
       createdAfter: createdAfter || undefined,
       createdBefore: createdBefore || undefined,
       updatedAfter: updatedAfter || undefined,
@@ -247,25 +241,13 @@ export default function JobsPage() {
     queryFn: () => jobsMetaAPI.getEmploymentTypes(),
   });
 
-  const { data: domainsResponse } = useQuery({
-    queryKey: ["domains"],
-    queryFn: () => jobsMetaAPI.getDomains(),
-  });
 
   const { data: jobTypesResponse } = useQuery({
     queryKey: ["jobTypes"],
     queryFn: () => jobsMetaAPI.getJobTypes(),
   });
 
-  const { data: departmentsResponse } = useQuery({
-    queryKey: ["departments"],
-    queryFn: () => jobsMetaAPI.getDepartments(),
-  });
 
-  const { data: seniorityLevelsResponse } = useQuery({
-    queryKey: ["seniorityLevels"],
-    queryFn: () => jobsMetaAPI.getSeniorityLevels(),
-  });
 
   // Fetch candidates for the selected job
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
@@ -313,10 +295,7 @@ export default function JobsPage() {
   const countries = getDataFromResponse(countriesResponse) as MetadataItem[];
   const customers = getDataFromResponse(customersResponse) as MetadataItem[];
   const employmentTypes = getDataFromResponse(employmentTypesResponse) as MetadataItem[];
-  const domains = getDataFromResponse(domainsResponse) as MetadataItem[];
   const jobTypes = getDataFromResponse(jobTypesResponse) as MetadataItem[];
-  const departments = getDataFromResponse(departmentsResponse) as MetadataItem[];
-  const seniorityLevels = getDataFromResponse(seniorityLevelsResponse) as MetadataItem[];
 
   // Extract jobs from the nested response structure with better error handling
   const jobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
@@ -352,13 +331,6 @@ export default function JobsPage() {
     return countries.find(country => country.id === countryId)?.name || 'Unknown Country';
   };
 
-  const getDomainName = (domainId: string) => {
-    const domains = getDataFromResponse(domainsResponse) as MetadataItem[];
-    if (!Array.isArray(domains)) {
-      return 'Unknown Domain';
-    }
-    return domains.find(domain => domain.id === domainId)?.name || 'Unknown Domain';
-  };
 
   const getStatusBadge = (status: string) => {
     const statusConfig = JOB_STATUSES.find(s => s.value === status);
@@ -500,9 +472,6 @@ export default function JobsPage() {
               setJobTypeFilter([]);
               setEmploymentTypeFilter([]);
               setTestRequiredFilter("all");
-              setDepartmentFilter([]);
-              setSeniorityLevelFilter([]);
-              setDomainFilter([]);
               setCreatedAfter("");
               setCreatedBefore("");
               setUpdatedAfter("");
@@ -743,155 +712,6 @@ export default function JobsPage() {
         {/* Advanced Filters */}
         {showFilters && (
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 pt-3 border-t">
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Department</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    className="w-full h-8 justify-between"
-                  >
-                    {departmentFilter.length === 0
-                      ? "All departments"
-                      : departmentFilter.length === 1
-                      ? departments.find((dept) => dept.id === departmentFilter[0])?.name
-                      : `${departmentFilter.length} selected`}
-                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[200px] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search departments..." />
-                    <CommandGroup>
-                      {Array.isArray(departments) && departments.length > 0 ? departments.map((department) => (
-                        <div
-                          key={department.id}
-                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                          onClick={() => {
-                            if (departmentFilter.includes(department.id)) {
-                              setDepartmentFilter(departmentFilter.filter(id => id !== department.id));
-                            } else {
-                              setDepartmentFilter([...departmentFilter, department.id]);
-                            }
-                          }}
-                        >
-                          <Checkbox
-                            checked={departmentFilter.includes(department.id)}
-                            onChange={() => {}}
-                          />
-                          <span className="text-sm">{department.name}</span>
-                        </div>
-                      )) : (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                          No departments available
-                        </div>
-                      )}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Seniority Level</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    className="w-full h-8 justify-between"
-                  >
-                    {seniorityLevelFilter.length === 0
-                      ? "All seniority levels"
-                      : seniorityLevelFilter.length === 1
-                      ? seniorityLevels.find((level) => level.id === seniorityLevelFilter[0])?.name
-                      : `${seniorityLevelFilter.length} selected`}
-                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[200px] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search seniority levels..." />
-                    <CommandGroup>
-                      {Array.isArray(seniorityLevels) && seniorityLevels.length > 0 ? seniorityLevels.map((level) => (
-                        <div
-                          key={level.id}
-                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                          onClick={() => {
-                            if (seniorityLevelFilter.includes(level.id)) {
-                              setSeniorityLevelFilter(seniorityLevelFilter.filter(id => id !== level.id));
-                            } else {
-                              setSeniorityLevelFilter([...seniorityLevelFilter, level.id]);
-                            }
-                          }}
-                        >
-                          <Checkbox
-                            checked={seniorityLevelFilter.includes(level.id)}
-                            onChange={() => {}}
-                          />
-                          <span className="text-sm">{level.name}</span>
-                        </div>
-                      )) : (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                          No seniority levels available
-                        </div>
-                      )}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground">Domain</label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    className="w-full h-8 justify-between"
-                  >
-                    {domainFilter.length === 0
-                      ? "All domains"
-                      : domainFilter.length === 1
-                      ? domains.find((domain) => domain.id === domainFilter[0])?.name
-                      : `${domainFilter.length} selected`}
-                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[200px] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search domains..." />
-                    <CommandGroup>
-                      {Array.isArray(domains) && domains.length > 0 ? domains.map((domain) => (
-                        <div
-                          key={domain.id}
-                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                          onClick={() => {
-                            if (domainFilter.includes(domain.id)) {
-                              setDomainFilter(domainFilter.filter(id => id !== domain.id));
-                            } else {
-                              setDomainFilter([...domainFilter, domain.id]);
-                            }
-                          }}
-                        >
-                          <Checkbox
-                            checked={domainFilter.includes(domain.id)}
-                            onChange={() => {}}
-                          />
-                          <span className="text-sm">{domain.name}</span>
-                        </div>
-                      )) : (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                          No domains available
-                        </div>
-                      )}
-                    </CommandGroup>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
 
             <div className="space-y-1">
               <label className="text-xs font-medium text-muted-foreground">Created After</label>
@@ -938,7 +758,7 @@ export default function JobsPage() {
       </Card>
 
       {/* Results Summary */}
-      {(searchTerm || statusFilter.length > 0 || jobRoleFilter.length > 0 || countryFilter.length > 0 || customerFilter.length > 0 || jobTypeFilter.length > 0 || employmentTypeFilter.length > 0 || testRequiredFilter !== "all" || departmentFilter.length > 0 || seniorityLevelFilter.length > 0 || domainFilter.length > 0 || createdAfter || createdBefore || updatedAfter || updatedBefore) && (
+      {(searchTerm || statusFilter.length > 0 || jobRoleFilter.length > 0 || countryFilter.length > 0 || customerFilter.length > 0 || jobTypeFilter.length > 0 || employmentTypeFilter.length > 0 || testRequiredFilter !== "all" || createdAfter || createdBefore || updatedAfter || updatedBefore) && (
         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {filteredJobs.length} of {total} jobs</span>
@@ -975,21 +795,6 @@ export default function JobsPage() {
             {employmentTypeFilter.length > 0 && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
                 Type: {employmentTypeFilter.length === 1 ? employmentTypes.find((t: any) => t.id === employmentTypeFilter[0])?.name : `${employmentTypeFilter.length} selected`}
-              </Badge>
-            )}
-            {departmentFilter.length > 0 && (
-              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Department: {departmentFilter.length === 1 ? departments.find((d: any) => d.id === departmentFilter[0])?.name : `${departmentFilter.length} selected`}
-              </Badge>
-            )}
-            {seniorityLevelFilter.length > 0 && (
-              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Seniority: {seniorityLevelFilter.length === 1 ? seniorityLevels.find((s: any) => s.id === seniorityLevelFilter[0])?.name : `${seniorityLevelFilter.length} selected`}
-              </Badge>
-            )}
-            {domainFilter.length > 0 && (
-              <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Domain: {domainFilter.length === 1 ? domains.find((d: any) => d.id === domainFilter[0])?.name : `${domainFilter.length} selected`}
               </Badge>
             )}
             {createdAfter && (
