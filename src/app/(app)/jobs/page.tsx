@@ -919,7 +919,7 @@ export default function JobsPage() {
                                   <span className="hidden sm:inline">•</span>
                                   <span>{job.candidateAnalytics?.interviewed || 0} interviews</span>
                                   <span className="hidden sm:inline">•</span>
-                                  <span>{job.totalPositions || 0} total positions</span>
+                                  <span>{job.openPositions || 0} open positions</span>
                                 </div>
                               </div>
                             </div>
@@ -1095,9 +1095,9 @@ export default function JobsPage() {
                                         <Briefcase className="h-4 w-4 text-primary" />
                                       </div>
                                       <div>
-                                        <p className="text-xs text-muted-foreground font-medium">Total Positions</p>
+                                        <p className="text-xs text-muted-foreground font-medium">Open Positions</p>
                                         <p className="text-lg font-bold text-foreground">
-                                          {selectedJob.totalPositions || 0}
+                                          {selectedJob.openPositions || 0}
                                         </p>
                                       </div>
                                     </div>
