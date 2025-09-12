@@ -20,7 +20,7 @@ export interface JobFormData {
   employmentType: string;
   department: string;
   benefitsPerks: string[];
-  openPositions: number;
+  totalPositions: number;
   minQualifications: string[];
   minSalary?: number;
   maxSalary?: number;

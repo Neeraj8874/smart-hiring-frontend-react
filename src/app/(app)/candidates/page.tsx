@@ -84,6 +84,9 @@ import {
 } from "lucide-react";
 import { candidatesAPI, jobsMetaAPI, type Candidate } from "@/lib/api-services";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput } from "@/components/ui/command";
+import { ChevronDown } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -146,10 +149,10 @@ export default function CandidatesPage() {
   const [pageSize, setPageSize] = useState(10);
   const [searchInput, setSearchInput] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [jobRoleFilter, setJobRoleFilter] = useState("all");
-  const [customerFilter, setCustomerFilter] = useState("all");
-  const [countryFilter, setCountryFilter] = useState("all");
-  const [jobTypeFilter, setJobTypeFilter] = useState("all");
+  const [jobRoleFilter, setJobRoleFilter] = useState<string[]>([]);
+  const [customerFilter, setCustomerFilter] = useState<string[]>([]);
+  const [countryFilter, setCountryFilter] = useState<string[]>([]);
+  const [jobTypeFilter, setJobTypeFilter] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState("updatedAt");
   const [sortOrder, setSortOrder] = useState("desc");
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
@@ -167,10 +170,10 @@ export default function CandidatesPage() {
       page: currentPage,
       limit: pageSize,
       search: searchTerm || undefined,
-      countryIds: countryFilter !== "all" ? [countryFilter] : undefined,
-      customerIds: customerFilter !== "all" ? [customerFilter] : undefined,
-      jobRoleIds: jobRoleFilter !== "all" ? [jobRoleFilter] : undefined,
-      jobTypeIds: jobTypeFilter !== "all" ? [jobTypeFilter] : undefined,
+      countryIds: countryFilter.length > 0 ? countryFilter : undefined,
+      customerIds: customerFilter.length > 0 ? customerFilter : undefined,
+      jobRoleIds: jobRoleFilter.length > 0 ? jobRoleFilter : undefined,
+      jobTypeIds: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
       sortBy: sortBy,
       order: sortOrder as 'asc' | 'desc',
     }),
@@ -483,10 +486,10 @@ export default function CandidatesPage() {
             onClick={() => {
               setSearchInput("");
               setSearchTerm("");
-              setJobRoleFilter("all");
-              setCountryFilter("all");
-              setCustomerFilter("all");
-              setJobTypeFilter("all");
+              setJobRoleFilter([]);
+              setCountryFilter([]);
+              setCustomerFilter([]);
+              setJobTypeFilter([]);
               setSortBy("updatedAt");
               setSortOrder("desc");
             }}
@@ -508,61 +511,193 @@ export default function CandidatesPage() {
             />
           </div>
 
-          <Select value={jobRoleFilter} onValueChange={setJobRoleFilter}>
-            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Job Role" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Roles</SelectItem>
-              {Array.isArray(jobRoles) && jobRoles.map((role) => (
-                <SelectItem key={role.id} value={role.id}>
-                  {role.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+              >
+                {jobRoleFilter.length === 0
+                  ? "Job Role"
+                  : jobRoleFilter.length === 1
+                  ? jobRoles.find((role: any) => role.id === jobRoleFilter[0])?.name
+                  : `${jobRoleFilter.length} selected`}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0">
+              <Command>
+                <CommandInput placeholder="Search roles..." />
+                <CommandGroup>
+                  {Array.isArray(jobRoles) && jobRoles.length > 0 ? jobRoles.map((role) => (
+                    <div
+                      key={role.id}
+                      className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                      onClick={() => {
+                        if (jobRoleFilter.includes(role.id)) {
+                          setJobRoleFilter(jobRoleFilter.filter(id => id !== role.id));
+                        } else {
+                          setJobRoleFilter([...jobRoleFilter, role.id]);
+                        }
+                      }}
+                    >
+                      <Checkbox
+                        checked={jobRoleFilter.includes(role.id)}
+                        onChange={() => {}}
+                      />
+                      <span className="text-sm">{role.name}</span>
+                    </div>
+                  )) : (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      No roles available
+                    </div>
+                  )}
+                </CommandGroup>
+              </Command>
+            </PopoverContent>
+          </Popover>
 
-          <Select value={countryFilter} onValueChange={setCountryFilter}>
-            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Country" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Countries</SelectItem>
-              {Array.isArray(countries) && countries.map((country) => (
-                <SelectItem key={country.id} value={country.id}>
-                  {country.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+              >
+                {countryFilter.length === 0
+                  ? "Country"
+                  : countryFilter.length === 1
+                  ? countries.find((country: any) => country.id === countryFilter[0])?.name
+                  : `${countryFilter.length} selected`}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0">
+              <Command>
+                <CommandInput placeholder="Search countries..." />
+                <CommandGroup>
+                  {Array.isArray(countries) && countries.length > 0 ? countries.map((country) => (
+                    <div
+                      key={country.id}
+                      className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                      onClick={() => {
+                        if (countryFilter.includes(country.id)) {
+                          setCountryFilter(countryFilter.filter(id => id !== country.id));
+                        } else {
+                          setCountryFilter([...countryFilter, country.id]);
+                        }
+                      }}
+                    >
+                      <Checkbox
+                        checked={countryFilter.includes(country.id)}
+                        onChange={() => {}}
+                      />
+                      <span className="text-sm">{country.name}</span>
+                    </div>
+                  )) : (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      No countries available
+                    </div>
+                  )}
+                </CommandGroup>
+              </Command>
+            </PopoverContent>
+          </Popover>
 
-          <Select value={customerFilter} onValueChange={setCustomerFilter}>
-            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Customer" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Customers</SelectItem>
-              {Array.isArray(customers) && customers.map((customer) => (
-                <SelectItem key={customer.id} value={customer.id}>
-                  {customer.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+              >
+                {customerFilter.length === 0
+                  ? "Customer"
+                  : customerFilter.length === 1
+                  ? customers.find((customer: any) => customer.id === customerFilter[0])?.name
+                  : `${customerFilter.length} selected`}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0">
+              <Command>
+                <CommandInput placeholder="Search customers..." />
+                <CommandGroup>
+                  {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
+                    <div
+                      key={customer.id}
+                      className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                      onClick={() => {
+                        if (customerFilter.includes(customer.id)) {
+                          setCustomerFilter(customerFilter.filter(id => id !== customer.id));
+                        } else {
+                          setCustomerFilter([...customerFilter, customer.id]);
+                        }
+                      }}
+                    >
+                      <Checkbox
+                        checked={customerFilter.includes(customer.id)}
+                        onChange={() => {}}
+                      />
+                      <span className="text-sm">{customer.name}</span>
+                    </div>
+                  )) : (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      No customers available
+                    </div>
+                  )}
+                </CommandGroup>
+              </Command>
+            </PopoverContent>
+          </Popover>
 
-          <Select value={jobTypeFilter} onValueChange={setJobTypeFilter}>
-            <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
-              <SelectValue placeholder="Job Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Job Types</SelectItem>
-              {Array.isArray(jobTypes) && jobTypes.map((jobType) => (
-                <SelectItem key={jobType.id} value={jobType.id}>
-                  {jobType.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+              >
+                {jobTypeFilter.length === 0
+                  ? "Job Type"
+                  : jobTypeFilter.length === 1
+                  ? jobTypes.find((jobType: any) => jobType.id === jobTypeFilter[0])?.name
+                  : `${jobTypeFilter.length} selected`}
+                <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-[200px] p-0">
+              <Command>
+                <CommandInput placeholder="Search job types..." />
+                <CommandGroup>
+                  {Array.isArray(jobTypes) && jobTypes.length > 0 ? jobTypes.map((jobType) => (
+                    <div
+                      key={jobType.id}
+                      className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                      onClick={() => {
+                        if (jobTypeFilter.includes(jobType.id)) {
+                          setJobTypeFilter(jobTypeFilter.filter(id => id !== jobType.id));
+                        } else {
+                          setJobTypeFilter([...jobTypeFilter, jobType.id]);
+                        }
+                      }}
+                    >
+                      <Checkbox
+                        checked={jobTypeFilter.includes(jobType.id)}
+                        onChange={() => {}}
+                      />
+                      <span className="text-sm">{jobType.name}</span>
+                    </div>
+                  )) : (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      No job types available
+                    </div>
+                  )}
+                </CommandGroup>
+              </Command>
+            </PopoverContent>
+          </Popover>
 
           <Select value={sortBy} onValueChange={setSortBy}>
             <SelectTrigger className="w-full sm:w-auto min-w-[120px] h-8">
@@ -591,7 +726,7 @@ export default function CandidatesPage() {
       </Card>
 
       {/* Results Summary */}
-      {(searchTerm || jobRoleFilter !== "all" || countryFilter !== "all" || customerFilter !== "all" || jobTypeFilter !== "all") && (
+      {(searchTerm || jobRoleFilter.length > 0 || countryFilter.length > 0 || customerFilter.length > 0 || jobTypeFilter.length > 0) && (
         <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <span>Showing {candidates.length} of {total} candidates</span>
@@ -600,24 +735,24 @@ export default function CandidatesPage() {
                 Search: "{searchTerm}"
               </Badge>
             )}
-            {jobRoleFilter !== "all" && (
+            {jobRoleFilter.length > 0 && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Role: {getJobRoleName(jobRoleFilter)}
+                Role: {jobRoleFilter.length === 1 ? getJobRoleName(jobRoleFilter[0]) : `${jobRoleFilter.length} selected`}
               </Badge>
             )}
-            {customerFilter !== "all" && (
+            {customerFilter.length > 0 && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Customer: {getCustomerNameById(customerFilter)}
+                Customer: {customerFilter.length === 1 ? getCustomerNameById(customerFilter[0]) : `${customerFilter.length} selected`}
               </Badge>
             )}
-            {countryFilter !== "all" && (
+            {countryFilter.length > 0 && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Country: {getCountryNameById(countryFilter)}
+                Country: {countryFilter.length === 1 ? getCountryNameById(countryFilter[0]) : `${countryFilter.length} selected`}
               </Badge>
             )}
-            {jobTypeFilter !== "all" && (
+            {jobTypeFilter.length > 0 && (
               <Badge variant="secondary" className="text-xs bg-[#0d9488] text-white border-[#0d9488]">
-                Job Type: {getJobTypeNameById(jobTypeFilter)}
+                Job Type: {jobTypeFilter.length === 1 ? getJobTypeNameById(jobTypeFilter[0]) : `${jobTypeFilter.length} selected`}
               </Badge>
             )}
           </div>
