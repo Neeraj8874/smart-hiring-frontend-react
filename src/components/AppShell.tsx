@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -234,8 +235,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {/* Logo and Branding */}
           <div className="flex items-center px-4 mb-4">
             <div className="relative">
-              <div className="w-10 h-10 bg-sidebar-primary rounded-lg flex items-center justify-center">
-                <Brain className="h-6 w-6 text-sidebar-primary-foreground" />
+              <div className="w-10 h-10 flex items-center justify-center">
+                <Image 
+                  src="/logo.svg"
+                  alt="Vrize Logo"
+                  width={40}
+                  height={40}
+                />
               </div>
               <div className="absolute -top-1 -right-1 w-3 h-3 bg-green-500 rounded-full"></div>
             </div>
@@ -491,8 +497,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {/* Logo and Branding */}
             <div className="flex items-center px-4 py-4 border-b">
               <div className="relative">
-                <div className="w-10 h-10 bg-gradient-to-r from-primary to-primary/80 rounded-lg flex items-center justify-center">
-                  <Brain className="h-6 w-6 text-white" />
+                <div className="w-10 h-10 flex items-center justify-center">
+                  {/* <Brain className="h-6 w-6 text-white" /> */}
+                  <Image 
+                    src="/logo.svg"
+                    alt="Vrize Logo"
+                    width={40}
+                    height={40}
+                  />
                 </div>
                 <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary/60 rounded-full"></div>
               </div>
