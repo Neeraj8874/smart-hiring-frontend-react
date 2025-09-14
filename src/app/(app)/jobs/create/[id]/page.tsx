@@ -203,7 +203,7 @@ export default function EditJobPage() {
         skills: mappedSkills,
         employmentType: job.employmentTypeId || job.employmentType?.id || "",
         department: job.department?.id || "",
-        benefitsPerks: job.benefitsPerks ? [job.benefitsPerks.id] : [],
+        benefitsPerks: job.jobDetails?.benefitsPerksIds || [],
         totalPositions: job.totalPositions || 1,
         minQualifications: job.jobDetails?.jobDetailQualifications?.map((q: any) => q.qualificationId) || [],
         minSalary: job.jobDetails?.minSalary,
@@ -330,7 +330,6 @@ export default function EditJobPage() {
         departmentId: jobData.department,
         keyResp: jobData.keyResponsibilities,
         totalPositions: jobData.totalPositions || undefined,
-        benefitsPerksIds: jobData.benefitsPerks,
         jobSummary: jobData.jobSummary,
         employmentTypeId: jobData.employmentType,
         workingConditionId: "remote", // Default value
@@ -342,6 +341,8 @@ export default function EditJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary,
           maxSalary: jobData.maxSalary,
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined,
           workingConditionNote: "Remote work available"
         }
       };
@@ -376,7 +377,6 @@ export default function EditJobPage() {
         seniorityLevelId: jobData.seniorityLevel || undefined,
         departmentId: jobData.department || undefined,
         domainId: jobData.companyIndustry || undefined,
-        benefitsPerksId: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks[0] : undefined,
         totalPositions: jobData.totalPositions || 1,
         keyResp: jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? jobData.keyResponsibilities : undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
@@ -387,7 +387,8 @@ export default function EditJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined
         },
         generateJD: true,
         jdTemplate: "basic"

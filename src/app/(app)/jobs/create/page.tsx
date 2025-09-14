@@ -291,8 +291,8 @@ export default function CreateJobPage() {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
           minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined,
           departmentId: jobData.department || undefined,
-          benefitsPerks: jobData.benefitsPerks || undefined,
           totalPositions: jobData.totalPositions || undefined
         }
       };
@@ -333,7 +333,6 @@ export default function CreateJobPage() {
         seniorityLevelId: jobData.seniorityLevel || undefined,
         departmentId: jobData.department || undefined,
         domainId: jobData.companyIndustry || undefined,
-        benefitsPerksId: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks[0] : undefined,
         totalPositions: jobData.totalPositions || undefined,
         keyResp: jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 ? jobData.keyResponsibilities : undefined,
         skills: jobData.skills.length > 0 ? jobData.skills.map(skill => ({
@@ -344,7 +343,8 @@ export default function CreateJobPage() {
         jobDetails: {
           minSalary: jobData.minSalary || undefined,
           maxSalary: jobData.maxSalary || undefined,
-          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined
+          minQualificationIds: jobData.minQualifications && jobData.minQualifications.length > 0 ? jobData.minQualifications : undefined,
+          benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined
         },
         generateJD: true,
         jdTemplate: "basic"

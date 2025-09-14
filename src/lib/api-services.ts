@@ -146,6 +146,7 @@ export interface Job {
   employmentTypeId?: string;
   workingConditionId?: string;
   currentStatusId: string;
+  openPositions: number;
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
