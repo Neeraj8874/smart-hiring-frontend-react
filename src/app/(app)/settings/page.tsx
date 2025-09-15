@@ -434,6 +434,9 @@ export default function SettingsPage() {
         sectionTitle={sectionInfo[selectedSection]?.title || 'Settings'}
         sectionDescription={sectionInfo[selectedSection]?.description || 'Manage settings'}
         type={drawerType}
+        isCreating={isCreating}
+        isEditing={isEditing}
+        selectedItem={selectedItem}
       />
     </div>
   );

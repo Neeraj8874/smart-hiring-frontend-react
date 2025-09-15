@@ -46,7 +46,8 @@ import {
   Security as SecurityIcon,
   Shield as ShieldIcon,
   Build as BuildIcon,
-  Refresh as RefreshIcon
+  Refresh as RefreshIcon,
+  Close as X
 } from "@mui/icons-material";
 import { adminAPI, type User, type Role, type Resource, type Permission } from "@/lib/api-services";
 import {
@@ -94,7 +95,13 @@ export default function AdminPage() {
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [selectedPermission, setSelectedPermission] = useState<Permission | null>(null);
   const [userRoles, setUserRoles] = useState<Record<string, string[]>>({});
-  const [isWarningModalShown, setIsWarningModalShown] = useState(false);
+  
+  // Delete confirmation dialog states
+  const [showDeleteUserDialog, setShowDeleteUserDialog] = useState(false);
+  const [showDeleteRoleDialog, setShowDeleteRoleDialog] = useState(false);
+  const [showDeleteResourceDialog, setShowDeleteResourceDialog] = useState(false);
+  const [showDeletePermissionDialog, setShowDeletePermissionDialog] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<{id: string, name: string, type: string} | null>(null);
   // Form states
   const [userForm, setUserForm] = useState({ name: '', email: '', password: '', roleIds: [] as string[], isActive: true });
   const [roleForm, setRoleForm] = useState({ name: '', isActive: true });
@@ -408,11 +415,17 @@ export default function AdminPage() {
     setOpenUserDialog(true);
   };
 
-  const handleDeleteUser = (userId: string) => {
-    // if (window.confirm('Are you sure you want to delete this user?')) {
-    deleteUserMutation.mutate(userId);
-    setIsWarningModalShown(false);
-    // }
+  const handleDeleteUser = (userId: string, userName: string) => {
+    setItemToDelete({ id: userId, name: userName, type: 'user' });
+    setShowDeleteUserDialog(true);
+  };
+
+  const confirmDeleteUser = () => {
+    if (itemToDelete) {
+      deleteUserMutation.mutate(itemToDelete.id);
+      setShowDeleteUserDialog(false);
+      setItemToDelete(null);
+    }
   };
 
   const handleCreateRole = () => {
@@ -427,9 +440,16 @@ export default function AdminPage() {
     setOpenRoleDialog(true);
   };
 
-  const handleDeleteRole = (roleId: string) => {
-    if (window.confirm('Are you sure you want to delete this role?')) {
-      deleteRoleMutation.mutate(roleId);
+  const handleDeleteRole = (roleId: string, roleName: string) => {
+    setItemToDelete({ id: roleId, name: roleName, type: 'role' });
+    setShowDeleteRoleDialog(true);
+  };
+
+  const confirmDeleteRole = () => {
+    if (itemToDelete) {
+      deleteRoleMutation.mutate(itemToDelete.id);
+      setShowDeleteRoleDialog(false);
+      setItemToDelete(null);
     }
   };
 
@@ -449,9 +469,16 @@ export default function AdminPage() {
     setOpenResourceDialog(true);
   };
 
-  const handleDeleteResource = (resourceId: string) => {
-    if (window.confirm('Are you sure you want to delete this resource?')) {
-      deleteResourceMutation.mutate(resourceId);
+  const handleDeleteResource = (resourceId: string, resourceName: string) => {
+    setItemToDelete({ id: resourceId, name: resourceName, type: 'resource' });
+    setShowDeleteResourceDialog(true);
+  };
+
+  const confirmDeleteResource = () => {
+    if (itemToDelete) {
+      deleteResourceMutation.mutate(itemToDelete.id);
+      setShowDeleteResourceDialog(false);
+      setItemToDelete(null);
     }
   };
 
@@ -472,9 +499,16 @@ export default function AdminPage() {
     setOpenPermissionDialog(true);
   };
 
-  const handleDeletePermission = (permissionId: string) => {
-    if (window.confirm('Are you sure you want to delete this permission?')) {
-      deletePermissionMutation.mutate(permissionId);
+  const handleDeletePermission = (permissionId: string, permissionName: string) => {
+    setItemToDelete({ id: permissionId, name: permissionName, type: 'permission' });
+    setShowDeletePermissionDialog(true);
+  };
+
+  const confirmDeletePermission = () => {
+    if (itemToDelete) {
+      deletePermissionMutation.mutate(itemToDelete.id);
+      setShowDeletePermissionDialog(false);
+      setItemToDelete(null);
     }
   };
 
@@ -715,25 +749,9 @@ export default function AdminPage() {
                               <IconButton
                                 size="small"
                                 color="error"
-                                onClick={() => setIsWarningModalShown(true)}
+                                onClick={() => handleDeleteUser(user.id, user.name)}
                                 disabled={deleteUserMutation.isPending}
                               >
-                                {/* <ConfirmationModal
-                                  open={isWarningModalShown}
-                                  heading="Confirm Delete"
-                                  cancelButtonLabel="Cancel"
-                                  submitButtonLabel="Delete"
-                                  onClose={() => {
-                                    setIsWarningModalShown(false);
-                                    // setSelectedJobId(null);
-                                  }}
-                                  confirmationMessage={"Do you really want to delete this job?"}
-                                  onSubmit={() => {
-                                    if (user.id !== null) {
-                                      handleDeleteUser(user.id)
-                                    }
-                                  }}
-                                /> */}
                                 <DeleteIcon />
                               </IconButton>
                             </Tooltip>
@@ -852,7 +870,7 @@ export default function AdminPage() {
                               <IconButton
                                 size="small"
                                 color="error"
-                                onClick={() => handleDeleteRole(role.id)}
+                                onClick={() => handleDeleteRole(role.id, role.name)}
                                 disabled={deleteRoleMutation.isPending}
                               >
                                 <DeleteIcon />
@@ -947,7 +965,7 @@ export default function AdminPage() {
                               <IconButton
                                 size="small"
                                 color="error"
-                                onClick={() => handleDeletePermission(permission.id)}
+                                onClick={() => handleDeletePermission(permission.id, permission.name)}
                                 disabled={deletePermissionMutation.isPending}
                               >
                                 <DeleteIcon />
@@ -1040,7 +1058,7 @@ export default function AdminPage() {
                               <IconButton
                                 size="small"
                                 color="error"
-                                onClick={() => handleDeleteResource(resource.id)}
+                                onClick={() => handleDeleteResource(resource.id, resource.name)}
                                 disabled={deleteResourceMutation.isPending}
                               >
                                 <DeleteIcon />
@@ -1078,80 +1096,112 @@ export default function AdminPage() {
         </TabPanel>
       </Card>
 
-      {/* User Dialog */}
-      <Dialog open={openUserDialog} onClose={() => setOpenUserDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>
-          {selectedUser ? 'Edit User' : 'Add New User'}
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={3} sx={{ mt: 1 }}>
-            <TextField
-              label="Name"
-              fullWidth
-              value={userForm.name}
-              onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
-            />
-            <TextField
-              label="Email"
-              type="email"
-              fullWidth
-              value={userForm.email}
-              onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-            />
-            {!selectedUser && (
-              <TextField
-                label="Password"
-                type="password"
-                fullWidth
-                value={userForm.password}
-                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-              />
-            )}
-            <FormControl fullWidth>
-              <InputLabel>Roles</InputLabel>
-              <Select
-                multiple
-                value={userForm.roleIds}
-                onChange={(e) => setUserForm({ ...userForm, roleIds: e.target.value as string[] })}
-                input={<OutlinedInput label="Roles" />}
-                renderValue={(selected) => (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                    {selected.map((value) => (
-                      <Chip key={value} label={getRoleNames([value])[0]} size="small" />
-                    ))}
-                  </Box>
-                )}
+      {/* User Drawer */}
+      <Sheet open={openUserDialog} onOpenChange={setOpenUserDialog}>
+        <SheetContent className="w-[400px] sm:w-[540px]">
+          <div className="flex flex-col h-full">
+            <div className="flex items-center justify-between p-4 border-b">
+              <SheetTitle className="text-lg font-semibold">
+                {selectedUser ? 'Edit User' : 'Add New User'}
+              </SheetTitle>
+              <Button
+                variant="text"
+                size="small"
+                onClick={() => setOpenUserDialog(false)}
+                sx={{ minWidth: 'auto', p: 1 }}
               >
-                {Array.isArray(roles) && roles.map((role: any) => (
-                  <MenuItem key={role.id} value={role.id}>
-                    <Checkbox checked={userForm.roleIds.includes(role.id)} />
-                    <ListItemText primary={role.name} />
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={userForm.isActive}
-                  onChange={(e) => setUserForm({ ...userForm, isActive: e.target.checked })}
+                <X />
+              </Button>
+            </div>
+            
+            <div className="flex-1 p-4 overflow-y-auto">
+              <Stack spacing={3}>
+                <TextField
+                  label="Name"
+                  fullWidth
+                  value={userForm.name}
+                  onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+                  placeholder="Enter user name"
                 />
-              }
-              label="Active"
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setOpenUserDialog(false)}>Cancel</Button>
-          <Button
-            variant="contained"
-            onClick={handleSubmitUser}
-            disabled={createUserMutation.isPending || updateUserMutation.isPending}
-          >
-            {selectedUser ? 'Update' : 'Create'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+                
+                <TextField
+                  label="Email"
+                  type="email"
+                  fullWidth
+                  value={userForm.email}
+                  onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                  placeholder="Enter email address"
+                />
+                
+                {!selectedUser && (
+                  <TextField
+                    label="Password"
+                    type="password"
+                    fullWidth
+                    value={userForm.password}
+                    onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                    placeholder="Enter password"
+                  />
+                )}
+                
+                <FormControl fullWidth>
+                  <InputLabel>Roles</InputLabel>
+                  <Select
+                    multiple
+                    value={userForm.roleIds}
+                    onChange={(e) => setUserForm({ ...userForm, roleIds: e.target.value as string[] })}
+                    input={<OutlinedInput label="Roles" />}
+                    renderValue={(selected) => (
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                        {selected.map((value) => (
+                          <Chip key={value} label={getRoleNames([value])[0]} size="small" />
+                        ))}
+                      </Box>
+                    )}
+                  >
+                    {Array.isArray(roles) && roles.map((role: any) => (
+                      <MenuItem key={role.id} value={role.id}>
+                        <Checkbox checked={userForm.roleIds.includes(role.id)} />
+                        <ListItemText primary={role.name} />
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+                
+                {selectedUser && (
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={userForm.isActive}
+                        onChange={(e) => setUserForm({ ...userForm, isActive: e.target.checked })}
+                      />
+                    }
+                    label="Active"
+                  />
+                )}
+              </Stack>
+            </div>
+            
+            <div className="p-4 border-t bg-gray-50">
+              <div className="flex justify-end space-x-2">
+                <Button 
+                  variant="outlined" 
+                  onClick={() => setOpenUserDialog(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  variant="contained"
+                  onClick={handleSubmitUser}
+                  disabled={createUserMutation.isPending || updateUserMutation.isPending}
+                >
+                  {selectedUser ? 'Update' : 'Create'}
+                </Button>
+              </div>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       {/* Role Dialog */}
       <Dialog open={openRoleDialog} onClose={() => setOpenRoleDialog(false)} maxWidth="sm" fullWidth>
@@ -1166,15 +1216,17 @@ export default function AdminPage() {
               value={roleForm.name}
               onChange={(e) => setRoleForm({ ...roleForm, name: e.target.value })}
             />
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={roleForm.isActive}
-                  onChange={(e) => setRoleForm({ ...roleForm, isActive: e.target.checked })}
-                />
-              }
-              label="Active"
-            />
+            {selectedRole && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={roleForm.isActive}
+                    onChange={(e) => setRoleForm({ ...roleForm, isActive: e.target.checked })}
+                  />
+                }
+                label="Active"
+              />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -1210,15 +1262,17 @@ export default function AdminPage() {
               value={resourceForm.description}
               onChange={(e) => setResourceForm({ ...resourceForm, description: e.target.value })}
             />
-            <FormControlLabel
-              control={
-                <Switch
-                  checked={resourceForm.isActive}
-                  onChange={(e) => setResourceForm({ ...resourceForm, isActive: e.target.checked })}
-                />
-              }
-              label="Active"
-            />
+            {selectedResource && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={resourceForm.isActive}
+                    onChange={(e) => setResourceForm({ ...resourceForm, isActive: e.target.checked })}
+                  />
+                }
+                label="Active"
+              />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>
@@ -1735,6 +1789,71 @@ export default function AdminPage() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Delete Confirmation Dialogs */}
+      {/* Delete User Confirmation */}
+      <Dialog open={showDeleteUserDialog} onClose={() => setShowDeleteUserDialog(false)}>
+        <DialogTitle>Confirm Delete User</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete the user "{itemToDelete?.name}"? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDeleteUserDialog(false)}>Cancel</Button>
+          <Button onClick={confirmDeleteUser} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Role Confirmation */}
+      <Dialog open={showDeleteRoleDialog} onClose={() => setShowDeleteRoleDialog(false)}>
+        <DialogTitle>Confirm Delete Role</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete the role "{itemToDelete?.name}"? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDeleteRoleDialog(false)}>Cancel</Button>
+          <Button onClick={confirmDeleteRole} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Resource Confirmation */}
+      <Dialog open={showDeleteResourceDialog} onClose={() => setShowDeleteResourceDialog(false)}>
+        <DialogTitle>Confirm Delete Resource</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete the resource "{itemToDelete?.name}"? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDeleteResourceDialog(false)}>Cancel</Button>
+          <Button onClick={confirmDeleteResource} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Permission Confirmation */}
+      <Dialog open={showDeletePermissionDialog} onClose={() => setShowDeletePermissionDialog(false)}>
+        <DialogTitle>Confirm Delete Permission</DialogTitle>
+        <DialogContent>
+          <Typography>
+            Are you sure you want to delete the permission "{itemToDelete?.name}"? This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShowDeletePermissionDialog(false)}>Cancel</Button>
+          <Button onClick={confirmDeletePermission} color="error" variant="contained">
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }
