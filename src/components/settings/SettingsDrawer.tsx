@@ -21,6 +21,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+// Additional Shadcn/ui imports for user form
+import { Switch } from "@/components/ui/switch";
 import {
   Users,
   UserCheck,
@@ -178,6 +180,9 @@ interface SettingsDrawerProps {
   sectionTitle: string;
   sectionDescription: string;
   type: 'user' | 'metadata';
+  isCreating?: boolean;
+  isEditing?: boolean;
+  selectedItem?: any;
 }
 
 export default function SettingsDrawer({
@@ -186,18 +191,30 @@ export default function SettingsDrawer({
   section,
   sectionTitle,
   sectionDescription,
-  type
+  type,
+  isCreating: propIsCreating = false,
+  isEditing: propIsEditing = false,
+  selectedItem: propSelectedItem = null
 }: SettingsDrawerProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [isEditing, setIsEditing] = useState(propIsEditing);
+  const [isCreating, setIsCreating] = useState(propIsCreating);
+  const [selectedItem, setSelectedItem] = useState<any>(propSelectedItem);
   const [selectedRoles, setSelectedRoles] = useState<string[]>([]);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
   const queryClient = useQueryClient();
   const { notify } = useNotify();
 
-  // Reset states when drawer closes
+  // User form state (similar to Admin screen)
+  const [userForm, setUserForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    roleIds: [] as string[],
+    isActive: true
+  });
+
+  // Reset states when drawer closes or props change
   useEffect(() => {
     if (!isOpen) {
       setIsEditing(false);
@@ -206,8 +223,28 @@ export default function SettingsDrawer({
       setSelectedRoles([]);
       setShowConfirmation(false);
       setItemToDelete(null);
+      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+    } else {
+      // Update states when props change
+      setIsEditing(propIsEditing);
+      setIsCreating(propIsCreating);
+      setSelectedItem(propSelectedItem);
+      
+      // Initialize user form when editing
+      if (propIsEditing && propSelectedItem && section === 'users') {
+        const roleIds = propSelectedItem.userRoles?.map((userRole: any) => userRole.role?.id).filter(Boolean) || [];
+        setUserForm({
+          name: propSelectedItem.name || '',
+          email: propSelectedItem.email || '',
+          password: '',
+          roleIds: roleIds,
+          isActive: propSelectedItem.isActive ?? true
+        });
+      } else if (propIsCreating && section === 'users') {
+        setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+      }
     }
-  }, [isOpen]);
+  }, [isOpen, propIsEditing, propIsCreating, propSelectedItem, section]);
 
   // Fetch data based on section
   const { data, isLoading, error } = useQuery({
@@ -295,6 +332,23 @@ export default function SettingsDrawer({
 
   const items = getItemsFromResponse(data);
 
+  // Helper function to get role names (similar to Admin screen)
+  const getRoleNames = (roleIds: string[] | undefined) => {
+    if (!Array.isArray(roleIds)) {
+      return [];
+    }
+    if (!Array.isArray(rolesData?.data?.roles)) {
+      return roleIds.map(() => 'Unknown Role');
+    }
+
+    const roleNames = roleIds.map(id => {
+      const role = rolesData.data.roles.find((role: any) => role.id === id);
+      return role?.name || 'Unknown Role';
+    });
+
+    return roleNames;
+  };
+
   const handleEditItem = (item: any) => {
     setSelectedItem(item);
     setIsEditing(true);
@@ -328,41 +382,47 @@ export default function SettingsDrawer({
   };
 
   const handleSave = () => {
-    // Collect form data
-    const formData = new FormData(document.getElementById('settings-form') as HTMLFormElement);
-    const data: any = {};
-    // Get basic fields
-    data.name = formData.get('name') as string;
-    data.description = formData.get('description') as string;
-    // Get section-specific fields
     if (section === 'users') {
-      data.email = formData.get('email') as string;
-      data.password = formData.get('password') as string;
-      data.roleIds = selectedRoles;
-    } else if (section === 'permissions') {
-      data.key = formData.get('email') as string; // Using email field for key
-      data.resourceId = formData.get('resourceId') as string;
-    } else if (section === 'countries') {
-      data.code = formData.get('code') as string;
-      data.currency = formData.get('currency') as string;
-    } else if (section === 'skills') {
-      data.type = formData.get('type') as string;
-    }
-    // Get status
-    const status = formData.get('status') as string;
-    if (status === 'inactive') {
-      data.isActive = false;
+      // Use userForm state for users (similar to Admin screen)
+      const data: any = { ...userForm };
+      // Remove empty password for updates
+      if (isEditing && !data.password) {
+        delete data.password;
+      }
+      if (isCreating) {
+        createMutation.mutate(data);
+      } else if (isEditing && selectedItem) {
+        updateMutation.mutate({ id: selectedItem.id, data });
+      }
     } else {
-      data.isActive = true;
-    }
-    // Remove empty password for updates
-    if (isEditing && !data.password) {
-      delete data.password;
-    }
-    if (isCreating) {
-      createMutation.mutate(data);
-    } else if (isEditing && selectedItem) {
-      updateMutation.mutate({ id: selectedItem.id, data });
+      // Collect form data for other sections
+      const formData = new FormData(document.getElementById('settings-form') as HTMLFormElement);
+      const data: any = {};
+      // Get basic fields
+      data.name = formData.get('name') as string;
+      data.description = formData.get('description') as string;
+      // Get section-specific fields
+      if (section === 'permissions') {
+        data.key = formData.get('email') as string; // Using email field for key
+        data.resourceId = formData.get('resourceId') as string;
+      } else if (section === 'countries') {
+        data.code = formData.get('code') as string;
+        data.currency = formData.get('currency') as string;
+      } else if (section === 'skills') {
+        data.type = formData.get('type') as string;
+      }
+      // Get status
+      const status = formData.get('status') as string;
+      if (status === 'inactive') {
+        data.isActive = false;
+      } else {
+        data.isActive = true;
+      }
+      if (isCreating) {
+        createMutation.mutate(data);
+      } else if (isEditing && selectedItem) {
+        updateMutation.mutate({ id: selectedItem.id, data });
+      }
     }
   };
 
@@ -397,208 +457,218 @@ export default function SettingsDrawer({
           </SheetDescription>
         </SheetHeader>
         <div className="mt-6 space-y-6">
-          {/* Action Buttons */}
-          <div className="flex justify-start items-center">
-            <Button onClick={handleCreateItem} className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90">
-              <Plus className="h-4 w-4 mr-2" />
-              Add New
-            </Button>
-          </div>
+          {/* Show data list only when not creating or editing */}
+          {!isCreating && !isEditing && (
+            <>
+              {/* Action Buttons */}
+              <div className="flex justify-start items-center">
+                <Button onClick={handleCreateItem} className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add New
+                </Button>
+              </div>
 
-          {/* Loading State */}
-          {isLoading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-6 w-6 animate-spin mr-2" />
-              <span>Loading {sectionTitle}...</span>
-            </div>
-          )}
-
-          {/* Error State */}
-          {error && (
-            <div className="text-center py-8 text-red-500">
-              Error loading {sectionTitle}. Please try again.
-            </div>
-          )}
-
-          {/* Data List */}
-          {!isLoading && !error && (
-            <div className="space-y-3">
-              {items.length === 0 ? (
-                <div className="text-center py-12 text-muted-foreground">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-                      <IconComponent className="h-8 w-8 text-muted-foreground" />
-                    </div>
-                    <div className="text-lg font-medium">No {sectionTitle.toLowerCase()} found</div>
-                    <div className="text-sm">Click "Add New" to create your first item</div>
-                  </div>
+              {/* Loading State */}
+              {isLoading && (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                  <span>Loading {sectionTitle}...</span>
                 </div>
-              ) : (
-                items.map((item: any, index: number) => (
-                  <Card
-                    key={item.id || index}
-                    className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0"
-                  >
-                    <CardContent className="p-3 sm:p-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        {/* Left side - Name, Details */}
-                        <div className="flex items-start flex-1">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex flex-col gap-2">
-                              <div className="min-w-0">
-                                <div className="font-semibold text-base sm:text-lg truncate">
-                                  {item.name || item.title || 'Unnamed'}
-                                </div>
-                                <div className="text-sm text-muted-foreground truncate">
-                                  {item.email || item.key || item.description || 'No description'}
-                                </div>
-                              </div>
-                              {/* Additional Info Row */}
-                              <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                                <span>Created: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</span>
-                                <Badge
-                                  variant="default"
-                                  className={`text-xs ${item.isActive === false ? 'bg-red-500' :
-                                    item.status === 'inactive' ? 'bg-red-500' :
-                                      'bg-green-500'
-                                    }`}
-                                >
-                                  {item.isActive === false ? 'Inactive' :
-                                    item.status === 'inactive' ? 'Inactive' :
-                                      'Active'}
-                                </Badge>
-                              </div>
-                              {/* Section-specific badges */}
-                              {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
-                                <div className="flex flex-wrap gap-1">
-                                  {item.userRoles.slice(0, 3).map((role: any, roleIndex: number) => (
-                                    <Badge key={roleIndex} variant="secondary" className="bg-[#0d9488] text-white text-xs">
-                                      {role.role?.name || role.name || 'Unknown Role'}
+              )}
+
+              {/* Error State */}
+              {error && (
+                <div className="text-center py-8 text-red-500">
+                  Error loading {sectionTitle}. Please try again.
+                </div>
+              )}
+
+              {/* Data List */}
+              {!isLoading && !error && (
+                <div className="space-y-3">
+                  {items.length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      <div className="flex flex-col items-center gap-3">
+                        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
+                          <IconComponent className="h-8 w-8 text-muted-foreground" />
+                        </div>
+                        <div className="text-lg font-medium">No {sectionTitle.toLowerCase()} found</div>
+                        <div className="text-sm">Click "Add New" to create your first item</div>
+                      </div>
+                    </div>
+                  ) : (
+                    items.map((item: any, index: number) => (
+                      <Card
+                        key={item.id || index}
+                        className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0"
+                      >
+                        <CardContent className="p-3 sm:p-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            {/* Left side - Name, Details */}
+                            <div className="flex items-start flex-1">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-col gap-2">
+                                  <div className="min-w-0">
+                                    <div className="font-semibold text-base sm:text-lg truncate">
+                                      {item.name || item.title || 'Unnamed'}
+                                    </div>
+                                    <div className="text-sm text-muted-foreground truncate">
+                                      {item.email || item.key || item.description || 'No description'}
+                                    </div>
+                                  </div>
+                                  {/* Additional Info Row */}
+                                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                                    <span>Created: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</span>
+                                    <Badge
+                                      variant="default"
+                                      className={`text-xs ${item.isActive === false ? 'bg-red-500' :
+                                        item.status === 'inactive' ? 'bg-red-500' :
+                                          'bg-green-500'
+                                        }`}
+                                    >
+                                      {item.isActive === false ? 'Inactive' :
+                                        item.status === 'inactive' ? 'Inactive' :
+                                          'Active'}
                                     </Badge>
-                                  ))}
-                                  {item.userRoles.length > 3 && (
-                                    <Badge variant="outline" className="text-xs">
-                                      +{item.userRoles.length - 3} more
-                                    </Badge>
+                                  </div>
+                                  {/* Section-specific badges */}
+                                  {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
+                                    <div className="flex flex-wrap gap-1">
+                                      {item.userRoles.slice(0, 3).map((role: any, roleIndex: number) => (
+                                        <Badge key={roleIndex} variant="secondary" className="bg-[#0d9488] text-white text-xs">
+                                          {role.role?.name || role.name || 'Unknown Role'}
+                                        </Badge>
+                                      ))}
+                                      {item.userRoles.length > 3 && (
+                                        <Badge variant="outline" className="text-xs">
+                                          +{item.userRoles.length - 3} more
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  )}
+                                  {section === 'permissions' && item.resource && (
+                                    <div className="flex flex-wrap gap-1">
+                                      <Badge variant="outline" className="text-xs">
+                                        Resource: {item.resource.name}
+                                      </Badge>
+                                    </div>
+                                  )}
+                                  {section === 'roles' && item.rolePerms && (
+                                    <div className="flex flex-wrap gap-1">
+                                      <Badge variant="outline" className="text-xs">
+                                        {item.rolePerms.length} permission{item.rolePerms.length !== 1 ? 's' : ''}
+                                      </Badge>
+                                    </div>
                                   )}
                                 </div>
-                              )}
-                              {section === 'permissions' && item.resource && (
-                                <div className="flex flex-wrap gap-1">
-                                  <Badge variant="outline" className="text-xs">
-                                    Resource: {item.resource.name}
-                                  </Badge>
-                                </div>
-                              )}
-                              {section === 'roles' && item.rolePerms && (
-                                <div className="flex flex-wrap gap-1">
-                                  <Badge variant="outline" className="text-xs">
-                                    {item.rolePerms.length} permission{item.rolePerms.length !== 1 ? 's' : ''}
-                                  </Badge>
-                                </div>
-                              )}
+                              </div>
+                            </div>
+                            {/* Right side - Action Buttons */}
+                            <div className="flex items-center justify-center sm:justify-end gap-2">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
+                                onClick={() => handleEditItem(item)}
+                              >
+                                <Edit className="h-3 w-3 mr-1" />
+                                <span className="hidden sm:inline">Edit</span>
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center text-red-600 hover:text-red-700 hover:bg-red-50"
+                                onClick={() => handleDeleteClick(item)}
+                              >
+                                <Trash2 className="h-3 w-3 mr-1" />
+                                <span className="hidden sm:inline">Delete</span>
+                              </Button>
                             </div>
                           </div>
-                        </div>
-                        {/* Right side - Action Buttons */}
-                        <div className="flex items-center justify-center sm:justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
-                            onClick={() => handleEditItem(item)}
-                          >
-                            <Edit className="h-3 w-3 mr-1" />
-                            <span className="hidden sm:inline">Edit</span>
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center text-red-600 hover:text-red-700 hover:bg-red-50"
-                            onClick={() => handleDeleteClick(item)}
-                          >
-                            <Trash2 className="h-3 w-3 mr-1" />
-                            <span className="hidden sm:inline">Delete</span>
-                          </Button>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </div>
               )}
-            </div>
+            </>
           )}
 
           {/* Create/Edit Form */}
           {(isCreating || isEditing) && (
-            <Card className="border-2 border-[#0d9488]/20">
-              <CardHeader className="pb-4">
-                <CardTitle className="text-lg">
-                  {isCreating ? 'Create New' : 'Edit'} {sectionTitle}
-                </CardTitle>
-                <CardDescription>
-                  {isCreating ? 'Add a new item to the system' : 'Update the selected item'}
-                </CardDescription>
-              </CardHeader>
+            <>
+              {/* Back to List Button */}
+              <div className="flex justify-start items-center">
+                <Button 
+                  variant="outline" 
+                  onClick={handleCancel}
+                  className="flex items-center gap-2"
+                >
+                  <X className="h-4 w-4" />
+                  Back to List
+                </Button>
+              </div>
+
+              <Card className="border-2 border-[#0d9488]/20">
+                <CardHeader className="pb-4">
+                  <CardTitle className="text-lg">
+                    {isCreating ? 'Create New' : 'Edit'} {sectionTitle}
+                  </CardTitle>
+                  <CardDescription>
+                    {isCreating ? 'Add a new item to the system' : 'Update the selected item'}
+                  </CardDescription>
+                </CardHeader>
               <CardContent className="space-y-6">
-                <form id="settings-form" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {section === 'users' ? (
+                  // User form using Shadcn/ui components (similar structure to Admin screen)
+                  <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="name" className="text-sm font-medium">
-                        Name *
-                      </Label>
+                      <Label htmlFor="name" className="text-sm font-medium">Name *</Label>
                       <Input
                         id="name"
-                        name="name"
-                        placeholder="Enter name"
-                        defaultValue={selectedItem?.name || selectedItem?.title || ''}
+                        value={userForm.name}
+                        onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+                        placeholder="Enter user name"
                         className="h-10"
                         required
                       />
                     </div>
+                    
                     <div className="space-y-2">
-                      <Label htmlFor="email" className="text-sm font-medium">
-                        {section === 'users' ? 'Email' : section === 'permissions' ? 'Key' : 'Description'}
-                      </Label>
+                      <Label htmlFor="email" className="text-sm font-medium">Email *</Label>
                       <Input
                         id="email"
-                        name="email"
-                        placeholder={
-                          section === 'users' ? 'Enter email address' :
-                            section === 'permissions' ? 'Enter permission key' :
-                              'Enter description'
-                        }
-                        defaultValue={selectedItem?.email || selectedItem?.key || selectedItem?.description || ''}
+                        type="email"
+                        value={userForm.email}
+                        onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                        placeholder="Enter email address"
                         className="h-10"
-                        required={section === 'users' || section === 'permissions'}
+                        required
                       />
                     </div>
-                  </div>
-
-                  {section === 'users' && (
+                    
                     <div className="space-y-2">
                       <Label htmlFor="password" className="text-sm font-medium">
                         {isCreating ? 'Password *' : 'New Password (leave blank to keep current)'}
                       </Label>
                       <Input
                         id="password"
-                        name="password"
                         type="password"
+                        value={userForm.password}
+                        onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                         placeholder="Enter password"
                         className="h-10"
                         required={isCreating}
                       />
                     </div>
-                  )}
-
-                  {section === 'users' && (
+                    
                     <div className="space-y-2">
-                      <Label htmlFor="roles" className="text-sm font-medium">Roles</Label>
+                      <Label className="text-sm font-medium">Roles</Label>
                       <Select
-                        value={selectedRoles.length > 0 ? selectedRoles[0] : ''}
+                        value=""
                         onValueChange={(value) => {
-                          if (value && !selectedRoles.includes(value)) {
-                            setSelectedRoles([...selectedRoles, value]);
+                          if (value && !userForm.roleIds.includes(value)) {
+                            setUserForm({ ...userForm, roleIds: [...userForm.roleIds, value] });
                           }
                         }}
                       >
@@ -615,9 +685,9 @@ export default function SettingsDrawer({
                       </Select>
 
                       {/* Selected Roles Display */}
-                      {selectedRoles.length > 0 && (
+                      {userForm.roleIds.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-2">
-                          {selectedRoles.map((roleId) => {
+                          {userForm.roleIds.map((roleId) => {
                             const role = rolesData?.data?.roles?.find((r: any) => r.id === roleId);
                             return (
                               <Badge
@@ -628,7 +698,10 @@ export default function SettingsDrawer({
                                 {role?.name || 'Unknown Role'}
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedRoles(selectedRoles.filter(id => id !== roleId))}
+                                  onClick={() => setUserForm({ 
+                                    ...userForm, 
+                                    roleIds: userForm.roleIds.filter(id => id !== roleId) 
+                                  })}
                                   className="ml-1 hover:text-red-200"
                                 >
                                   ×
@@ -639,59 +712,126 @@ export default function SettingsDrawer({
                         </div>
                       )}
                     </div>
-                  )}
+                    
+                    {isEditing && (
+                      <div className="flex items-center space-x-2">
+                        <Switch
+                          id="isActive"
+                          checked={userForm.isActive}
+                          onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
+                        />
+                        <Label htmlFor="isActive" className="text-sm font-medium">Active</Label>
+                      </div>
+                    )}
 
-                  <div className="space-y-2">
-                    <Label htmlFor="status" className="text-sm font-medium">Status</Label>
-                    <Select
-                      name="status"
-                      defaultValue={
-                        selectedItem?.isActive === false ? 'inactive' :
-                          selectedItem?.status === 'inactive' ? 'inactive' :
-                            'active'
-                      }
-                    >
-                      <SelectTrigger className="h-10">
-                        <SelectValue placeholder="Select status" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="inactive">Inactive</SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <div className="flex justify-end gap-3 pt-4 border-t">
+                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
+                        Cancel
+                      </Button>
+                      <Button
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6"
+                        onClick={handleSave}
+                        disabled={createMutation.isPending || updateMutation.isPending}
+                      >
+                        {createMutation.isPending || updateMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
+                        {isCreating ? 'Create' : 'Save Changes'}
+                      </Button>
+                    </div>
                   </div>
+                ) : (
+                  // Other sections form (existing implementation)
+                  <form id="settings-form" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name" className="text-sm font-medium">
+                          Name *
+                        </Label>
+                        <Input
+                          id="name"
+                          name="name"
+                          placeholder="Enter name"
+                          defaultValue={selectedItem?.name || selectedItem?.title || ''}
+                          className="h-10"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email" className="text-sm font-medium">
+                          {section === 'permissions' ? 'Key' : 'Description'}
+                        </Label>
+                        <Input
+                          id="email"
+                          name="email"
+                          placeholder={
+                            section === 'permissions' ? 'Enter permission key' : 'Enter description'
+                          }
+                          defaultValue={selectedItem?.key || selectedItem?.description || ''}
+                          className="h-10"
+                          required={section === 'permissions'}
+                        />
+                      </div>
+                    </div>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-                    <Textarea
-                      id="description"
-                      name="description"
-                      placeholder="Enter detailed description (optional)"
-                      defaultValue={selectedItem?.description || ''}
-                      className="min-h-[80px] resize-none"
-                    />
-                  </div>
+                    {/* Show status field only when editing */}
+                    {isEditing && (
+                      <div className="space-y-2">
+                        <Label htmlFor="status" className="text-sm font-medium">Status</Label>
+                        <Select
+                          name="status"
+                          defaultValue={
+                            selectedItem?.isActive === false ? 'inactive' :
+                              selectedItem?.status === 'inactive' ? 'inactive' :
+                                'active'
+                          }
+                        >
+                          <SelectTrigger className="h-10">
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="active">Active</SelectItem>
+                            <SelectItem value="inactive">Inactive</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
 
-                  <div className="flex justify-end gap-3 pt-4 border-t">
-                    <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
-                      Cancel
-                    </Button>
-                    <Button
-                      className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6"
-                      type="submit"
-                      disabled={createMutation.isPending || updateMutation.isPending}
-                    >
-                      {createMutation.isPending || updateMutation.isPending ? (
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      ) : (
-                        <Save className="h-4 w-4 mr-2" />
-                      )}
-                      {isCreating ? 'Create' : 'Save Changes'}
-                    </Button>
-                  </div>
-                </form>
+                    <div className="space-y-2">
+                      <Label htmlFor="description" className="text-sm font-medium">Description</Label>
+                      <Textarea
+                        id="description"
+                        name="description"
+                        placeholder="Enter detailed description (optional)"
+                        defaultValue={selectedItem?.description || ''}
+                        className="min-h-[80px] resize-none"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-3 pt-4 border-t">
+                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
+                        Cancel
+                      </Button>
+                      <Button
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6"
+                        type="submit"
+                        disabled={createMutation.isPending || updateMutation.isPending}
+                      >
+                        {createMutation.isPending || updateMutation.isPending ? (
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        ) : (
+                          <Save className="h-4 w-4 mr-2" />
+                        )}
+                        {isCreating ? 'Create' : 'Save Changes'}
+                      </Button>
+                    </div>
+                  </form>
+                )}
               </CardContent>
             </Card>
+            </>
           )}
         </div>
 

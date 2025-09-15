@@ -75,6 +75,8 @@ interface MetaDataManagerProps {
     required?: boolean;
     options?: Array<{ value: string; label: string }>;
     placeholder?: string;
+    showInCreate?: boolean;
+    showInEdit?: boolean;
   }>;
   additionalFields?: Array<{
     key: string;
@@ -82,6 +84,24 @@ interface MetaDataManagerProps {
     type: 'text' | 'number' | 'select';
     required?: boolean;
     options?: Array<{ value: string; label: string }>;
+    showInCreate?: boolean;
+    showInEdit?: boolean;
+  }>;
+  createFields?: Array<{
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'switch' | 'select';
+    required?: boolean;
+    options?: Array<{ value: string; label: string }>;
+    placeholder?: string;
+  }>;
+  editFields?: Array<{
+    key: string;
+    label: string;
+    type: 'text' | 'textarea' | 'switch' | 'select';
+    required?: boolean;
+    options?: Array<{ value: string; label: string }>;
+    placeholder?: string;
   }>;
 }
 
@@ -92,7 +112,9 @@ export default function MetaDataManager({
   apiEndpoint,
   queryKey,
   fields,
-  additionalFields = []
+  additionalFields = [],
+  createFields,
+  editFields
 }: MetaDataManagerProps) {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
@@ -110,6 +132,28 @@ export default function MetaDataManager({
   };
 
   const category = getCategoryFromEndpoint(apiEndpoint);
+
+  // Helper function to get fields for create operation
+  const getCreateFields = () => {
+    if (createFields) return createFields;
+    return fields.filter(field => field.showInCreate !== false);
+  };
+
+  // Helper function to get fields for edit operation
+  const getEditFields = () => {
+    if (editFields) return editFields;
+    return fields.filter(field => field.showInEdit !== false);
+  };
+
+  // Helper function to get additional fields for create operation
+  const getCreateAdditionalFields = () => {
+    return additionalFields.filter(field => field.showInCreate !== false);
+  };
+
+  // Helper function to get additional fields for edit operation
+  const getEditAdditionalFields = () => {
+    return additionalFields.filter(field => field.showInEdit !== false);
+  };
 
   // Get the appropriate API function based on category
   const getApiFunction = (category: string) => {
@@ -475,13 +519,13 @@ export default function MetaDataManager({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {fields.map((field) => (
+            {getCreateFields().map((field) => (
               <div key={field.key} className="space-y-2">
                 <Label htmlFor={field.key}>{field.label}</Label>
                 {renderField(field)}
               </div>
             ))}
-            {additionalFields.map((field) => (
+            {getCreateAdditionalFields().map((field) => (
               <div key={field.key} className="space-y-2">
                 <Label htmlFor={field.key}>{field.label}</Label>
                 {renderField(field)}
@@ -519,13 +563,13 @@ export default function MetaDataManager({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            {fields.map((field) => (
+            {getEditFields().map((field) => (
               <div key={field.key} className="space-y-2">
                 <Label htmlFor={field.key}>{field.label}</Label>
                 {renderField(field)}
               </div>
             ))}
-            {additionalFields.map((field) => (
+            {getEditAdditionalFields().map((field) => (
               <div key={field.key} className="space-y-2">
                 <Label htmlFor={field.key}>{field.label}</Label>
                 {renderField(field)}

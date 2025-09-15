@@ -11,7 +11,22 @@ export default function JobRolesPage() {
       icon={Briefcase}
       apiEndpoint="/api/jobs/meta/job-roles"
       queryKey="job-roles"
-      fields={[
+      createFields={[
+        {
+          key: "name",
+          label: "Role Name",
+          type: "text",
+          required: true,
+          placeholder: "e.g., Senior Software Engineer"
+        },
+        {
+          key: "description",
+          label: "Description",
+          type: "textarea",
+          placeholder: "Brief description of the role"
+        }
+      ]}
+      editFields={[
         {
           key: "name",
           label: "Role Name",
