@@ -57,6 +57,7 @@ export default function DataList({
   onViewAll
 }: DataListProps) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [searchTerm, setSearchTerm] = useState("");
   const itemsPerPage = 4;
 
   // Fetch data based on section
@@ -81,10 +82,25 @@ export default function DataList({
   };
 
   const allItems = getItemsFromResponse(data);
-  const totalPages = Math.ceil(allItems.length / itemsPerPage);
+  
+  // Filter items based on search term
+  const filteredItems = allItems.filter((item: any) => {
+    if (!searchTerm) return true;
+    
+    const searchLower = searchTerm.toLowerCase();
+    return (
+      (item.name && item.name.toLowerCase().includes(searchLower)) ||
+      (item.title && item.title.toLowerCase().includes(searchLower)) ||
+      (item.email && item.email.toLowerCase().includes(searchLower)) ||
+      (item.description && item.description.toLowerCase().includes(searchLower)) ||
+      (item.key && item.key.toLowerCase().includes(searchLower))
+    );
+  });
+  
+  const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
-  const currentItems = allItems.slice(startIndex, endIndex);
+  const currentItems = filteredItems.slice(startIndex, endIndex);
 
   const handlePreviousPage = () => {
     setCurrentPage(prev => Math.max(prev - 1, 1));
@@ -92,6 +108,11 @@ export default function DataList({
 
   const handleNextPage = () => {
     setCurrentPage(prev => Math.min(prev + 1, totalPages));
+  };
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSearchTerm(e.target.value);
+    setCurrentPage(1); // Reset to first page when searching
   };
 
   if (isLoading) {
@@ -120,15 +141,17 @@ export default function DataList({
           <input
             type="text"
             placeholder={`Search ${sectionTitle.toLowerCase()}...`}
+            value={searchTerm}
+            onChange={handleSearchChange}
             className="w-full h-8 px-3 pr-10 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
         <Button 
           onClick={onCreateItem} 
-          className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 w-8 p-0 rounded-full group transition-all duration-200 hover:w-auto hover:px-3"
+          className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 w-8 p-0 rounded-full group transition-all duration-500 ease-out hover:w-auto hover:px-3 overflow-hidden"
         >
-          <span className="group-hover:hidden text-white font-bold">+</span>
-          <span className="hidden group-hover:inline text-white font-medium text-sm whitespace-nowrap">
+          <span className="group-hover:hidden text-white font-bold transition-opacity duration-300 delay-150 ease-in-out">+</span>
+          <span className="hidden group-hover:inline text-white font-medium text-sm whitespace-nowrap transition-opacity duration-300 delay-150 ease-in-out">
             New {sectionTitle === 'Users' ? 'User' : 
                   sectionTitle === 'Roles' ? 'Role' :
                   sectionTitle === 'Permissions' ? 'Permission' :
@@ -141,7 +164,12 @@ export default function DataList({
       {/* Data List */}
       {currentItems.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
-          <div className="text-sm">No {sectionTitle.toLowerCase()} found</div>
+          <div className="text-sm">
+            {searchTerm 
+              ? `No ${sectionTitle.toLowerCase()} found matching "${searchTerm}"`
+              : `No ${sectionTitle.toLowerCase()} found`
+            }
+          </div>
         </div>
       ) : (
         <div className="space-y-2">
@@ -160,9 +188,11 @@ export default function DataList({
                           <div className="font-semibold text-sm truncate">
                             {item.name || item.title || 'Unnamed'}
                           </div>
-                          <div className="text-xs text-muted-foreground truncate">
-                            {item.email || item.key || item.description || 'No description'}
-                          </div>
+                          {(item.email || item.description) && (
+                            <div className="text-xs text-muted-foreground truncate">
+                              {item.email || item.description}
+                            </div>
+                          )}
                         </div>
                         
                         
