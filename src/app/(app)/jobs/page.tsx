@@ -202,17 +202,6 @@ export default function JobsPage() {
     // isResumeUploded
   ]);
 
-  // React.useEffect(() => {
-  //   if (candidateId) {
-  //     // find candidate details from list or API
-  //     const candidate = candidates.find(c => c.id === candidateId);
-  //     if (candidate) {
-  //       setSelectedCandidate(candidate);
-  //       setShowCandidateDetails(true);
-  //     }
-  //   }
-  // }, [candidateId]);
-
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
     queryKey: ["jobs", "fetch", currentPage, pageSize, searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter, employmentTypeFilter, testRequiredFilter, createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder],
