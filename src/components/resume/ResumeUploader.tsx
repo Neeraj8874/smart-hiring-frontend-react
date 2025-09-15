@@ -16,6 +16,7 @@ interface ResumeUploaderProps {
   onClose: () => void;
   onSuccess?: (data: unknown) => void;
   onUploadingChange?: (isUploading: boolean) => void;
+  // setIsResumeUploded: (val: boolean) => void;  
 }
 
 interface UploadFile {
@@ -35,8 +36,10 @@ export default function ResumeUploader({
   isOpen: parentIsOpen,
   onClose,
   onSuccess,
-  onUploadingChange
+  onUploadingChange,
+  // setIsResumeUploded,
 }: ResumeUploaderProps) {
+  
   const [uploadFiles, setUploadFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResults, setUploadResults] = useState<{
@@ -191,6 +194,7 @@ export default function ResumeUploader({
 
       if (response && responseData) {
         // Set upload results to show summary
+        // setIsResumeUploded(true);
         setUploadResults(responseData);
 
         notify(responseData.message, "success")

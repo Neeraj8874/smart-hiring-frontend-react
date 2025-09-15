@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -102,6 +102,7 @@ import {
 import { success } from "zod";
 import { useNotify } from "@/components/ui/NotificationProvider";
 import { useUser } from "@/lib/user-context";
+import React from "react";
 
 
 const JOB_STATUSES = [
@@ -141,6 +142,9 @@ export default function JobsPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const { user } = useUser();
 
+  const searchParams = useSearchParams();
+  const jobId = searchParams.get("jobId");
+
   // Set page title
   usePageTitle("Job Postings - Vrize Smart Hiring");
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
@@ -177,6 +181,7 @@ export default function JobsPage() {
   const [showCloseJobConfirmation, setShowCloseJobConfirmation] = useState(false);
   const [isClosingJob, setIsClosingJob] = useState(false);
 
+  // const [isResumeUploded, setIsResumeUploded] = useState(false);
   // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -189,10 +194,12 @@ export default function JobsPage() {
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
+    // setIsResumeUploded(false);
   }, [
     searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
     employmentTypeFilter, testRequiredFilter,
-    createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder
+    createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder, 
+    // isResumeUploded
   ]);
 
   // Fetch jobs data with pagination
@@ -403,7 +410,7 @@ export default function JobsPage() {
 
   const handleCloseJob = async () => {
     if (!selectedJob) return;
-    
+
     setIsClosingJob(true);
     try {
       await jobsAPI.updateStatus(selectedJob.id, 'CLOSED', 'Job marked as closed by user');
@@ -507,8 +514,8 @@ export default function JobsPage() {
                 {jobRoleFilter.length === 0
                   ? "Job Role"
                   : jobRoleFilter.length === 1
-                  ? jobRoles.find((role) => role.id === jobRoleFilter[0])?.name
-                  : `${jobRoleFilter.length} selected`}
+                    ? jobRoles.find((role) => role.id === jobRoleFilter[0])?.name
+                    : `${jobRoleFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -530,7 +537,7 @@ export default function JobsPage() {
                     >
                       <Checkbox
                         checked={jobRoleFilter.includes(role.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{role.name}</span>
                     </div>
@@ -554,8 +561,8 @@ export default function JobsPage() {
                 {countryFilter.length === 0
                   ? "Country"
                   : countryFilter.length === 1
-                  ? countries.find((country) => country.id === countryFilter[0])?.name
-                  : `${countryFilter.length} selected`}
+                    ? countries.find((country) => country.id === countryFilter[0])?.name
+                    : `${countryFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -577,7 +584,7 @@ export default function JobsPage() {
                     >
                       <Checkbox
                         checked={countryFilter.includes(country.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{country.name}</span>
                     </div>
@@ -601,8 +608,8 @@ export default function JobsPage() {
                 {customerFilter.length === 0
                   ? "Customer"
                   : customerFilter.length === 1
-                  ? customers.find((customer) => customer.id === customerFilter[0])?.name
-                  : `${customerFilter.length} selected`}
+                    ? customers.find((customer) => customer.id === customerFilter[0])?.name
+                    : `${customerFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -624,7 +631,7 @@ export default function JobsPage() {
                     >
                       <Checkbox
                         checked={customerFilter.includes(customer.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{customer.name}</span>
                     </div>
@@ -648,8 +655,8 @@ export default function JobsPage() {
                 {jobTypeFilter.length === 0
                   ? "Job Type"
                   : jobTypeFilter.length === 1
-                  ? jobTypes.find((jobType) => jobType.id === jobTypeFilter[0])?.name
-                  : `${jobTypeFilter.length} selected`}
+                    ? jobTypes.find((jobType) => jobType.id === jobTypeFilter[0])?.name
+                    : `${jobTypeFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -671,7 +678,7 @@ export default function JobsPage() {
                     >
                       <Checkbox
                         checked={jobTypeFilter.includes(jobType.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{jobType.name}</span>
                     </div>
@@ -1009,7 +1016,7 @@ export default function JobsPage() {
                                           Edit Job
                                         </Button>
                                       )}
-                                      
+
                                       {/* Mark as Closed Button - Only show for Open status */}
                                       {/* {selectedJob.currentStatus?.status === 'OPEN' && (
                                         <Button
@@ -1238,7 +1245,7 @@ export default function JobsPage() {
                                 {selectedJob.jobSkills && selectedJob.jobSkills.length > 0 && (
                                   <div className="mb-6">
                                     <h3 className="text-lg font-semibold mb-3 text-foreground border-b border-border pb-2">Required Skills</h3>
-                                    
+
                                     {/* Primary Skills */}
                                     {selectedJob.jobSkills.filter(skill => skill.type === 'PRIMARY').length > 0 && (
                                       <div className="mb-4">
@@ -1250,19 +1257,19 @@ export default function JobsPage() {
                                           {selectedJob.jobSkills
                                             .filter(skill => skill.type === 'PRIMARY')
                                             .map((jobSkill, index) => (
-                                            <div key={`primary-${index}`} className="bg-muted/30 border border-primary/20 rounded-lg p-3">
-                                              <div className="flex items-center justify-between mb-2">
-                                                <span className="text-sm font-medium text-foreground">{jobSkill.skill.name}</span>
-                                                <Badge variant="outline" className="text-xs border-primary text-primary bg-primary/10">
-                                                  PRIMARY
-                                                </Badge>
+                                              <div key={`primary-${index}`} className="bg-muted/30 border border-primary/20 rounded-lg p-3">
+                                                <div className="flex items-center justify-between mb-2">
+                                                  <span className="text-sm font-medium text-foreground">{jobSkill.skill.name}</span>
+                                                  <Badge variant="outline" className="text-xs border-primary text-primary bg-primary/10">
+                                                    PRIMARY
+                                                  </Badge>
+                                                </div>
+                                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                                  <span>Level: {jobSkill.skillLevel.name}</span>
+                                                  <span>Exp: {jobSkill.skillLevel.minExp}-{jobSkill.skillLevel.maxExp || '∞'} years</span>
+                                                </div>
                                               </div>
-                                              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                <span>Level: {jobSkill.skillLevel.name}</span>
-                                                <span>Exp: {jobSkill.skillLevel.minExp}-{jobSkill.skillLevel.maxExp || '∞'} years</span>
-                                              </div>
-                                            </div>
-                                          ))}
+                                            ))}
                                         </div>
                                       </div>
                                     )}
@@ -1278,19 +1285,19 @@ export default function JobsPage() {
                                           {selectedJob.jobSkills
                                             .filter(skill => skill.type === 'SECONDARY')
                                             .map((jobSkill, index) => (
-                                            <div key={`secondary-${index}`} className="bg-muted/30 border border-teal-600 rounded-lg p-3">
-                                              <div className="flex items-center justify-between mb-2">
-                                                <span className="text-sm font-medium text-foreground">{jobSkill.skill.name}</span>
-                                                <Badge variant="outline" className="text-xs border-teal-600 text-teal-700 bg-teal-50">
-                                                  SECONDARY
-                                                </Badge>
+                                              <div key={`secondary-${index}`} className="bg-muted/30 border border-teal-600 rounded-lg p-3">
+                                                <div className="flex items-center justify-between mb-2">
+                                                  <span className="text-sm font-medium text-foreground">{jobSkill.skill.name}</span>
+                                                  <Badge variant="outline" className="text-xs border-teal-600 text-teal-700 bg-teal-50">
+                                                    SECONDARY
+                                                  </Badge>
+                                                </div>
+                                                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                                                  <span>Level: {jobSkill.skillLevel.name}</span>
+                                                  <span>Exp: {jobSkill.skillLevel.minExp}-{jobSkill.skillLevel.maxExp || '∞'} years</span>
+                                                </div>
                                               </div>
-                                              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                                <span>Level: {jobSkill.skillLevel.name}</span>
-                                                <span>Exp: {jobSkill.skillLevel.minExp}-{jobSkill.skillLevel.maxExp || '∞'} years</span>
-                                              </div>
-                                            </div>
-                                          ))}
+                                            ))}
                                         </div>
                                       </div>
                                     )}
@@ -1688,6 +1695,7 @@ export default function JobsPage() {
           isOpen={showResumeUploader}
           jobId={selectedJob.id}
           jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
+          // setIsResumeUploded={setIsResumeUploded}
           onClose={() => setShowResumeUploader(false)}
           onSuccess={(data) => {
 

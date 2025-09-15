@@ -48,6 +48,7 @@ import { jobsMetaAPI, dashboardAPI } from "@/lib/api-services";
 import { useUser } from "@/lib/user-context";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import Link from "next/link";
+import { text } from "stream/consumers";
 
 const COLORS = [
   "#0088FE",
@@ -104,12 +105,12 @@ export default function DashboardPage() {
 
   // Recent jobs data from analytics
   const recentJobs =
-    (analytics as any)?.data?.jobsDistribution?.projectJobs ||
-    (analytics as any)?.jobsDistribution?.projectJobs
+    (analytics as any)?.data?.jobsDistribution?.customerJobs ||
+    (analytics as any)?.jobsDistribution?.customerJobs
       ?.flatMap((project: any) =>
         project.jobs.map((job: any) => ({
           ...job,
-          customerName: project.projectName,
+          customerName: project.customerName,
         }))
       )
       .slice(0, 5) || [];
@@ -118,6 +119,23 @@ export default function DashboardPage() {
   const recentCandidates =
     (analytics as any)?.data?.recentCandidates?.candidates ||
     (analytics as any)?.recentCandidates?.candidates?.slice(0, 5) || [];
+
+
+    const jobOpeningsDistribution =
+    (analytics as any)?.data?.jobOpeningsDistribution ||
+    (analytics as any)?.jobOpeningsDistribution || [];  
+
+    const hiringTrends =
+    (analytics as any)?.data?.hiringTrends ||
+    (analytics as any)?.hiringTrends || [];  
+
+    const avgTimeToHire =
+    (analytics as any)?.data?.avgTimeToHire ||
+    (analytics as any)?.avgTimeToHire || []; 
+    
+    const successRate =
+    (analytics as any)?.data?.successRate ||
+    (analytics as any)?.successRate || [];
 
   // Fetch metadata for enhanced display
   const { data: jobRolesResponse } = useQuery({
@@ -161,7 +179,8 @@ export default function DashboardPage() {
     { name: "Finance", count: 8 },
   ];
 
-  const hiringTrends = [
+  // Use real hiring trends data from API
+  const hiringTrendsData = hiringTrends.length > 0 ? hiringTrends : [
     { month: "Jan", applications: 65, hires: 12 },
     { month: "Feb", applications: 78, hires: 15 },
     { month: "Mar", applications: 92, hires: 18 },
@@ -174,19 +193,24 @@ export default function DashboardPage() {
   const chartData = {
     candidatesByRole: ((analytics as any)?.data?.candidateDistribution?.byJobRole ||
       (analytics as any)?.candidateDistribution?.byJobRole)?.map(
-      (role: any, index: number) => ({
-        name: role.jobRoleName,
-        value: role.candidateCount,
-        fill: COLORS[index % COLORS.length],
-      })
-    ) || [
+        (role: any, index: number) => ({
+          name: role.jobRoleName,
+          value: role.candidateCount,
+          fill: COLORS[index % COLORS.length],
+        })
+      ) || [
         { name: "Software Engineer", value: 25, fill: "#38b2ac" },
         { name: "Product Manager", value: 18, fill: "#9f7aea" },
         { name: "Data Analyst", value: 15, fill: "#ed8936" },
         { name: "UX Designer", value: 12, fill: "#f56565" },
         { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
       ],
-    jobOpenings: [
+    // Use real job openings distribution data from API
+    jobOpenings: jobOpeningsDistribution.length > 0 ? jobOpeningsDistribution.map((item: any, index: number) => ({
+      name: item.name,
+      value: item.totalJob,
+      fill: COLORS[index % COLORS.length],
+    })) : [
       { name: "Onsite", value: 20, fill: "#38b2ac" },
       { name: "Remote", value: 20, fill: "#9f7aea" },
       { name: "Offsite", value: 30, fill: "#ed8936" },
@@ -318,8 +342,8 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Avg. Time to Hire"
-          value={metrics?.totalJobs || "N/A"}
-          subtitle="N/A days improvement"
+          value={avgTimeToHire || "0"}
+          //subtitle="N/A days improvement"
           icon={Briefcase}
           color="purple"
           trend={0}
@@ -327,8 +351,8 @@ export default function DashboardPage() {
         />
         <MetricCard
           title="Success Rate"
-          value={metrics?.activeJobs || "N/A"}
-          subtitle="N/A from last month"
+          value={successRate || "0"}
+          //subtitle="N/A from last month"
           icon={FileText}
           color="orange"
           trend={0}
@@ -342,29 +366,69 @@ export default function DashboardPage() {
         <Card className="border border-border rounded-lg">
           <CardHeader>
             <CardTitle className="text-lg sm:text-xl">Hiring Trends</CardTitle>
+            <CardDescription>
+              Monthly applications and hires over time
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="h-64 sm:h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <RechartsLineChart data={hiringTrends}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="month" />
-                  <YAxis />
-                  <RechartsTooltip />
-                  <Line
-                    type="monotone"
-                    dataKey="applications"
-                    stroke="#3B82F6"
-                    strokeWidth={2}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="hires"
-                    stroke="#10B981"
-                    strokeWidth={2}
-                  />
-                </RechartsLineChart>
-              </ResponsiveContainer>
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">
+                      Loading chart...
+                    </p>
+                  </div>
+                </div>
+              ) : hiringTrendsData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <RechartsLineChart data={hiringTrendsData}>
+                    <XAxis dataKey="month" />
+                    <YAxis />
+                    <RechartsTooltip 
+                      formatter={(value, name) => {
+                        if (name === 'applications') {
+                          return [`${value} applications`, 'Applications'];
+                        } else if (name === 'hires') {
+                          return [`${value} hires`, 'Hires'];
+                        }
+                        return [`${value}`, name];
+                      }}
+                      contentStyle={{
+                        backgroundColor: "#fff",
+                        border: "1px solid #ccc",
+                        borderRadius: "8px",
+                        boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                      }}
+                    />
+                    <Legend />
+                    <Line
+                      type="monotone"
+                      dataKey="applications"
+                      stroke="#3B82F6"
+                      strokeWidth={2}
+                      name="Applications"
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="hires"
+                      stroke="#10B981"
+                      strokeWidth={2}
+                      name="Hires"
+                    />
+                  </RechartsLineChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-sm text-muted-foreground">
+                      No hiring trends data available
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -392,7 +456,6 @@ export default function DashboardPage() {
                   <BarChart
                     data={((analytics as any)?.data?.topSkillsInDemand?.skills || (analytics as any)?.topSkillsInDemand?.skills)?.slice(0, 5)}
                   >
-                    <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="skillName" />
                     <YAxis />
                     <RechartsTooltip />
@@ -458,7 +521,9 @@ export default function DashboardPage() {
                       label={{
                         value: "Number of Candidates",
                         angle: -90,
-                        position: "insideLeft",
+                        position: "outside",
+                        offset: 10,
+                        style: { textAnchor: "middle" }
                       }}
                     />
                     <Tooltip
@@ -505,7 +570,16 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="h-[300px] md:h-[350px]">
-              {chartData.jobOpenings.length > 0 ? (
+              {analyticsLoading ? (
+                <div className="h-full flex items-center justify-center">
+                  <div className="text-center">
+                    <div className="w-8 h-8 border-4 border-green-200 border-t-green-600 rounded-full animate-spin mx-auto mb-2"></div>
+                    <p className="text-sm text-muted-foreground">
+                      Loading chart...
+                    </p>
+                  </div>
+                </div>
+              ) : chartData.jobOpenings.length > 0 ? (
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -514,15 +588,16 @@ export default function DashboardPage() {
                       cy="45%"
                       outerRadius={90}
                       dataKey="value"
-                      label={({ name, percent }: { name?: string; percent?: number }) =>
-                        `${name}: (${((percent ?? 0) * 100).toFixed(1)}%)`
+                      label={({ name, percent }) =>
+                        `${name}: ${((percent ?? 0) * 100).toFixed(1)}%`
                       }
                       labelLine={false}
                     >
-                      {chartData.jobOpenings.map((entry, index) => (
+                      {chartData.jobOpenings.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={entry.fill} />
                       ))}
                     </Pie>
+
 
                     <Tooltip
                       formatter={(value) => [`${value} positions`, "Count"]}
@@ -545,7 +620,12 @@ export default function DashboardPage() {
                 </ResponsiveContainer>
               ) : (
                 <div className="flex items-center justify-center h-full text-muted-foreground">
-                  No job data available
+                  <div className="text-center">
+                    <BarChart3 className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                    <p className="text-sm text-muted-foreground">
+                      No job openings data available
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -599,7 +679,7 @@ export default function DashboardPage() {
                       <p className="text-sm text-muted-foreground truncate">
                         {job.customerName || "Unknown Customer"}
                       </p>
-                      <div className="flex items-center space-x-2 mt-2">
+                      <div className="flex items-center space-x-2 mt-2 min-h-[24px]">
                         {job.hasTestRequired && (
                           <Badge variant="outline">Test Required</Badge>
                         )}
@@ -620,7 +700,7 @@ export default function DashboardPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-lg sm:text-xl">
-                Recent Candidates
+                Recent Hired Candidates
               </CardTitle>
               <Button variant="outline" size="sm" asChild>
                 <Link href="/candidates">

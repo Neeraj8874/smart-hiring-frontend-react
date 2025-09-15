@@ -102,7 +102,7 @@ interface JobResult {
   country: Country;
   jobType: JobType;
   customer: Customer;
-  openPosition: number;
+  totalPositions: number;
   employmentType: EmploymentType;
   workingCondition: WorkingCondition;
   currentStatus: CurrentStatus;
@@ -188,6 +188,33 @@ interface JobReportResponse {
   error: {};
 }
 
+// Helper function to format status display
+const formatStatus = (status: string | undefined): string => {
+  if (!status) return 'N/A';
+  return status.replace(/_/g, ' ');
+};
+
+// Helper function to get status badge variant and color
+const getStatusBadgeStyle = (status: string | undefined) => {
+  if (!status) return { variant: "secondary" as const, className: "bg-gray-100 text-gray-800" };
+  
+  const formattedStatus = formatStatus(status).toLowerCase();
+  
+  if (formattedStatus.includes('test completed') || formattedStatus.includes('offer accepted')) {
+    return { variant: "default" as const, className: "bg-green-100 text-green-800 border-green-200" };
+  } else if (formattedStatus.includes('test sent')) {
+    return { variant: "default" as const, className: "bg-blue-100 text-blue-800 border-blue-200" };
+  } else if (formattedStatus.includes('applied')) {
+    return { variant: "default" as const, className: "bg-yellow-100 text-yellow-800 border-yellow-200" };
+  } else if (formattedStatus.includes('on hold')) {
+    return { variant: "default" as const, className: "bg-orange-100 text-orange-800 border-orange-200" };
+  } else if (formattedStatus.includes('rejected')) {
+    return { variant: "destructive" as const, className: "bg-red-100 text-red-800 border-red-200" };
+  } else {
+    return { variant: "outline" as const, className: "bg-gray-100 text-gray-800 border-gray-200" };
+  }
+};
+
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
@@ -201,19 +228,11 @@ const fetchCandidateReports = async (params: {
     }
   });
 
-  const endpoint = `/api/reports/candidates?${queryParams}`;
-  console.log('🔍 Fetching candidate reports:', endpoint);
-  
+  const endpoint = `/api/reports/candidates?${queryParams}`;  
   try {
     const data = await api.get<CandidateReportResponse>(endpoint);
-    console.log('📊 Candidate reports response data:', data);
-    console.log('📊 Candidate reports results:', data?.data?.results);
-    if (data?.data?.results?.length > 0) {
-      console.log('📊 First candidate sample:', data.data.results[0]);
-    }
     return data;
   } catch (error) {
-    console.error('❌ Candidate reports fetch error:', error);
     throw error;
   }
 };
@@ -230,19 +249,11 @@ const fetchJobReports = async (params: {
     }
   });
 
-  const endpoint = `/api/reports/jobs?${queryParams}`;
-  console.log('🔍 Fetching job reports:', endpoint);
-  
+  const endpoint = `/api/reports/jobs?${queryParams}`;  
   try {
     const data = await api.get<JobReportResponse>(endpoint);
-    console.log('📊 Job reports response data:', data);
-    console.log('📊 Job reports results:', data?.data?.results);
-    if (data?.data?.results?.length > 0) {
-      console.log('📊 First job sample:', data.data.results[0]);
-    }
     return data;
   } catch (error) {
-    console.error('❌ Job reports fetch error:', error);
     throw error;
   }
 };
@@ -269,13 +280,11 @@ export default function ReportsPage() {
 
   useEffect(() => {
     setIsClient(true);
-    console.log('🚀 Reports page mounted with reportType:', reportType);
   }, [reportType]);
 
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
-      console.log('🔄 Auto-fetching data for:', { reportType });
       
       // Reset pagination when switching tabs
       setCurrentPage(1);
@@ -347,9 +356,7 @@ export default function ReportsPage() {
       });
       
       // Make API call to export endpoint
-      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;
-      console.log('🔍 Exporting candidates CSV:', endpoint);
-      
+      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;      
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
         headers: {
@@ -378,11 +385,7 @@ export default function ReportsPage() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      // Show success message (you can replace this with your toast/notification system)
-      console.log('✅ CSV exported successfully!');
-      
     } catch (error) {
-      console.error('❌ Export error:', error);
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export CSV. Please try again.');
     } finally {
@@ -411,7 +414,6 @@ export default function ReportsPage() {
       
       // Make API call to export endpoint
       const endpoint = `/api/reports/jobs/export?${queryParams.toString()}`;
-      console.log('🔍 Exporting jobs CSV:', endpoint);
       
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
@@ -442,10 +444,8 @@ export default function ReportsPage() {
       window.URL.revokeObjectURL(url);
       
       // Show success message (you can replace this with your toast/notification system)
-      console.log('✅ Jobs CSV exported successfully!');
       
     } catch (error) {
-      console.error('❌ Job export error:', error);
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export jobs CSV. Please try again.');
     } finally {
@@ -509,23 +509,13 @@ export default function ReportsPage() {
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                  <TableHead className="font-semibold text-foreground px-4 py-3">Open Position</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Position</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
-                  // Debug logging to see the actual data structure
-                  console.log('🔍 Job data:', {
-                    jobId: job.id,
-                    jobRole: job.jobRole,
-                    jobType: job.jobType,
-                    customer: job.customer,
-                    openPosition: job.openPosition,
-                    totalApplied: job.totalApplied,
-                    currentStatus: job.currentStatus
-                  });
                   
                   return (
                        <TableRow 
@@ -548,14 +538,14 @@ export default function ReportsPage() {
                         {job.customer?.projects?.[0]?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {job.openPosition || 0}
+                        {job.totalPositions || 0}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalApplied || 0}
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge variant="outline" className="border-primary/20 text-primary">
-                          {job.currentStatus?.status || 'N/A'}
+                          {formatStatus(job.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -621,26 +611,6 @@ export default function ReportsPage() {
                    <TableBody>
                 {results.map((candidate: CandidateResult, index: number) => {
                   const firstJob = candidate.candidateJobs?.[0];
-                                    
-                  // Debug logging to see the actual data structure
-                  console.log('🔍 Candidate data:', {
-                    candidateId: candidate.id,
-                    firstName: candidate.firstName,
-                    lastName: candidate.lastName,
-                    email: candidate.email,
-                    candidateJobs: candidate.candidateJobs?.length || 0,
-                    firstJob: firstJob ? {
-                      id: firstJob.id,
-                      jobId: firstJob.jobId,
-                      job: firstJob.job ? {
-                        id: firstJob.job.id,
-                        customer: firstJob.job.customer,
-                        jobRole: firstJob.job.jobRole
-                      } : null,
-                      currentStatus: firstJob.currentStatus,
-                      testReports: firstJob.testReports?.length || 0
-                    } : null
-                  });
                   
                   return (
                        <TableRow 
@@ -666,8 +636,11 @@ export default function ReportsPage() {
                         {firstJob?.job?.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="px-4 py-2">
-                           <Badge variant="outline" className="border-primary/20 text-primary">
-                          {firstJob?.currentStatus?.status || 'N/A'}
+                           <Badge 
+                             variant={getStatusBadgeStyle(firstJob?.currentStatus?.status).variant}
+                             className={getStatusBadgeStyle(firstJob?.currentStatus?.status).className}
+                           >
+                          {formatStatus(firstJob?.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -879,8 +852,11 @@ export default function ReportsPage() {
                       )}
                      </TableCell>
                      <TableCell className="px-4 py-2">
-                      <Badge variant="outline" className="border-primary/20 text-primary">
-                        {candidate.currentStatus}
+                      <Badge 
+                        variant={getStatusBadgeStyle(candidate.currentStatus).variant}
+                        className={getStatusBadgeStyle(candidate.currentStatus).className}
+                      >
+                        {formatStatus(candidate.currentStatus)}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-4 py-2">
@@ -1112,7 +1088,7 @@ export default function ReportsPage() {
                    variant="outline"
                    size="sm"
                    onClick={handleClearAll}
-                   className="h-7 px-2 text-xs"
+                   className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700"
                  >
                    Clear All
                  </Button>
@@ -1123,7 +1099,7 @@ export default function ReportsPage() {
                      placeholder="Search..."
                      value={searchQuery}
                      onChange={(e) => setSearchQuery(e.target.value)}
-                     className="w-full"
+                     className="w-full bg-amber-50 border-amber-200 focus:border-amber-400 focus:ring-amber-400"
                    />
                  </div>
                </div>

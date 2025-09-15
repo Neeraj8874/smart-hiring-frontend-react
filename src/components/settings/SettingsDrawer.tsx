@@ -110,7 +110,7 @@ const apiMapping: Record<string, () => Promise<any>> = {
 };
 
 // CRUD API mapping for create, update, delete operations
-const crudApiMapping: Record<string, {
+export const crudApiMapping: Record<string, {
   create: (data: any) => Promise<any>;
   update: (id: string, data: any) => Promise<any>;
   delete: (id: string) => Promise<any>;
