@@ -1008,11 +1008,52 @@ export const jobsMetaAPI = {
   },
 
   getProjects: async () => {
-    return api.get<Project[]>('/api/jobs/meta/projects');
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Project[];
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/projects');
   },
 
   getProjectsByCustomer: async (customerId: string) => {
     return api.get<Project[]>(`/api/jobs/meta/projects?customerId=${customerId}`);
+  },
+
+  getJobStatuses: async () => {
+    return api.get<{
+      success: boolean;
+      data: Array<{
+        id: string;
+        name: string;
+        value: string;
+      }>;
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/job-statuses');
+  },
+
+  getTestStatuses: async () => {
+    return api.get<{
+      success: boolean;
+      data: Array<{
+        id: string;
+        name: string;
+        value: string;
+      }>;
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/test-statuses');
   },
 
   getDomains: async () => {
@@ -1556,5 +1597,82 @@ export const reportsAPI = {
       data: response,
       message: 'Candidates report retrieved successfully'
     };
+  },
+
+  // Get candidate test reports
+  getCandidateTestReports: async (params?: {
+    page?: number;
+    pageSize?: number;
+    search?: string;
+    jobRole?: string;
+    customer?: string;
+    testStatus?: string;
+  }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.pageSize) queryParams.append('pageSize', params.pageSize.toString());
+    if (params?.search) queryParams.append('search', params.search);
+    if (params?.jobRole) queryParams.append('jobRole', params.jobRole);
+    if (params?.customer) queryParams.append('customer', params.customer);
+    if (params?.testStatus) queryParams.append('testStatus', params.testStatus);
+
+    // Build the URL with query parameters
+    const url = queryParams.toString() 
+      ? `/api/reports/candidate-test?${queryParams.toString()}`
+      : '/api/reports/candidate-test/';
+
+    console.log('Fetching candidate test reports from:', url);
+    console.log('Query params:', queryParams.toString());
+
+    try {
+      const response = await api.get<{
+        success: boolean;
+        data: {
+          page: number;
+          totalPages: number;
+          totalItems: number;
+          pageSize: number;
+          hasNextPage: boolean;
+          hasPrevPage: boolean;
+          reports: Array<{
+            candidateTestReportId: string;
+            candidateJobId: string;
+            fullName: string;
+            email: string;
+            jobRole: {
+              id: string;
+              name: string;
+            };
+            customer: {
+              id: string;
+              name: string;
+            };
+            testTaken: string;
+            status: string;
+            testStatus: string;
+            score: number | null;
+            pdfReportUrl: string | null;
+            reportData: {
+              score: number | null;
+              maxScore: number | null;
+              pdfReport: string | null;
+              htmlReport: string | null;
+              percentile: number | null;
+              performance: string | null;
+            };
+            createdAt: string;
+            updatedAt: string;
+          }>;
+        };
+        message: string;
+        error: Record<string, unknown>;
+      }>(url);
+      
+      console.log('Candidate test reports response:', response);
+      return response;
+    } catch (error) {
+      console.error('Error fetching candidate test reports:', error);
+      throw error;
+    }
   },
 };
