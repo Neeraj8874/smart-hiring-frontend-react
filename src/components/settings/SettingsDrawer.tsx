@@ -280,6 +280,13 @@ export default function SettingsDrawer({
     enabled: isOpen && section === 'users',
   });
 
+  // Fetch resources data for permissions
+  const { data: resourcesData, isLoading: resourcesLoading, error: resourcesError } = useQuery({
+    queryKey: ['resources'],
+    queryFn: adminAPI.getResources,
+    enabled: isOpen && section === 'permissions',
+  });
+
   // Debug roles data
   useEffect(() => {
     if (section === 'users' && rolesData) {
@@ -476,7 +483,7 @@ export default function SettingsDrawer({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose} >
-      <SheetContent className="w-full sm:max-w-2xl overflow-y-auto z-100">
+      <SheetContent className="w-full sm:max-w-lg overflow-y-auto z-100">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <IconComponent className="h-5 w-5" />
@@ -487,200 +494,53 @@ export default function SettingsDrawer({
           </SheetDescription>
         </SheetHeader>
         <div className="mt-6 space-y-6">
-          {/* Show data list only when not creating or editing */}
-          {!isCreating && !isEditing && (
-            <>
-              {/* Action Buttons */}
-              <div className="flex justify-start items-center">
-                <Button onClick={handleCreateItem} className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90">
-                  <Plus className="h-4 w-4 mr-2" />
-                  Add New
-                </Button>
-              </div>
-
-              {/* Loading State */}
-              {isLoading && (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
-                  <span>Loading {sectionTitle}...</span>
-                </div>
-              )}
-
-              {/* Error State */}
-              {error && (
-                <div className="text-center py-8 text-red-500">
-                  Error loading {sectionTitle}. Please try again.
-                </div>
-              )}
-
-              {/* Data List */}
-              {!isLoading && !error && (
-                <div className="space-y-3">
-                  {items.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                      <div className="flex flex-col items-center gap-3">
-                        <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center">
-                          <IconComponent className="h-8 w-8 text-muted-foreground" />
-                        </div>
-                        <div className="text-lg font-medium">No {sectionTitle.toLowerCase()} found</div>
-                        <div className="text-sm">Click "Add New" to create your first item</div>
-                      </div>
-                    </div>
-                  ) : (
-                    items.map((item: any, index: number) => (
-                      <Card
-                        key={item.id || index}
-                        className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0"
-                      >
-                        <CardContent className="p-3 sm:p-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                            {/* Left side - Name, Details */}
-                            <div className="flex items-start flex-1">
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-col gap-2">
-                                  <div className="min-w-0">
-                                    <div className="font-semibold text-base sm:text-lg truncate">
-                                      {item.name || item.title || 'Unnamed'}
-                                    </div>
-                                    <div className="text-sm text-muted-foreground truncate">
-                                      {item.email || item.key || item.description || 'No description'}
-                                    </div>
-                                  </div>
-                                  {/* Additional Info Row */}
-                                  <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                                    <span>Created: {item.createdAt ? new Date(item.createdAt).toLocaleDateString() : 'N/A'}</span>
-                                    <Badge
-                                      variant="default"
-                                      className={`text-xs ${item.isActive === false ? 'bg-red-500' :
-                                        item.status === 'inactive' ? 'bg-red-500' :
-                                          'bg-green-500'
-                                        }`}
-                                    >
-                                      {item.isActive === false ? 'Inactive' :
-                                        item.status === 'inactive' ? 'Inactive' :
-                                          'Active'}
-                                    </Badge>
-                                  </div>
-                                  {/* Section-specific badges */}
-                                  {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
-                                    <div className="flex flex-wrap gap-1">
-                                      {item.userRoles.slice(0, 3).map((role: any, roleIndex: number) => (
-                                        <Badge key={roleIndex} variant="secondary" className="bg-[#0d9488] text-white text-xs">
-                                          {role.role?.name || role.name || 'Unknown Role'}
-                                        </Badge>
-                                      ))}
-                                      {item.userRoles.length > 3 && (
-                                        <Badge variant="outline" className="text-xs">
-                                          +{item.userRoles.length - 3} more
-                                        </Badge>
-                                      )}
-                                    </div>
-                                  )}
-                                  {section === 'permissions' && item.resource && (
-                                    <div className="flex flex-wrap gap-1">
-                                      <Badge variant="outline" className="text-xs">
-                                        Resource: {item.resource.name}
-                                      </Badge>
-                                    </div>
-                                  )}
-                                  {section === 'roles' && item.rolePerms && (
-                                    <div className="flex flex-wrap gap-1">
-                                      <Badge variant="outline" className="text-xs">
-                                        {item.rolePerms.length} permission{item.rolePerms.length !== 1 ? 's' : ''}
-                                      </Badge>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                            {/* Right side - Action Buttons */}
-                            <div className="flex items-center justify-center sm:justify-end gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
-                                onClick={() => handleEditItem(item)}
-                              >
-                                <Edit className="h-3 w-3 mr-1" />
-                                <span className="hidden sm:inline">Edit</span>
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center text-red-600 hover:text-red-700 hover:bg-red-50"
-                                onClick={() => handleDeleteClick(item)}
-                              >
-                                <Trash2 className="h-3 w-3 mr-1" />
-                                <span className="hidden sm:inline">Delete</span>
-                              </Button>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))
-                  )}
-                </div>
-              )}
-            </>
-          )}
 
           {/* Create/Edit Form */}
-          {(isCreating || isEditing) && (
-            <>
-              {/* Back to List Button */}
-              <div className="flex justify-start items-center">
-                <Button 
-                  variant="outline" 
-                  onClick={handleCancel}
-                  className="flex items-center gap-2"
-                >
-                  <X className="h-4 w-4" />
-                  Back to List
-                </Button>
-              </div>
+          <>
+            {/* Back to List Button */}
 
             <Card className="border border-gray-200 shadow-sm">
-              <CardHeader className="pb-6 px-8 pt-8">
-                <CardTitle className="text-xl font-semibold text-gray-900">
-                  {isCreating ? 'Create New' : 'Edit'} {sectionTitle}
+              <CardHeader className="pb-4 px-6 pt-6">
+                <CardTitle className="text-lg font-semibold text-gray-900">
+                  {isCreating ? 'Create New' : isEditing ? 'Edit' : 'Create New'} {sectionTitle}
                 </CardTitle>
-                <CardDescription className="text-gray-600 mt-1">
-                  {isCreating ? 'Add a new item to the system' : 'Update the selected item'}
+                <CardDescription className="text-gray-600 text-sm">
+                  {isCreating ? 'Add a new item to the system' : isEditing ? 'Update the selected item' : 'Add a new item to the system'}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-8">
+              <CardContent className="p-6">
                 {section === 'users' ? (
-                  // User form using Shadcn/ui components with elegant styling
-                  <div className="space-y-8">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      <div className="space-y-3">
-                        <Label htmlFor="name" className="text-sm font-semibold text-gray-700">Name *</Label>
+                  // User form using Shadcn/ui components with compact styling
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name" className="text-sm font-medium text-gray-700">Name *</Label>
                         <Input
                           id="name"
                           value={userForm.name}
                           onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                           placeholder="Enter user name"
-                          className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
+                          className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
                           required
                         />
                       </div>
-                      
-                      <div className="space-y-3">
-                        <Label htmlFor="email" className="text-sm font-semibold text-gray-700">Email *</Label>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email *</Label>
                         <Input
                           id="email"
                           type="email"
                           value={userForm.email}
                           onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
                           placeholder="Enter email address"
-                          className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
+                          className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
                           required
                         />
                       </div>
                     </div>
-                    
-                    <div className="space-y-3">
-                      <Label htmlFor="password" className="text-sm font-semibold text-gray-700">
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password" className="text-sm font-medium text-gray-700">
                         {isCreating ? 'Password *' : 'New Password (leave blank to keep current)'}
                       </Label>
                       <Input
@@ -689,20 +549,20 @@ export default function SettingsDrawer({
                         value={userForm.password}
                         onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                         placeholder="Enter password"
-                        className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
+                        className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
                         required={isCreating}
                       />
                     </div>
                     
-                    <div className="space-y-3">
-                      <Label className="text-sm font-semibold text-gray-700">Roles</Label>
+                    <div className="space-y-2">
+                      <Label className="text-sm font-medium text-gray-700">Roles</Label>
                       <Popover open={rolesPopoverOpen} onOpenChange={setRolesPopoverOpen}>
                         <PopoverTrigger asChild>
                           <Button
                             variant="outline"
                             role="combobox"
                             aria-expanded={rolesPopoverOpen}
-                            className="w-full justify-between h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50"
+                            className="w-full justify-between h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50"
                           >
                             {userForm.roleIds.length > 0 
                               ? `${userForm.roleIds.length} role${userForm.roleIds.length > 1 ? 's' : ''} selected`
@@ -802,27 +662,27 @@ export default function SettingsDrawer({
                     </div>
                     
                     {isEditing && (
-                      <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-lg">
+                      <div className="flex items-center space-x-2 p-3 bg-gray-50 rounded-lg">
                         <Switch
                           id="isActive"
                           checked={userForm.isActive}
                           onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
                         />
-                        <Label htmlFor="isActive" className="text-sm font-semibold text-gray-700">Active</Label>
+                        <Label htmlFor="isActive" className="text-sm font-medium text-gray-700">Active</Label>
                       </div>
                     )}
 
-                    <div className="flex justify-end gap-4 pt-6 border-t border-gray-200">
+                    <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
                       <Button 
                         variant="outline" 
                         onClick={handleCancel} 
-                        className="h-12 px-8 text-base border-gray-200 hover:bg-gray-50" 
+                        className="h-10 px-6 text-sm border-gray-200 hover:bg-gray-50" 
                         type="button"
                       >
                         Cancel
                       </Button>
                       <Button
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-12 px-8 text-base font-semibold"
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6 text-sm font-medium"
                         onClick={handleSave}
                         disabled={createMutation.isPending || updateMutation.isPending || !userForm.name || !userForm.email || (isCreating && !userForm.password)}
                       >
@@ -836,41 +696,100 @@ export default function SettingsDrawer({
                     </div>
                   </div>
                 ) : (
-                  // Other sections form (existing implementation)
+                  // Other sections form (compact implementation)
                   <form id="settings-form" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name" className="text-sm font-medium">
-                          Name *
-                        </Label>
-                        <Input
-                          id="name"
-                          name="name"
-                          placeholder="Enter name"
-                          defaultValue={selectedItem?.name || selectedItem?.title || ''}
-                          className="h-10"
-                          required
-                        />
-                      </div>
-                      {/* Only show description/key field for non-role sections or when editing roles */}
-                      {section !== 'roles' || isEditing ? (
+                    {section === 'permissions' ? (
+                      // Special layout for permissions
+                      <div className="space-y-4">
                         <div className="space-y-2">
-                          <Label htmlFor="email" className="text-sm font-medium">
-                            {section === 'permissions' ? 'Key' : 'Description'}
+                          <Label htmlFor="name" className="text-sm font-medium">
+                            Permission Name *
                           </Label>
                           <Input
-                            id="email"
-                            name="email"
-                            placeholder={
-                              section === 'permissions' ? 'Enter permission key' : 'Enter description'
-                            }
-                            defaultValue={selectedItem?.key || selectedItem?.description || ''}
-                            className="h-10"
-                            required={section === 'permissions'}
+                            id="name"
+                            name="name"
+                            placeholder="Enter permission name"
+                            defaultValue={selectedItem?.name || selectedItem?.title || ''}
+                            className="h-10 px-3 text-sm w-full"
+                            required
                           />
                         </div>
-                      ) : null}
-                    </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="resource" className="text-sm font-medium">
+                            Resource *
+                          </Label>
+                          <Select
+                            name="resource"
+                            defaultValue={selectedItem?.resource?.id || ''}
+                          >
+                            <SelectTrigger className="h-10 px-3 text-sm w-full">
+                              <SelectValue placeholder="Select a resource" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {resourcesLoading ? (
+                                <SelectItem value="" disabled>Loading resources...</SelectItem>
+                              ) : resourcesError ? (
+                                <SelectItem value="" disabled>Error loading resources</SelectItem>
+                              ) : (resourcesData as any)?.data?.data && (resourcesData as any).data.data.length > 0 ? (
+                                (resourcesData as any).data.data.map((resource: any) => (
+                                  <SelectItem key={resource.id} value={resource.id}>
+                                    {resource.name}
+                                  </SelectItem>
+                                ))
+                              ) : (
+                                <SelectItem value="" disabled>No resources available</SelectItem>
+                              )}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="description" className="text-sm font-medium">
+                            Description
+                          </Label>
+                          <Textarea
+                            id="description"
+                            name="description"
+                            placeholder="Enter permission description"
+                            defaultValue={selectedItem?.description || ''}
+                            className="min-h-[60px] resize-none px-3 py-2 text-sm w-full"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      // Default layout for other sections
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="name" className="text-sm font-medium">
+                            Name *
+                          </Label>
+                          <Input
+                            id="name"
+                            name="name"
+                            placeholder="Enter name"
+                            defaultValue={selectedItem?.name || selectedItem?.title || ''}
+                            className="h-10 px-3 text-sm w-full"
+                            required
+                          />
+                        </div>
+                        {/* Show description field for non-role sections or when editing roles, but not for resources (already shown above) */}
+                        {(section !== 'roles' || isEditing) && section !== 'resources' ? (
+                          <div className="space-y-2">
+                            <Label htmlFor="email" className="text-sm font-medium">
+                              Description
+                            </Label>
+                            <Input
+                              id="email"
+                              name="email"
+                              placeholder="Enter description"
+                              defaultValue={selectedItem?.description || ''}
+                              className="h-10 px-3 text-sm w-full"
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    )}
 
                     {/* Show status field only when editing */}
                     {isEditing && (
@@ -884,7 +803,7 @@ export default function SettingsDrawer({
                                 'active'
                           }
                         >
-                          <SelectTrigger className="h-10">
+                          <SelectTrigger className="h-10 px-3 text-sm w-full">
                             <SelectValue placeholder="Select status" />
                           </SelectTrigger>
                           <SelectContent>
@@ -895,8 +814,8 @@ export default function SettingsDrawer({
                       </div>
                     )}
 
-                    {/* Only show description field for non-role sections or when editing roles */}
-                    {(section !== 'roles' || isEditing) && (
+                    {/* Only show description field for sections that don't already have it in the grid above */}
+                    {section === 'roles' && isEditing && (
                       <div className="space-y-2">
                         <Label htmlFor="description" className="text-sm font-medium">Description</Label>
                         <Textarea
@@ -904,17 +823,17 @@ export default function SettingsDrawer({
                           name="description"
                           placeholder="Enter detailed description (optional)"
                           defaultValue={selectedItem?.description || ''}
-                          className="min-h-[80px] resize-none"
+                          className="min-h-[60px] resize-none px-3 py-2 text-sm w-full"
                         />
                       </div>
                     )}
 
                     <div className="flex justify-end gap-3 pt-4 border-t">
-                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
+                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6 text-sm" type="button">
                         Cancel
                       </Button>
                       <Button
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6"
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6 text-sm font-medium"
                         type="submit"
                         disabled={createMutation.isPending || updateMutation.isPending}
                       >
@@ -931,7 +850,6 @@ export default function SettingsDrawer({
               </CardContent>
             </Card>
             </>
-          )}
         </div>
 
         {/* Confirmation Dialog */}
