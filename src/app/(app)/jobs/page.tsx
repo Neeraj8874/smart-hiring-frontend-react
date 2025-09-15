@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -180,8 +180,8 @@ export default function JobsPage() {
   const [selectedCandidateForOffer, setSelectedCandidateForOffer] = useState<any>(null);
   const [showCloseJobConfirmation, setShowCloseJobConfirmation] = useState(false);
   const [isClosingJob, setIsClosingJob] = useState(false);
+  const queryClient = useQueryClient();
 
-  // const [isResumeUploded, setIsResumeUploded] = useState(false);
   // Debounce search input
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -194,13 +194,13 @@ export default function JobsPage() {
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
-    // setIsResumeUploded(false);
   }, [
     searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
     employmentTypeFilter, testRequiredFilter,
-    createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder, 
-    // isResumeUploded
+    createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder,
+
   ]);
+
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
@@ -224,8 +224,6 @@ export default function JobsPage() {
       order: sortOrder,
     }),
   });
-
-
 
   // Fetch metadata for filters
   const { data: jobRolesResponse } = useQuery({
@@ -1690,18 +1688,31 @@ export default function JobsPage() {
       )}
 
       {/* Resume Uploader Modal */}
+
       {showResumeUploader && selectedJob && (
         <ResumeUploader
           isOpen={showResumeUploader}
           jobId={selectedJob.id}
           jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
-          // setIsResumeUploded={setIsResumeUploded}
           onClose={() => setShowResumeUploader(false)}
-          onSuccess={(data) => {
+          onSuccess={async (data) => {
+            console.log('Resume upload successful, refetching jobs...', data);
 
+            // Close the uploader
             setShowResumeUploader(false);
-            // Optionally refresh the page or show a success message
-          }} />
+
+            try {
+              // Direct refetch approach
+              await refetch();
+
+              console.log('Jobs refetched successfully');
+              notify("Resume uploaded and job data refreshed!", "success");
+            } catch (error) {
+              console.error('Error refetching jobs:', error);
+              notify("Resume uploaded but failed to refresh job data", "warning");
+            }
+          }}
+        />
       )}
 
       {/* Offer Letter Uploader Modal */}
@@ -1715,25 +1726,19 @@ export default function JobsPage() {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
           }}
-          onSuccess={(data) => {
+          onSuccess={async() => {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
             notify("Offer letter uploaded successfully!", "success");
-            // Optionally refresh the page or show a success message
+            try {
+              // Direct refetch approach
+              await refetch();
+              notify("job data refreshed!", "success");
+            } catch (error) {
+              notify("failed to refresh job data", "warning");
+            }
           }} />
       )}
-
-      {/* <ResumeUploader
-        jobId={selectedJob.id}
-        jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
-        isOpen={showResumeUploader}
-        onClose={handleCloseResumeUploader}
-        onUploadingChange={setIsUploading}
-        onSuccess={(data) => {
-          setIsResumeUploaderOpen(false);
-        }}
-      /> */}
-
 
       {/* Candidate Details Drawer */}
       {showCandidateDetails && selectedCandidate && (

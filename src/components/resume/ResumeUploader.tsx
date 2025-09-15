@@ -16,7 +16,6 @@ interface ResumeUploaderProps {
   onClose: () => void;
   onSuccess?: (data: unknown) => void;
   onUploadingChange?: (isUploading: boolean) => void;
-  // setIsResumeUploded: (val: boolean) => void;  
 }
 
 interface UploadFile {
@@ -37,9 +36,8 @@ export default function ResumeUploader({
   onClose,
   onSuccess,
   onUploadingChange,
-  // setIsResumeUploded,
 }: ResumeUploaderProps) {
-  
+
   const [uploadFiles, setUploadFiles] = useState<UploadFile[]>([]);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadResults, setUploadResults] = useState<{
@@ -194,25 +192,17 @@ export default function ResumeUploader({
 
       if (response && responseData) {
         // Set upload results to show summary
-        // setIsResumeUploded(true);
         setUploadResults(responseData);
-
-        notify(responseData.message, "success")
         // Handle file statuses based on the response
         setUploadFiles(prev => prev.map(uploadFile => {
-          // Check if this file was successfully processed
           const successfulCandidate = responseData.data?.candidates?.find((candidate: any) =>
             candidate.fileName === uploadFile.file.name
           );
 
-          // Check if this file had an error
           const fileError = responseData.data?.errors?.find((err: any) =>
             err.fileName === uploadFile.file.name
           );
-          setInternalIsOpen(false);
           if (successfulCandidate) {
-            // File was successfully processed
-            setInternalIsOpen(false);
             return {
               ...uploadFile,
               status: 'success' as const,
@@ -220,14 +210,12 @@ export default function ResumeUploader({
               result: responseData
             };
           } else if (fileError) {
-            // File had an error
             return {
               ...uploadFile,
               status: 'error' as const,
               error: `${fileError.error}: ${fileError.details}`
             };
           } else {
-            // Fallback: if we can't determine status, mark as error
             return {
               ...uploadFile,
               status: 'error' as const,
@@ -236,12 +224,17 @@ export default function ResumeUploader({
           }
         }));
 
-        // Show results message
+        if (onSuccess) {
+          notify(responseData.message, "success");
+          onSuccess(responseData);
+        }
+        // Close the dialog after successful upload
         setTimeout(() => {
-          setUploadResults(null);
-        }, 8000); // Show results for 8 seconds to give users time to review
+          setInternalIsOpen(false);
+          handleClose();
+        }, 3000);
+
       } else {
-        // Handle case where response is null/undefined
         const errorMessage = 'Upload failed - no response received';
         setUploadFiles(prev => prev.map(f => ({
           ...f,
@@ -251,8 +244,7 @@ export default function ResumeUploader({
         throw new Error(errorMessage);
       }
     } catch (error: any) {
-      // Handle network or other errors
-      notify(error.message, "error")
+      notify(error.message, "error");
       const errorMessage = error instanceof Error ? error.message : 'Upload failed due to network error';
       setUploadFiles(prev => prev.map(f => ({
         ...f,
