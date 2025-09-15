@@ -11,6 +11,24 @@ export default function CountriesPage() {
       icon={Globe}
       apiEndpoint="/api/jobs/meta/countries"
       queryKey="countries"
+      fields={[
+        {
+          key: "name", label: "Country Name",
+          type: "text"
+        },
+        {
+          key: "currency", label: "Currency",
+          type: "text"
+        },
+        {
+          key: "currencySymbol", label: "Currency Symbol",
+          type: "text"
+        },
+        {
+          key: "isActive", label: "Active",
+          type: "text"
+        }
+      ]}
       createFields={[
         {
           key: "name",
