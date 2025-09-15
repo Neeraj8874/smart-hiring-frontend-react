@@ -10,7 +10,8 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  Loader2
+  Loader2,
+  Search
 } from "lucide-react";
 import { jobsMetaAPI, adminAPI } from "@/lib/api-services";
 
@@ -112,20 +113,28 @@ export default function DataList({
 
   return (
     <div className="space-y-4">
-      {/* Header with View All and Add New buttons */}
+      {/* Header with Search and Add New button */}
       <div className="flex items-center justify-between gap-3">
-        <Button 
-          variant="outline" 
-          className="flex-1 bg-white border-gray-200 text-gray-700 hover:bg-gray-50"
-          onClick={onViewAll}
-        >
-          View All {sectionTitle}
-        </Button>
+        <div className="relative flex-1 max-w-sm">
+          <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <input
+            type="text"
+            placeholder={`Search ${sectionTitle.toLowerCase()}...`}
+            className="w-full h-8 px-3 pr-10 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          />
+        </div>
         <Button 
           onClick={onCreateItem} 
-          className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 px-3 text-sm"
+          className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 w-8 p-0 rounded-full group transition-all duration-200 hover:w-auto hover:px-3"
         >
-         + Add New
+          <span className="group-hover:hidden text-white font-bold">+</span>
+          <span className="hidden group-hover:inline text-white font-medium text-sm whitespace-nowrap">
+            New {sectionTitle === 'Users' ? 'User' : 
+                  sectionTitle === 'Roles' ? 'Role' :
+                  sectionTitle === 'Permissions' ? 'Permission' :
+                  sectionTitle === 'Resources' ? 'Resource' :
+                  sectionTitle}
+          </span>
         </Button>
       </div>
 

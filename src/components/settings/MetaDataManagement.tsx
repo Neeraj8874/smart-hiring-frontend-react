@@ -256,7 +256,7 @@ export default function MetaDataManagement({ onOpenDrawer, onEditItem, onDeleteI
                   onEditItem={onEditItem}
                   onDeleteItem={onDeleteItem}
                   onCreateItem={() => onCreateItem(section.id)}
-                  onViewAll={() => onOpenDrawer(section.id)}
+                  onViewAll={() => {}} // No longer used but keeping for compatibility
                 />
               </CardContent>
             </Card>
