@@ -1,5 +1,4 @@
 "use client";
-
 import MetaDataManager from "@/components/admin/MetaDataManager";
 import { Briefcase } from "lucide-react";
 
@@ -11,6 +10,20 @@ export default function JobRolesPage() {
       icon={Briefcase}
       apiEndpoint="/api/jobs/meta/job-roles"
       queryKey="job-roles"
+      fields={[  // Add this fields prop
+        {
+          key: "name", label: "Role Name",
+          type: "text"
+        },
+        {
+          key: "description", label: "Description",
+          type: "text"
+        },
+        {
+          key: "isActive", label: "Active",
+          type: "text"
+        }
+      ]}
       createFields={[
         {
           key: "name",
