@@ -48,6 +48,7 @@ import { jobsMetaAPI, dashboardAPI } from "@/lib/api-services";
 import { useUser } from "@/lib/user-context";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import Link from "next/link";
+import { text } from "stream/consumers";
 
 const COLORS = [
   "#0088FE",
@@ -174,12 +175,12 @@ export default function DashboardPage() {
   const chartData = {
     candidatesByRole: ((analytics as any)?.data?.candidateDistribution?.byJobRole ||
       (analytics as any)?.candidateDistribution?.byJobRole)?.map(
-      (role: any, index: number) => ({
-        name: role.jobRoleName,
-        value: role.candidateCount,
-        fill: COLORS[index % COLORS.length],
-      })
-    ) || [
+        (role: any, index: number) => ({
+          name: role.jobRoleName,
+          value: role.candidateCount,
+          fill: COLORS[index % COLORS.length],
+        })
+      ) || [
         { name: "Software Engineer", value: 25, fill: "#38b2ac" },
         { name: "Product Manager", value: 18, fill: "#9f7aea" },
         { name: "Data Analyst", value: 15, fill: "#ed8936" },
@@ -458,7 +459,9 @@ export default function DashboardPage() {
                       label={{
                         value: "Number of Candidates",
                         angle: -90,
-                        position: "insideLeft",
+                        position: "outside",
+                        offset: 10,
+                        style: { textAnchor: "middle" }
                       }}
                     />
                     <Tooltip
@@ -514,8 +517,8 @@ export default function DashboardPage() {
                       cy="45%"
                       outerRadius={90}
                       dataKey="value"
-                      label={({ name, percent }: { name?: string; percent?: number }) =>
-                        `${name}: (${((percent ?? 0) * 100).toFixed(1)}%)`
+                      label={({ name, percent }) =>
+                        `${name}: ${((percent ?? 0) * 100).toFixed(1)}%`
                       }
                       labelLine={false}
                     >
@@ -523,6 +526,7 @@ export default function DashboardPage() {
                         <Cell key={`cell-${index}`} fill={entry.fill} />
                       ))}
                     </Pie>
+
 
                     <Tooltip
                       formatter={(value) => [`${value} positions`, "Count"]}

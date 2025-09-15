@@ -95,6 +95,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { redirect } from "next/dist/server/api-utils";
+import { useRouter } from "next/navigation";
 
 
 const CANDIDATE_STATUSES = [
@@ -159,11 +161,12 @@ export default function CandidatesPage() {
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history'>('overview');
 
+  const router = useRouter();
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
     queryKey: [
-      "candidates", "fetch", 
-      currentPage, pageSize, searchTerm, 
+      "candidates", "fetch",
+      currentPage, pageSize, searchTerm,
       jobRoleFilter, countryFilter, customerFilter, jobTypeFilter, sortBy, sortOrder
     ],
     queryFn: () => candidatesAPI.fetchAll({
@@ -521,8 +524,8 @@ export default function CandidatesPage() {
                 {jobRoleFilter.length === 0
                   ? "Job Role"
                   : jobRoleFilter.length === 1
-                  ? jobRoles.find((role: any) => role.id === jobRoleFilter[0])?.name
-                  : `${jobRoleFilter.length} selected`}
+                    ? jobRoles.find((role: any) => role.id === jobRoleFilter[0])?.name
+                    : `${jobRoleFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -568,8 +571,8 @@ export default function CandidatesPage() {
                 {countryFilter.length === 0
                   ? "Country"
                   : countryFilter.length === 1
-                  ? countries.find((country: any) => country.id === countryFilter[0])?.name
-                  : `${countryFilter.length} selected`}
+                    ? countries.find((country: any) => country.id === countryFilter[0])?.name
+                    : `${countryFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -615,8 +618,8 @@ export default function CandidatesPage() {
                 {customerFilter.length === 0
                   ? "Customer"
                   : customerFilter.length === 1
-                  ? customers.find((customer: any) => customer.id === customerFilter[0])?.name
-                  : `${customerFilter.length} selected`}
+                    ? customers.find((customer: any) => customer.id === customerFilter[0])?.name
+                    : `${customerFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -638,7 +641,7 @@ export default function CandidatesPage() {
                     >
                       <Checkbox
                         checked={customerFilter.includes(customer.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{customer.name}</span>
                     </div>
@@ -662,8 +665,8 @@ export default function CandidatesPage() {
                 {jobTypeFilter.length === 0
                   ? "Job Type"
                   : jobTypeFilter.length === 1
-                  ? jobTypes.find((jobType: any) => jobType.id === jobTypeFilter[0])?.name
-                  : `${jobTypeFilter.length} selected`}
+                    ? jobTypes.find((jobType: any) => jobType.id === jobTypeFilter[0])?.name
+                    : `${jobTypeFilter.length} selected`}
                 <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
@@ -685,7 +688,7 @@ export default function CandidatesPage() {
                     >
                       <Checkbox
                         checked={jobTypeFilter.includes(jobType.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{jobType.name}</span>
                     </div>
@@ -1160,7 +1163,12 @@ export default function CandidatesPage() {
                             <Clock className="h-3 w-3" />
                             Applied on {formatDate(selectedCandidate.appliedAt)}
                           </p>
-                          <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
+                          <button
+                            className="text-xs text-blue-600 mt-1"
+                            onClick={() => router.push(`/jobs`)}
+                          >
+                            Click to view job details
+                          </button>
                         </div>
                         <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
                           selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
