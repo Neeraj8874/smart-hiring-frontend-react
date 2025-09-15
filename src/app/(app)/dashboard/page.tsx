@@ -121,19 +121,19 @@ export default function DashboardPage() {
     (analytics as any)?.recentCandidates?.candidates?.slice(0, 5) || [];
 
 
-    const jobOpeningsDistribution =
+  const jobOpeningsDistribution =
     (analytics as any)?.data?.jobOpeningsDistribution ||
-    (analytics as any)?.jobOpeningsDistribution || [];  
+    (analytics as any)?.jobOpeningsDistribution || [];
 
-    const hiringTrends =
+  const hiringTrends =
     (analytics as any)?.data?.hiringTrends ||
-    (analytics as any)?.hiringTrends || [];  
+    (analytics as any)?.hiringTrends || [];
 
-    const avgTimeToHire =
+  const avgTimeToHire =
     (analytics as any)?.data?.avgTimeToHire ||
-    (analytics as any)?.avgTimeToHire || []; 
-    
-    const successRate =
+    (analytics as any)?.avgTimeToHire || [];
+
+  const successRate =
     (analytics as any)?.data?.successRate ||
     (analytics as any)?.successRate || [];
 
@@ -386,7 +386,7 @@ export default function DashboardPage() {
                   <RechartsLineChart data={hiringTrendsData}>
                     <XAxis dataKey="month" />
                     <YAxis />
-                    <RechartsTooltip 
+                    <RechartsTooltip
                       formatter={(value, name) => {
                         if (name === 'applications') {
                           return [`${value} applications`, 'Applications'];
@@ -588,7 +588,7 @@ export default function DashboardPage() {
                       cy="45%"
                       outerRadius={90}
                       dataKey="value"
-                      label={({ name, percent }) =>
+                      label={({ name, percent }: { name?: string; percent?: number }) =>
                         `${name}: ${((percent ?? 0) * 100).toFixed(1)}%`
                       }
                       labelLine={false}
