@@ -675,7 +675,7 @@ export default function DashboardPage() {
                       <p className="text-sm text-muted-foreground truncate">
                         {job.customerName || "Unknown Customer"}
                       </p>
-                      <div className="flex items-center space-x-2 mt-2">
+                      <div className="flex items-center space-x-2 mt-2 min-h-[24px]">
                         {job.hasTestRequired && (
                           <Badge variant="outline">Test Required</Badge>
                         )}

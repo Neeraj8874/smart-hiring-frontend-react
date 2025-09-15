@@ -1470,38 +1470,9 @@ export const dashboardAPI = {
   },
 
   getAnalytics: async () => {
-    try {
-      // Fetch analytics data from backend - using the correct endpoint
-      const response = await api.get<{ success: boolean; data: DashboardAnalytics; message: string; error: any }>('/api/jobs/analytics');
-      return response.data;
-    } catch (error) {
-      // Return fallback data structure to prevent UI crashes
-      return {
-        success: true,
-        data: {
-          summary: {
-            totalCandidates: 0,
-            activeJobs: 0,
-            totalApplications: 0,
-            recentApplications: 0
-          },
-          jobsDistribution: {
-            projectJobs: []
-          },
-          recentCandidates: {
-            candidates: []
-          },
-          candidateDistribution: {
-            byJobRole: []
-          },
-          topSkillsInDemand: {
-            skills: []
-          }
-        },
-        message: "Fallback data",
-        error: {}
-      };
-    }
+    // Fetch analytics data from backend - using the correct endpoint
+    const response = await api.get<{ success: boolean; data: DashboardAnalytics; message: string; error: any }>('/api/dashboard/analytics');
+    return response.data;
   }
 };
 

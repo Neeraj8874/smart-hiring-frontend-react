@@ -102,7 +102,7 @@ interface JobResult {
   country: Country;
   jobType: JobType;
   customer: Customer;
-  totalPosition: number;
+  totalPositions: number;
   employmentType: EmploymentType;
   workingCondition: WorkingCondition;
   currentStatus: CurrentStatus;
@@ -538,7 +538,7 @@ export default function ReportsPage() {
                         {job.customer?.projects?.[0]?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {job.totalPosition || 0}
+                        {job.totalPositions || 0}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalApplied || 0}
