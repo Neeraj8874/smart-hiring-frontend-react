@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import UserManagement from "@/components/settings/UserManagement";
 import MetaDataManagement from "@/components/settings/MetaDataManagement";
-import SettingsDrawer from "@/components/settings/SettingsDrawer";
+import SettingsDrawer, { crudApiMapping } from "@/components/settings/SettingsDrawer";
 import {
   ArrowLeft,
   Settings as SettingsIcon,
@@ -24,9 +24,14 @@ import {
   Clock,
   Activity,
   Server,
-  Lock
+  Lock,
+  Section
 } from "lucide-react";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
+import { useNotify } from "@/components/ui/NotificationProvider";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 
 // Tab configuration
 const settingsTabs = [
@@ -195,6 +200,32 @@ export default function SettingsPage() {
   // Set page title
   usePageTitle("Settings - Vrize Smart Hiring");
 
+  const [showConfirmation, setShowConfirmation] = useState(false);
+  const [itemToDelete, setItemToDelete] = useState<any>(null);
+
+  const { notify } = useNotify();
+  const queryClient = useQueryClient();
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => {
+      const crudApi = crudApiMapping[selectedSection];
+      if (!crudApi) throw new Error(`No CRUD API found for section: ${selectedSection}`);
+      return crudApi.delete(id);
+    },
+    onSuccess: (data: any) => {
+      notify(data.message || "Item deleted successfully", "success");
+      queryClient.invalidateQueries({ queryKey: [selectedSection] });
+      setShowConfirmation(false);
+      setItemToDelete(null);
+    },
+    onError: (error: any) => {
+      notify(error.message || "Failed to delete item", "error");
+      console.error('Delete error:', error);
+      setShowConfirmation(false);
+      setItemToDelete(null);
+    },
+  });
+
   // Handler functions
   const handleOpenDrawer = (section: string, type: 'user' | 'metadata') => {
     setSelectedSection(section);
@@ -207,6 +238,25 @@ export default function SettingsPage() {
     setSelectedSection('');
   };
 
+  const handleConfirmationClose = useCallback(() => {
+    console.log("Clicked on cancel button")
+    setShowConfirmation(false);
+    setItemToDelete(null);
+  }, []);
+
+  const handleDeleteClick = (item: any) => {
+    console.log("selected", selectedSection);
+
+    setItemToDelete(item);
+    setShowConfirmation(true);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (itemToDelete) {
+      deleteMutation.mutate(itemToDelete.id);
+    }
+  };
+
   const renderUserManagement = () => (
     <UserManagement
       onOpenDrawer={(section) => handleOpenDrawer(section, 'user')}
@@ -217,8 +267,7 @@ export default function SettingsPage() {
         setOpenDrawer(true);
       }}
       onDeleteItem={(item) => {
-        // TODO: Implement delete functionality
-
+        handleDeleteClick(item)
       }}
       onCreateItem={(section) => {
         setSelectedItem(null);
@@ -241,7 +290,7 @@ export default function SettingsPage() {
         setOpenDrawer(true);
       }}
       onDeleteItem={(item) => {
-        // TODO: Implement delete functionality
+        handleDeleteClick(item)
         console.log('Delete item:', item);
       }}
       onCreateItem={(section) => {
@@ -419,7 +468,7 @@ export default function SettingsPage() {
       </div>
 
       {/* Tab Content */}
-      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-140px)] overflow-y-auto border-8">
+      <div className="container mx-auto px-4 sm:px-6 py-4 h-[calc(100vh-140px)] overflow-y-auto">
         <div className="space-y-6">
           {renderTabContent()}
         </div>
@@ -437,6 +486,20 @@ export default function SettingsPage() {
         isCreating={isCreating}
         isEditing={isEditing}
         selectedItem={selectedItem}
+      />
+
+      <ConfirmationMessageToast
+        open={showConfirmation}
+        onClose={handleConfirmationClose}
+        onSubmit={() => {
+          if (itemToDelete) {
+            handleDeleteConfirm();
+          }
+        }}
+        cancelButtonLabel="Cancel"
+        submitButtonLabel="Delete"
+        confirmationMessage={`Are you sure you want to delete this ${sectionInfo[selectedSection]?.title || 'Settings'} item?`}
+        heading="Delete Item"
       />
     </div>
   );
