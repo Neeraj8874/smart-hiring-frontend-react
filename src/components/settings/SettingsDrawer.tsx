@@ -15,6 +15,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -43,7 +55,9 @@ import {
   Plus,
   X,
   Save,
-  Loader2
+  Loader2,
+  Check,
+  ChevronsUpDown
 } from "lucide-react";
 import { jobsMetaAPI, adminAPI } from "@/lib/api-services";
 import { useNotify } from "../ui/NotificationProvider";
@@ -214,6 +228,11 @@ export default function SettingsDrawer({
     isActive: true
   });
 
+  // Roles popover state
+  const [rolesPopoverOpen, setRolesPopoverOpen] = useState(false);
+
+ 
+
   // Reset states when drawer closes or props change
   useEffect(() => {
     if (!isOpen) {
@@ -224,6 +243,7 @@ export default function SettingsDrawer({
       setShowConfirmation(false);
       setItemToDelete(null);
       setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
+      setRolesPopoverOpen(false);
     } else {
       // Update states when props change
       setIsEditing(propIsEditing);
@@ -254,11 +274,21 @@ export default function SettingsDrawer({
   });
 
   // Fetch roles data for user management
-  const { data: rolesData } = useQuery({
+  const { data: rolesData, isLoading: rolesLoading, error: rolesError } = useQuery({
     queryKey: ['roles'],
     queryFn: adminAPI.getRoles,
     enabled: isOpen && section === 'users',
   });
+
+  // Debug roles data
+  useEffect(() => {
+    if (section === 'users' && rolesData) {
+      console.log('Roles API Response:', rolesData);
+      console.log('Available roles:', (rolesData as any)?.data?.roles);
+      console.log('Current selected roleIds:', userForm.roleIds);
+    }
+  }, [rolesData, section, userForm.roleIds]);
+
 
   // Mutation hooks for CRUD operations
   const createMutation = useMutation({
@@ -609,46 +639,48 @@ export default function SettingsDrawer({
                 </Button>
               </div>
 
-              <Card className="border-2 border-[#0d9488]/20">
-                <CardHeader className="pb-4">
-                  <CardTitle className="text-lg">
-                    {isCreating ? 'Create New' : 'Edit'} {sectionTitle}
-                  </CardTitle>
-                  <CardDescription>
-                    {isCreating ? 'Add a new item to the system' : 'Update the selected item'}
-                  </CardDescription>
-                </CardHeader>
-              <CardContent className="space-y-6">
+            <Card className="border border-gray-200 shadow-sm">
+              <CardHeader className="pb-6 px-8 pt-8">
+                <CardTitle className="text-xl font-semibold text-gray-900">
+                  {isCreating ? 'Create New' : 'Edit'} {sectionTitle}
+                </CardTitle>
+                <CardDescription className="text-gray-600 mt-1">
+                  {isCreating ? 'Add a new item to the system' : 'Update the selected item'}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-8">
                 {section === 'users' ? (
-                  // User form using Shadcn/ui components (similar structure to Admin screen)
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="name" className="text-sm font-medium">Name *</Label>
-                      <Input
-                        id="name"
-                        value={userForm.name}
-                        onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
-                        placeholder="Enter user name"
-                        className="h-10"
-                        required
-                      />
+                  // User form using Shadcn/ui components with elegant styling
+                  <div className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <Label htmlFor="name" className="text-sm font-semibold text-gray-700">Name *</Label>
+                        <Input
+                          id="name"
+                          value={userForm.name}
+                          onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+                          placeholder="Enter user name"
+                          className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
+                          required
+                        />
+                      </div>
+                      
+                      <div className="space-y-3">
+                        <Label htmlFor="email" className="text-sm font-semibold text-gray-700">Email *</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={userForm.email}
+                          onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                          placeholder="Enter email address"
+                          className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
+                          required
+                        />
+                      </div>
                     </div>
                     
-                    <div className="space-y-2">
-                      <Label htmlFor="email" className="text-sm font-medium">Email *</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={userForm.email}
-                        onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-                        placeholder="Enter email address"
-                        className="h-10"
-                        required
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="password" className="text-sm font-medium">
+                    <div className="space-y-3">
+                      <Label htmlFor="password" className="text-sm font-semibold text-gray-700">
                         {isCreating ? 'Password *' : 'New Password (leave blank to keep current)'}
                       </Label>
                       <Input
@@ -657,52 +689,108 @@ export default function SettingsDrawer({
                         value={userForm.password}
                         onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                         placeholder="Enter password"
-                        className="h-10"
+                        className="h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488]"
                         required={isCreating}
                       />
                     </div>
                     
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium">Roles</Label>
-                      <Select
-                        value=""
-                        onValueChange={(value) => {
-                          if (value && !userForm.roleIds.includes(value)) {
-                            setUserForm({ ...userForm, roleIds: [...userForm.roleIds, value] });
-                          }
-                        }}
-                      >
-                        <SelectTrigger className="h-10">
-                          <SelectValue placeholder="Select roles" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {rolesData?.data?.roles?.map((role: any) => (
-                            <SelectItem key={role.id} value={role.id}>
-                              {role.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    <div className="space-y-3">
+                      <Label className="text-sm font-semibold text-gray-700">Roles</Label>
+                      <Popover open={rolesPopoverOpen} onOpenChange={setRolesPopoverOpen}>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={rolesPopoverOpen}
+                            className="w-full justify-between h-12 px-4 text-base border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50"
+                          >
+                            {userForm.roleIds.length > 0 
+                              ? `${userForm.roleIds.length} role${userForm.roleIds.length > 1 ? 's' : ''} selected`
+                              : rolesLoading 
+                                ? "Loading roles..."
+                                : "Select roles..."
+                            }
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-full p-0" align="start">
+                          <Command>
+                            <CommandInput placeholder="Search roles..." className="h-10" />
+                            <CommandEmpty>No roles found.</CommandEmpty>
+                            <CommandGroup className="max-h-60 overflow-auto">
+                              {rolesLoading ? (
+                                <CommandItem disabled className="py-3">
+                                  <Loader2 className="mr-3 h-4 w-4 animate-spin" />
+                                  Loading roles...
+                                </CommandItem>
+                              ) : rolesError ? (
+                                <CommandItem disabled className="py-3">
+                                  <span className="text-sm text-red-500">Error loading roles</span>
+                                </CommandItem>
+                              ) : ((rolesData as any)?.data?.roles && (rolesData as any).data.roles.length > 0) ? (
+                                (rolesData as any).data.roles.map((role: any) => {
+                                  const isSelected = userForm.roleIds.includes(role.id);
+                                  return (
+                                    <CommandItem
+                                      key={role.id}
+                                      value={role.name}
+                                      onSelect={() => {
+                                        if (isSelected) {
+                                          setUserForm({
+                                            ...userForm,
+                                            roleIds: userForm.roleIds.filter(id => id !== role.id)
+                                          });
+                                        } else {
+                                          setUserForm({
+                                            ...userForm,
+                                            roleIds: [...userForm.roleIds, role.id]
+                                          });
+                                        }
+                                      }}
+                                      className="py-3 cursor-pointer hover:bg-gray-50"
+                                    >
+                                      <Check
+                                        className={`mr-3 h-4 w-4 ${
+                                          isSelected ? "opacity-100 text-[#0d9488]" : "opacity-0"
+                                        }`}
+                                      />
+                                      <span className="text-sm font-medium">{role.name}</span>
+                                      <span className="text-xs text-gray-400 ml-2">({role.key})</span>
+                                    </CommandItem>
+                                  );
+                                })
+                              ) : (
+                                <CommandItem disabled className="py-3">
+                                  <span className="text-sm text-gray-500">No roles available</span>
+                                </CommandItem>
+                              )}
+                            </CommandGroup>
+                          </Command>
+                        </PopoverContent>
+                      </Popover>
 
                       {/* Selected Roles Display */}
                       {userForm.roleIds.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-2">
+                        <div className="flex flex-wrap gap-2 mt-3">
                           {userForm.roleIds.map((roleId) => {
-                            const role = rolesData?.data?.roles?.find((r: any) => r.id === roleId);
+                            const role = (rolesData as any)?.data?.roles?.find((r: any) => r.id === roleId);
                             return (
                               <Badge
                                 key={roleId}
                                 variant="secondary"
-                                className="bg-[#0d9488] text-white text-xs px-2 py-1"
+                                className="bg-[#0d9488] text-white text-sm px-3 py-1.5 rounded-full"
                               >
-                                {role?.name || 'Unknown Role'}
+                                {role?.name || `Role ${roleId}`}
+                                {role?.key && (
+                                  <span className="ml-1 text-xs opacity-75">({role.key})</span>
+                                )}
                                 <button
                                   type="button"
-                                  onClick={() => setUserForm({ 
-                                    ...userForm, 
-                                    roleIds: userForm.roleIds.filter(id => id !== roleId) 
+                                  onClick={() => setUserForm({
+                                    ...userForm,
+                                    roleIds: userForm.roleIds.filter(id => id !== roleId)
                                   })}
-                                  className="ml-1 hover:text-red-200"
+                                  className="ml-2 hover:text-red-200 transition-colors"
                                 >
                                   ×
                                 </button>
@@ -714,24 +802,29 @@ export default function SettingsDrawer({
                     </div>
                     
                     {isEditing && (
-                      <div className="flex items-center space-x-2">
+                      <div className="flex items-center space-x-3 p-4 bg-gray-50 rounded-lg">
                         <Switch
                           id="isActive"
                           checked={userForm.isActive}
                           onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
                         />
-                        <Label htmlFor="isActive" className="text-sm font-medium">Active</Label>
+                        <Label htmlFor="isActive" className="text-sm font-semibold text-gray-700">Active</Label>
                       </div>
                     )}
 
-                    <div className="flex justify-end gap-3 pt-4 border-t">
-                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
+                    <div className="flex justify-end gap-4 pt-6 border-t border-gray-200">
+                      <Button 
+                        variant="outline" 
+                        onClick={handleCancel} 
+                        className="h-12 px-8 text-base border-gray-200 hover:bg-gray-50" 
+                        type="button"
+                      >
                         Cancel
                       </Button>
                       <Button
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6"
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-12 px-8 text-base font-semibold"
                         onClick={handleSave}
-                        disabled={createMutation.isPending || updateMutation.isPending}
+                        disabled={createMutation.isPending || updateMutation.isPending || !userForm.name || !userForm.email || (isCreating && !userForm.password)}
                       >
                         {createMutation.isPending || updateMutation.isPending ? (
                           <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -759,21 +852,24 @@ export default function SettingsDrawer({
                           required
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm font-medium">
-                          {section === 'permissions' ? 'Key' : 'Description'}
-                        </Label>
-                        <Input
-                          id="email"
-                          name="email"
-                          placeholder={
-                            section === 'permissions' ? 'Enter permission key' : 'Enter description'
-                          }
-                          defaultValue={selectedItem?.key || selectedItem?.description || ''}
-                          className="h-10"
-                          required={section === 'permissions'}
-                        />
-                      </div>
+                      {/* Only show description/key field for non-role sections or when editing roles */}
+                      {section !== 'roles' || isEditing ? (
+                        <div className="space-y-2">
+                          <Label htmlFor="email" className="text-sm font-medium">
+                            {section === 'permissions' ? 'Key' : 'Description'}
+                          </Label>
+                          <Input
+                            id="email"
+                            name="email"
+                            placeholder={
+                              section === 'permissions' ? 'Enter permission key' : 'Enter description'
+                            }
+                            defaultValue={selectedItem?.key || selectedItem?.description || ''}
+                            className="h-10"
+                            required={section === 'permissions'}
+                          />
+                        </div>
+                      ) : null}
                     </div>
 
                     {/* Show status field only when editing */}
@@ -799,16 +895,19 @@ export default function SettingsDrawer({
                       </div>
                     )}
 
-                    <div className="space-y-2">
-                      <Label htmlFor="description" className="text-sm font-medium">Description</Label>
-                      <Textarea
-                        id="description"
-                        name="description"
-                        placeholder="Enter detailed description (optional)"
-                        defaultValue={selectedItem?.description || ''}
-                        className="min-h-[80px] resize-none"
-                      />
-                    </div>
+                    {/* Only show description field for non-role sections or when editing roles */}
+                    {(section !== 'roles' || isEditing) && (
+                      <div className="space-y-2">
+                        <Label htmlFor="description" className="text-sm font-medium">Description</Label>
+                        <Textarea
+                          id="description"
+                          name="description"
+                          placeholder="Enter detailed description (optional)"
+                          defaultValue={selectedItem?.description || ''}
+                          className="min-h-[80px] resize-none"
+                        />
+                      </div>
+                    )}
 
                     <div className="flex justify-end gap-3 pt-4 border-t">
                       <Button variant="outline" onClick={handleCancel} className="h-10 px-6" type="button">
