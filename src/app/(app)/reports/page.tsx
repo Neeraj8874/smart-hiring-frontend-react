@@ -10,9 +10,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 import { Search, Users, FileText, TrendingUp, Loader2, ChevronLeft, ChevronRight, Download, X, ChevronDown, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api, getBaseUrl } from '@/lib/api';
+
 import { jobsMetaAPI } from '@/lib/api-services';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput } from "@/components/ui/command";
@@ -162,6 +164,7 @@ interface CandidateResult {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+
   totalApplied: number;
   applications: Array<{
     id: string;
@@ -249,6 +252,7 @@ interface JobReportResponse {
   error: {};
 }
 
+
 interface Project {
   id: string;
   name: string;
@@ -273,7 +277,7 @@ interface CandidateTestReport {
     id: string;
     name: string;
   };
-  testTaken: string;
+  testTaken: boolean;
   status: string;
   testStatus: string;
   score: number | null;
@@ -311,6 +315,11 @@ const formatStatus = (status: string | undefined): string => {
   return status.replace(/_/g, ' ');
 };
 
+// Helper function to convert status format
+const convertStatusFormat = (statuses: string[]): string[] => {
+  return statuses.map(status => status.replace(/\s+/g, '_'));
+};
+
 // Helper function to get status badge variant and color
 const getStatusBadgeStyle = (status: string | undefined) => {
   if (!status) return { variant: "secondary" as const, className: "bg-gray-100 text-gray-800" };
@@ -332,16 +341,12 @@ const getStatusBadgeStyle = (status: string | undefined) => {
   }
 };
 
-// Helper function to convert status format
-const convertStatusFormat = (statuses: string[]): string[] => {
-  return statuses.map(status => status.replace(/\s+/g, '_'));
-};
-
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
   page: number;
   limit: number;
+
   customerIds?: string[];
   statuses?: string[];
   projectIds?: string[];
@@ -356,6 +361,7 @@ const fetchCandidateReports = async (params: {
   maxSalary?: number;
   isTestRequired?: boolean | null;
 }): Promise<CandidateReportResponse> => {
+
   const requestBody = {
     page: params.page,
     limit: params.limit,
@@ -375,11 +381,15 @@ const fetchCandidateReports = async (params: {
     isTestRequired: params.isTestRequired
   };
 
+  console.log('Candidate Reports API Request Body:', requestBody);
   
   try {
     const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
+    console.log('Candidate Reports API Response:', data);
     return data;
   } catch (error) {
+
+    console.error('Candidate Reports API Error:', error);
     throw error;
   }
 };
@@ -388,6 +398,7 @@ const fetchJobReports = async (params: {
   search?: string;
   page: number;
   limit: number;
+
   jobRoleIds?: string[];
   customerIds?: string[];
   jobTypeIds?: string[];
@@ -398,6 +409,7 @@ const fetchJobReports = async (params: {
   skillIds?: string[];
   skillLevelIds?: string[];
 }): Promise<JobReportResponse> => {
+
   const requestBody = {
     page: params.page,
     limit: params.limit,
@@ -419,6 +431,7 @@ const fetchJobReports = async (params: {
     const data = await api.post<JobReportResponse>('/api/reports/jobs', requestBody);
     return data;
   } catch (error) {
+
     console.error('Job Reports API Error:', error);
     throw error;
   }
@@ -428,9 +441,13 @@ export default function ReportsPage() {
   const searchParams = useSearchParams();
   const reportType = searchParams.get('type') || 'job-reports';
 
+  
+  console.log('ReportsPage - reportType from URL:', reportType);
+  console.log('ReportsPage - all search params:', Object.fromEntries(searchParams.entries()));
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
+
   
   // Filter states for Job Reports
   const [jobRoleFilter, setJobRoleFilter] = useState<string[]>([]);
@@ -471,6 +488,7 @@ export default function ReportsPage() {
   useEffect(() => {
     setIsClient(true);
   }, [reportType]);
+
 
   // Fetch metadata for filters
   const { data: jobRolesResponse } = useQuery({
@@ -546,12 +564,16 @@ export default function ReportsPage() {
 
   const jobStatuses: any[] = (() => {
     const data = jobStatusesResponse?.data;
+    console.log('Job Statuses API Response:', jobStatusesResponse);
+    console.log('Job Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
 
   const testStatuses: any[] = (() => {
     const data = testStatusesResponse?.data;
+    console.log('Test Statuses API Response:', testStatusesResponse);
+    console.log('Test Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
@@ -603,11 +625,13 @@ export default function ReportsPage() {
 
   // Candidate Reports Query
   const candidateReportsQuery = useQuery({
+
     queryKey: ['candidate-reports', searchQuery, currentPage, pageSize, candidateCustomerFilter, candidateStatusFilter, candidateProjectFilter, candidateWorkTypeFilter],
     queryFn: () => fetchCandidateReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
+
       customerIds: candidateCustomerFilter.length > 0 ? candidateCustomerFilter : undefined,
       statuses: candidateStatusFilter.length > 0 ? candidateStatusFilter : undefined,
       projectIds: candidateProjectFilter.length > 0 ? candidateProjectFilter : undefined,
@@ -621,11 +645,13 @@ export default function ReportsPage() {
 
   // Job Reports Query
   const jobReportsQuery = useQuery({
+
     queryKey: ['job-reports', searchQuery, currentPage, pageSize, jobRoleFilter, customerFilter, jobTypeFilter, statusFilter, projectFilter, workingConditionFilter, qualificationFilter, skillFilter, skillLevelFilter],
     queryFn: () => fetchJobReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
+
       jobRoleIds: jobRoleFilter.length > 0 ? jobRoleFilter : undefined,
       customerIds: customerFilter.length > 0 ? customerFilter : undefined,
       jobTypeIds: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
@@ -642,18 +668,81 @@ export default function ReportsPage() {
     retryDelay: 1000,
   });
 
+
   // Candidate Test Reports Query
   const candidateTestReportsQuery = useQuery({
     queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter, scoreStatusFilter],
-    queryFn: () => (jobsMetaAPI as any).getCandidateTestReports({
-      page: currentPage,
-      pageSize: pageSize,
-      search: searchQuery || undefined,
-      jobRoleIds: scoreJobRoleFilter.length > 0 ? scoreJobRoleFilter : undefined,
-      customerIds: scoreCustomerFilter.length > 0 ? scoreCustomerFilter : undefined,
-      testStatuses: scoreTestStatusFilter.length > 0 ? convertStatusFormat(scoreTestStatusFilter) : undefined,
-      statuses: scoreStatusFilter.length > 0 ? convertStatusFormat(scoreStatusFilter) : undefined,
-    }),
+    queryFn: async () => {
+      console.log('Candidate test reports query triggered with reportType:', reportType);
+      
+      // Use POST request with request body as per your API example
+      const convertStatusFormat = (statuses: string[]): string[] => {
+        return statuses.map(status => status.replace(/\s+/g, '_'));
+      };
+      const requestBody = {
+        page: currentPage,
+        limit: pageSize,
+        search: searchQuery || '',
+        jobRoleIds: scoreJobRoleFilter.length > 0 ? scoreJobRoleFilter : [],
+        customerIds: scoreCustomerFilter.length > 0 ? scoreCustomerFilter : [],
+        testStatuses: scoreTestStatusFilter.length > 0 ? convertStatusFormat(scoreTestStatusFilter) : [],
+        statuses: scoreStatusFilter.length > 0 ? scoreStatusFilter : [],
+        passes: '',
+      };
+      
+      console.log('Candidate Test Reports API Request Body:', requestBody);
+      
+      try {
+        const response = await api.post<{
+          success: boolean;
+          data: {
+            page: number;
+            totalPages: number;
+            totalItems: number;
+            pageSize: number;
+            hasNextPage: boolean;
+            hasPrevPage: boolean;
+            reports: Array<{
+              candidateTestReportId: string;
+              candidateJobId: string;
+              fullName: string;
+              email: string;
+              jobRole: {
+                id: string;
+                name: string;
+              };
+              customer: {
+                id: string;
+                name: string;
+              };
+              testTaken: boolean;
+              status: string;
+              testStatus: string;
+              score: number | null;
+              pdfReportUrl: string | null;
+              reportData: {
+                score: number | null;
+                maxScore: number | null;
+                pdfReport: string | null;
+                htmlReport: string | null;
+                percentile: number | null;
+                performance: string | null;
+              };
+              createdAt: string;
+              updatedAt: string;
+            }>;
+          };
+          message: string;
+          error: Record<string, unknown>;
+        }>('/api/reports/candidate-test/', requestBody);
+        
+        console.log('Candidate test reports response:', response);
+        return response;
+      } catch (error) {
+        console.error('Error fetching candidate test reports:', error);
+        throw error;
+      }
+    },
     enabled: reportType === 'candidate-score',
     staleTime: 5 * 60 * 1000,
     retry: 3,
@@ -664,6 +753,7 @@ export default function ReportsPage() {
   const handleClearAll = () => {
     setSearchQuery('');
     setCurrentPage(1);
+
     
     // Clear Job Reports filters
     setJobRoleFilter([]);
@@ -816,6 +906,7 @@ export default function ReportsPage() {
       setIsJobExporting(false);
     }
   };
+
 
   // Filter component for different report types
   const renderFilters = (reportType: string) => {
@@ -1419,7 +1510,7 @@ export default function ReportsPage() {
                   <Command>
                     <CommandInput placeholder="Search status..." />
                     <CommandGroup>
-                      {["Fail", "Pass"].map((status) => (
+                      {["FAIL", "PASS"].map((status) => (
                         <div
                           key={status}
                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
@@ -1571,6 +1662,7 @@ export default function ReportsPage() {
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
+
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Positions</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
@@ -1578,6 +1670,7 @@ export default function ReportsPage() {
                    </TableHeader>
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
+
                   console.log('job123', job);
                   return (
                        <TableRow 
@@ -1598,7 +1691,7 @@ export default function ReportsPage() {
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.customer?.projects && job.customer.projects.length > 0 
-                          ? job.customer.projects.map(project => project.name).join(', ')
+                          ? job.customer.projects.map((project: any) => project.name).join(', ')
                           : 'N/A'
                         }
                          </TableCell>
@@ -1657,6 +1750,21 @@ export default function ReportsPage() {
     }
 
     const results = data.data.results;
+
+    
+    console.log('Candidate Reports Data:', data);
+    console.log('Candidate Results:', results);
+    if (results.length > 0) {
+      console.log('First Candidate:', results[0]);
+      console.log('First Candidate Applications:', results[0].applications);
+      if (results[0].applications?.[0]) {
+        console.log('First Application Job:', results[0].applications[0].job);
+        console.log('First Application Customer:', results[0].applications[0].job?.customer);
+        console.log('First Application Project:', results[0].applications[0].job?.customer?.projects?.[0]);
+        console.log('First Application JobType:', results[0].applications[0].job?.jobType);
+        console.log('First Application Status:', results[0].applications[0].currentStatus);
+      }
+    }
     
              return (
            <>
@@ -1674,6 +1782,7 @@ export default function ReportsPage() {
                      </TableRow>
                    </TableHeader>
                    <TableBody>
+
                 {results.map((candidate: any, index: number) => {
                   const firstApplication = candidate.applications?.[0];
                   
@@ -1692,6 +1801,7 @@ export default function ReportsPage() {
                         {candidate.email || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
+
                         {firstApplication?.job?.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
@@ -1701,13 +1811,16 @@ export default function ReportsPage() {
                         }
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
+
                         {firstApplication?.job?.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge 
+
                              variant={getStatusBadgeStyle(firstApplication?.currentStatus?.status).variant}
                              className={getStatusBadgeStyle(firstApplication?.currentStatus?.status).className}
                            >
+
                           {formatStatus(firstApplication?.currentStatus?.status)}
                            </Badge>
                          </TableCell>
@@ -1724,9 +1837,14 @@ export default function ReportsPage() {
   };
 
 
+
   // Render Candidate Test Reports with real API data
   const renderCandidateScoreReport = () => {
+
     const { data, isLoading, error } = candidateTestReportsQuery;
+    
+    console.log('renderCandidateScoreReport - reportType:', reportType);
+    console.log('renderCandidateScoreReport - query state:', { data, isLoading, error });
 
     if (isLoading) {
       return (
@@ -1780,57 +1898,69 @@ export default function ReportsPage() {
                  </TableRow>
                </TableHeader>
                <TableBody>
+
                 {reports.map((report: CandidateTestReport, index: number) => (
                    <TableRow 
+
                     key={report.candidateTestReportId} 
                      className={cn(
                        "hover:bg-muted/50 transition-colors",
                        index % 2 === 0 ? "bg-muted/20" : "bg-background"
                      )}
                    >
+
                     <TableCell className="text-gray-600 px-4 py-2">{report.fullName}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.email}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.jobRole.name}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.customer.name}</TableCell>
                      <TableCell className="px-4 py-2">
                       <Badge 
+
                         variant={report.testTaken ? "default" : "secondary"}
                         className={report.testTaken ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
                       >
-                        {report.testTaken || "No"}
+
+                        {report.testTaken ? "Yes" : "No"}
                       </Badge>
                      </TableCell>
                      <TableCell className="px-4 py-2">
-                      {report.status && (report.status === "PASS" || report.status === "FAIL") ? (
-                        <Badge variant={report.status === "PASS" ? "default" : "destructive"}>
+
+                      {report.status && (report.status === "PASS" || report.status === "FAIL" || report.status === "N/A") ? (
+                        <Badge 
+                          variant={report.status === "PASS" ? "default" : report.status === "FAIL" ? "destructive" : "secondary"}
+                          className={report.status === "PASS" ? "bg-green-100 text-green-800" : report.status === "FAIL" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}
+                        >
                           {report.status}
                        </Badge>
                       ) : (
+
                         <span className="text-gray-600">N/A</span>
                       )}
                      </TableCell>
                      <TableCell className="px-4 py-2">
                       <Badge 
+
                         variant={getStatusBadgeStyle(report.testStatus).variant}
                         className={getStatusBadgeStyle(report.testStatus).className}
                       >
+
                         {formatStatus(report.testStatus)}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-4 py-2">
+
                       {report.pdfReportUrl ? (
                        <Button
                          variant="outline"
                          size="sm"
+
                           onClick={() => report.pdfReportUrl && window.open(report.pdfReportUrl, '_blank')}
                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
                        >
                          View Report
                        </Button>
                       ) : (
-                        <div className="flex justify-center">
-                          <span className="text-gray-600 -ml-6">N/A</span>
-                        </div>
+                        <span className="text-gray-600">N/A</span>
                       )}
                      </TableCell>
                    </TableRow>
@@ -1839,6 +1969,7 @@ export default function ReportsPage() {
              </Table>
            </div>
          </div>
+
         {renderPagination(data.data)}
        </>
      );
@@ -1847,9 +1978,11 @@ export default function ReportsPage() {
 
    // Render pagination component
    const renderPagination = (data: any) => {
+
     if (!data) return null;
 
     const totalPages = data.totalPages;
+
     const totalRecords = data.totalRecords || data.totalItems; // Handle both API structures
     const startRecord = (currentPage - 1) * pageSize + 1;
     const endRecord = Math.min(currentPage * pageSize, totalRecords);
@@ -2039,6 +2172,7 @@ export default function ReportsPage() {
              </div>
 
                    {/* Search and Filters */}
+
              {renderFilters(reportType)}
 
       {/* Reports Content */}
@@ -2047,3 +2181,4 @@ export default function ReportsPage() {
     </div>
   );
 }
+
