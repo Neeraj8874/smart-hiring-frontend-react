@@ -380,12 +380,9 @@ const fetchCandidateReports = async (params: {
     maxSalary: params.maxSalary || null,
     isTestRequired: params.isTestRequired
   };
-
-  console.log('Candidate Reports API Request Body:', requestBody);
   
   try {
     const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
-    console.log('Candidate Reports API Response:', data);
     return data;
   } catch (error) {
 
@@ -424,8 +421,6 @@ const fetchJobReports = async (params: {
     skillIds: params.skillIds || [],
     skillLevelIds: params.skillLevelIds || []
   };
-
-  console.log('Job Reports API Request Body:', requestBody);
   
   try {
     const data = await api.post<JobReportResponse>('/api/reports/jobs', requestBody);
@@ -440,11 +435,6 @@ const fetchJobReports = async (params: {
 export default function ReportsPage() {
   const searchParams = useSearchParams();
   const reportType = searchParams.get('type') || 'job-reports';
-
-  
-  console.log('ReportsPage - reportType from URL:', reportType);
-  console.log('ReportsPage - all search params:', Object.fromEntries(searchParams.entries()));
-
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -564,16 +554,12 @@ export default function ReportsPage() {
 
   const jobStatuses: any[] = (() => {
     const data = jobStatusesResponse?.data;
-    console.log('Job Statuses API Response:', jobStatusesResponse);
-    console.log('Job Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
 
   const testStatuses: any[] = (() => {
     const data = testStatusesResponse?.data;
-    console.log('Test Statuses API Response:', testStatusesResponse);
-    console.log('Test Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
@@ -673,7 +659,6 @@ export default function ReportsPage() {
   const candidateTestReportsQuery = useQuery({
     queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter, scoreStatusFilter],
     queryFn: async () => {
-      console.log('Candidate test reports query triggered with reportType:', reportType);
       
       // Use POST request with request body as per your API example
       const convertStatusFormat = (statuses: string[]): string[] => {
@@ -690,7 +675,6 @@ export default function ReportsPage() {
         passes: '',
       };
       
-      console.log('Candidate Test Reports API Request Body:', requestBody);
       
       try {
         const response = await api.post<{
@@ -736,7 +720,6 @@ export default function ReportsPage() {
           error: Record<string, unknown>;
         }>('/api/reports/candidate-test/', requestBody);
         
-        console.log('Candidate test reports response:', response);
         return response;
       } catch (error) {
         console.error('Error fetching candidate test reports:', error);
@@ -1671,7 +1654,6 @@ export default function ReportsPage() {
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
 
-                  console.log('job123', job);
                   return (
                        <TableRow 
                       key={job.id} 
@@ -1750,21 +1732,6 @@ export default function ReportsPage() {
     }
 
     const results = data.data.results;
-
-    
-    console.log('Candidate Reports Data:', data);
-    console.log('Candidate Results:', results);
-    if (results.length > 0) {
-      console.log('First Candidate:', results[0]);
-      console.log('First Candidate Applications:', results[0].applications);
-      if (results[0].applications?.[0]) {
-        console.log('First Application Job:', results[0].applications[0].job);
-        console.log('First Application Customer:', results[0].applications[0].job?.customer);
-        console.log('First Application Project:', results[0].applications[0].job?.customer?.projects?.[0]);
-        console.log('First Application JobType:', results[0].applications[0].job?.jobType);
-        console.log('First Application Status:', results[0].applications[0].currentStatus);
-      }
-    }
     
              return (
            <>
@@ -1842,10 +1809,6 @@ export default function ReportsPage() {
   const renderCandidateScoreReport = () => {
 
     const { data, isLoading, error } = candidateTestReportsQuery;
-    
-    console.log('renderCandidateScoreReport - reportType:', reportType);
-    console.log('renderCandidateScoreReport - query state:', { data, isLoading, error });
-
     if (isLoading) {
       return (
         <div className="flex items-center justify-center py-8">
