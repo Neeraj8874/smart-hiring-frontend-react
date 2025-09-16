@@ -162,7 +162,64 @@ interface CandidateResult {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
-  candidateJobs: CandidateJob[];
+  totalApplied: number;
+  applications: Array<{
+    id: string;
+    status: string;
+    currentStatus: {
+      id: string;
+      status: string;
+      createdAt: string;
+    };
+    testLink: string | null;
+    testSentAt: string | null;
+    testCompletedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    job: {
+      id: string;
+      jobId: string;
+      description: string | null;
+      jobSummary: string;
+      isTestRequired: boolean;
+      jobRole: {
+        id: string;
+        name: string;
+      };
+      customer: {
+        id: string;
+        name: string;
+        projects: Array<{
+          id: string;
+          name: string;
+        }>;
+      };
+      jobType: {
+        id: string;
+        name: string;
+      };
+      country: {
+        id: string;
+        name: string;
+        currency: string;
+        currencySymbol: string;
+      };
+      employmentType: {
+        id: string;
+        name: string;
+      };
+      workingCondition: any;
+      currentStatus: {
+        status: string;
+      };
+      salary: {
+        minSalary: number | null;
+        maxSalary: number | null;
+        workingConditionNote: string | null;
+      };
+    };
+    testReports: any[];
+  }>;
   status: string;
 }
 
@@ -275,24 +332,57 @@ const getStatusBadgeStyle = (status: string | undefined) => {
   }
 };
 
+// Helper function to convert status format
+const convertStatusFormat = (statuses: string[]): string[] => {
+  return statuses.map(status => status.replace(/\s+/g, '_'));
+};
+
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
   page: number;
   limit: number;
+  customerIds?: string[];
+  statuses?: string[];
+  projectIds?: string[];
+  workTypeIds?: string[];
+  jobRoleIds?: string[];
+  countryIds?: string[];
+  employmentTypeIds?: string[];
+  qualificationIds?: string[];
+  skillIds?: string[];
+  skillLevelIds?: string[];
+  minSalary?: number;
+  maxSalary?: number;
+  isTestRequired?: boolean | null;
 }): Promise<CandidateReportResponse> => {
-  const queryParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') {
-      queryParams.append(key, value.toString());
-    }
-  });
+  const requestBody = {
+    page: params.page,
+    limit: params.limit,
+    search: params.search || '',
+    customerIds: params.customerIds || [],
+    statuses: params.statuses ? convertStatusFormat(params.statuses) : [],
+    projectIds: params.projectIds || [],
+    workTypeIds: params.workTypeIds || [],
+    jobRoleIds: params.jobRoleIds || [],
+    countryIds: params.countryIds || [],
+    employmentTypeIds: params.employmentTypeIds || [],
+    qualificationIds: params.qualificationIds || [],
+    skillIds: params.skillIds || [],
+    skillLevelIds: params.skillLevelIds || [],
+    minSalary: params.minSalary || null,
+    maxSalary: params.maxSalary || null,
+    isTestRequired: params.isTestRequired
+  };
 
-  const endpoint = `/api/reports/candidates?${queryParams}`;  
+  console.log('Candidate Reports API Request Body:', requestBody);
+  
   try {
-    const data = await api.get<CandidateReportResponse>(endpoint);
+    const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
+    console.log('Candidate Reports API Response:', data);
     return data;
   } catch (error) {
+    console.error('Candidate Reports API Error:', error);
     throw error;
   }
 };
@@ -301,44 +391,38 @@ const fetchJobReports = async (params: {
   search?: string;
   page: number;
   limit: number;
-  jobRole?: string[];
-  customer?: string[];
-  jobType?: string[];
-  status?: string[];
-  project?: string[];
+  jobRoleIds?: string[];
+  customerIds?: string[];
+  jobTypeIds?: string[];
+  statuses?: string[];
+  projectIds?: string[];
+  workingConditionIds?: string[];
+  qualificationIds?: string[];
+  skillIds?: string[];
+  skillLevelIds?: string[];
 }): Promise<JobReportResponse> => {
-  const queryParams = new URLSearchParams();
-  
-  // Add basic parameters
-  if (params.search) queryParams.append('search', params.search);
-  queryParams.append('page', params.page.toString());
-  queryParams.append('limit', params.limit.toString());
-  
-  // Add filter parameters
-  if (params.jobRole && params.jobRole.length > 0) {
-    params.jobRole.forEach(role => queryParams.append('jobRole', role));
-  }
-  if (params.customer && params.customer.length > 0) {
-    params.customer.forEach(customer => queryParams.append('customer', customer));
-  }
-  if (params.jobType && params.jobType.length > 0) {
-    params.jobType.forEach(type => queryParams.append('jobType', type));
-  }
-  if (params.status && params.status.length > 0) {
-    params.status.forEach(status => queryParams.append('status', status));
-  }
-  if (params.project && params.project.length > 0) {
-    params.project.forEach(project => queryParams.append('project', project));
-  }
+  const requestBody = {
+    page: params.page,
+    limit: params.limit,
+    search: params.search || '',
+    jobRoleIds: params.jobRoleIds || [],
+    customerIds: params.customerIds || [],
+    jobTypeIds: params.jobTypeIds || [],
+    statuses: params.statuses || [],
+    projectIds: params.projectIds || [],
+    workingConditionIds: params.workingConditionIds || [],
+    qualificationIds: params.qualificationIds || [],
+    skillIds: params.skillIds || [],
+    skillLevelIds: params.skillLevelIds || []
+  };
 
-  const endpoint = `/api/reports/jobs?${queryParams}`;
-  console.log('Job Reports API URL:', endpoint);
-  console.log('Job Reports API params:', params);
+  console.log('Job Reports API Request Body:', requestBody);
   
   try {
-    const data = await api.get<JobReportResponse>(endpoint);
+    const data = await api.post<JobReportResponse>('/api/reports/jobs', requestBody);
     return data;
   } catch (error) {
+    console.error('Job Reports API Error:', error);
     throw error;
   }
 };
@@ -352,7 +436,6 @@ export default function ReportsPage() {
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [showFilters, setShowFilters] = useState(false);
   
   // Filter states for Job Reports
   const [jobRoleFilter, setJobRoleFilter] = useState<string[]>([]);
@@ -360,6 +443,10 @@ export default function ReportsPage() {
   const [jobTypeFilter, setJobTypeFilter] = useState<string[]>([]);
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [projectFilter, setProjectFilter] = useState<string[]>([]);
+  const [workingConditionFilter, setWorkingConditionFilter] = useState<string[]>([]);
+  const [qualificationFilter, setQualificationFilter] = useState<string[]>([]);
+  const [skillFilter, setSkillFilter] = useState<string[]>([]);
+  const [skillLevelFilter, setSkillLevelFilter] = useState<string[]>([]);
   
   // Filter states for Candidate Reports
   const [candidateCustomerFilter, setCandidateCustomerFilter] = useState<string[]>([]);
@@ -396,24 +483,36 @@ export default function ReportsPage() {
     queryFn: () => jobsMetaAPI.getJobRoles(),
   });
 
-  const { data: countriesResponse } = useQuery({
-    queryKey: ["countries"],
-    queryFn: () => jobsMetaAPI.getCountries(),
-  });
 
   const { data: customersResponse } = useQuery({
     queryKey: ["customers"],
     queryFn: () => jobsMetaAPI.getCustomers(),
   });
 
-  const { data: employmentTypesResponse } = useQuery({
-    queryKey: ["employment-types"],
-    queryFn: () => jobsMetaAPI.getEmploymentTypes(),
-  });
 
   const { data: jobTypesResponse } = useQuery({
     queryKey: ["jobTypes"],
     queryFn: () => jobsMetaAPI.getJobTypes(),
+  });
+
+  const { data: workingConditionsResponse } = useQuery({
+    queryKey: ["working-conditions"],
+    queryFn: () => jobsMetaAPI.getWorkingConditions(),
+  });
+
+  const { data: qualificationsResponse } = useQuery({
+    queryKey: ["qualifications"],
+    queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
+  const { data: skillsResponse } = useQuery({
+    queryKey: ["skills"],
+    queryFn: () => jobsMetaAPI.getSkills(),
+  });
+
+  const { data: skillLevelsResponse } = useQuery({
+    queryKey: ["skill-levels"],
+    queryFn: () => jobsMetaAPI.getSkillLevels(),
   });
 
   const { data: jobStatusesResponse } = useQuery({
@@ -434,12 +533,6 @@ export default function ReportsPage() {
     return [];
   })();
     
-  const countries: any[] = (() => {
-    const data = countriesResponse?.data;
-    if (Array.isArray(data?.items)) return data.items;
-    if (Array.isArray(data)) return data;
-    return [];
-  })();
     
   const customers: any[] = (() => {
     const data = customersResponse?.data;
@@ -448,12 +541,6 @@ export default function ReportsPage() {
     return [];
   })();
     
-  const employmentTypes: any[] = (() => {
-    const data = employmentTypesResponse?.data;
-    if (Array.isArray(data?.items)) return data.items;
-    if (Array.isArray(data)) return data;
-    return [];
-  })();
     
   const jobTypes: any[] = (() => {
     const data = jobTypesResponse?.data as any;
@@ -490,6 +577,30 @@ export default function ReportsPage() {
     return [];
   })();
 
+  const workingConditions: any[] = (() => {
+    const data = workingConditionsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const qualifications: any[] = (() => {
+    const data = qualificationsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const skills: any[] = (() => {
+    const data = skillsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const skillLevels: any[] = (() => {
+    const data = skillLevelsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
@@ -501,11 +612,15 @@ export default function ReportsPage() {
 
   // Candidate Reports Query
   const candidateReportsQuery = useQuery({
-    queryKey: ['candidate-reports', searchQuery, currentPage, pageSize],
+    queryKey: ['candidate-reports', searchQuery, currentPage, pageSize, candidateCustomerFilter, candidateStatusFilter, candidateProjectFilter, candidateWorkTypeFilter],
     queryFn: () => fetchCandidateReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
+      customerIds: candidateCustomerFilter.length > 0 ? candidateCustomerFilter : undefined,
+      statuses: candidateStatusFilter.length > 0 ? candidateStatusFilter : undefined,
+      projectIds: candidateProjectFilter.length > 0 ? candidateProjectFilter : undefined,
+      workTypeIds: candidateWorkTypeFilter.length > 0 ? candidateWorkTypeFilter : undefined,
     }),
     enabled: reportType === 'candidate-reports',
     staleTime: 5 * 60 * 1000,
@@ -515,16 +630,20 @@ export default function ReportsPage() {
 
   // Job Reports Query
   const jobReportsQuery = useQuery({
-    queryKey: ['job-reports', searchQuery, currentPage, pageSize, jobRoleFilter, customerFilter, jobTypeFilter, statusFilter, projectFilter],
+    queryKey: ['job-reports', searchQuery, currentPage, pageSize, jobRoleFilter, customerFilter, jobTypeFilter, statusFilter, projectFilter, workingConditionFilter, qualificationFilter, skillFilter, skillLevelFilter],
     queryFn: () => fetchJobReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
-      jobRole: jobRoleFilter.length > 0 ? jobRoleFilter : undefined,
-      customer: customerFilter.length > 0 ? customerFilter : undefined,
-      jobType: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
-      status: statusFilter.length > 0 ? statusFilter : undefined,
-      project: projectFilter.length > 0 ? projectFilter : undefined,
+      jobRoleIds: jobRoleFilter.length > 0 ? jobRoleFilter : undefined,
+      customerIds: customerFilter.length > 0 ? customerFilter : undefined,
+      jobTypeIds: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
+      statuses: statusFilter.length > 0 ? statusFilter : undefined,
+      projectIds: projectFilter.length > 0 ? projectFilter : undefined,
+      workingConditionIds: workingConditionFilter.length > 0 ? workingConditionFilter : undefined,
+      qualificationIds: qualificationFilter.length > 0 ? qualificationFilter : undefined,
+      skillIds: skillFilter.length > 0 ? skillFilter : undefined,
+      skillLevelIds: skillLevelFilter.length > 0 ? skillLevelFilter : undefined,
     }),
     enabled: reportType === 'job-reports',
     staleTime: 5 * 60 * 1000,
@@ -542,6 +661,14 @@ export default function ReportsPage() {
       const queryParams = new URLSearchParams();
       queryParams.append('page', currentPage.toString());
       queryParams.append('pageSize', pageSize.toString());
+      
+      // Add testStatus filter with converted format
+      if (scoreTestStatusFilter.length > 0) {
+        const convertedTestStatuses = convertStatusFormat(scoreTestStatusFilter);
+        convertedTestStatuses.forEach(testStatus => {
+          queryParams.append('testStatus', testStatus);
+        });
+      }
       
       const url = `/api/reports/candidate-test/?${queryParams.toString()}`;
       console.log('Fetching from URL:', url);
@@ -609,6 +736,10 @@ export default function ReportsPage() {
     setJobTypeFilter([]);
     setStatusFilter([]);
     setProjectFilter([]);
+    setWorkingConditionFilter([]);
+    setQualificationFilter([]);
+    setSkillFilter([]);
+    setSkillLevelFilter([]);
     
     // Clear Candidate Reports filters
     setCandidateCustomerFilter([]);
@@ -761,7 +892,11 @@ export default function ReportsPage() {
             ...customerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setCustomerFilter(customerFilter.filter(f => f !== id)) })),
             ...jobTypeFilter.map(id => ({ type: 'Job Type', value: jobTypes.find(j => j.id === id)?.name || id, onRemove: () => setJobTypeFilter(jobTypeFilter.filter(f => f !== id)) })),
             ...statusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setStatusFilter(statusFilter.filter(f => f !== status)) })),
-            ...projectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setProjectFilter(projectFilter.filter(f => f !== id)) }))
+            ...projectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setProjectFilter(projectFilter.filter(f => f !== id)) })),
+            ...workingConditionFilter.map(id => ({ type: 'Working Condition', value: workingConditions.find(w => w.id === id)?.name || id, onRemove: () => setWorkingConditionFilter(workingConditionFilter.filter(f => f !== id)) })),
+            ...qualificationFilter.map(id => ({ type: 'Qualification', value: qualifications.find(q => q.id === id)?.name || id, onRemove: () => setQualificationFilter(qualificationFilter.filter(f => f !== id)) })),
+            ...skillFilter.map(id => ({ type: 'Skill', value: skills.find(s => s.id === id)?.name || id, onRemove: () => setSkillFilter(skillFilter.filter(f => f !== id)) })),
+            ...skillLevelFilter.map(id => ({ type: 'Skill Level', value: skillLevels.find(s => s.id === id)?.name || id, onRemove: () => setSkillLevelFilter(skillLevelFilter.filter(f => f !== id)) })),
           ];
          case 'candidate-reports':
            return [
@@ -789,17 +924,6 @@ export default function ReportsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <h3 className="text-sm font-medium">Search & Filters</h3>
-             {reportType !== 'job-reports' && reportType !== 'candidate-reports' && (
-               <Button
-                 variant="ghost"
-                 size="sm"
-                 onClick={() => setShowFilters(!showFilters)}
-                 className="h-7 px-2 text-xs"
-               >
-                 <Filter className="h-3 w-3 mr-1" />
-                 {showFilters ? "Hide" : "Show"} Advanced
-               </Button>
-             )}
           </div>
           <Button
             variant="outline"
@@ -1051,6 +1175,13 @@ export default function ReportsPage() {
                   </Command>
                 </PopoverContent>
               </Popover>
+
+              {/* Advanced Filters */}
+              <>
+
+
+
+                </>
             </>
           )}
 
@@ -1505,14 +1636,14 @@ export default function ReportsPage() {
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Position</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Positions</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
-                  
+                  console.log('job123', job);
                   return (
                        <TableRow 
                       key={job.id} 
@@ -1531,7 +1662,10 @@ export default function ReportsPage() {
                         {job.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {job.customer?.projects?.[0]?.name || 'N/A'}
+                        {job.customer?.projects && job.customer.projects.length > 0 
+                          ? job.customer.projects.map(project => project.name).join(', ')
+                          : 'N/A'
+                        }
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalPositions || 0}
@@ -1589,6 +1723,20 @@ export default function ReportsPage() {
 
     const results = data.data.results;
     
+    console.log('Candidate Reports Data:', data);
+    console.log('Candidate Results:', results);
+    if (results.length > 0) {
+      console.log('First Candidate:', results[0]);
+      console.log('First Candidate Applications:', results[0].applications);
+      if (results[0].applications?.[0]) {
+        console.log('First Application Job:', results[0].applications[0].job);
+        console.log('First Application Customer:', results[0].applications[0].job?.customer);
+        console.log('First Application Project:', results[0].applications[0].job?.customer?.projects?.[0]);
+        console.log('First Application JobType:', results[0].applications[0].job?.jobType);
+        console.log('First Application Status:', results[0].applications[0].currentStatus);
+      }
+    }
+    
              return (
            <>
              <div className="rounded-lg border border-border bg-card shadow-sm">
@@ -1605,8 +1753,8 @@ export default function ReportsPage() {
                      </TableRow>
                    </TableHeader>
                    <TableBody>
-                {results.map((candidate: CandidateResult, index: number) => {
-                  const firstJob = candidate.candidateJobs?.[0];
+                {results.map((candidate: any, index: number) => {
+                  const firstApplication = candidate.applications?.[0];
                   
                   return (
                        <TableRow 
@@ -1623,20 +1771,23 @@ export default function ReportsPage() {
                         {candidate.email || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.customer?.name || 'N/A'}
+                        {firstApplication?.job?.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.customer?.projects?.[0]?.name || 'N/A'}
+                        {firstApplication?.job?.customer?.projects && firstApplication.job.customer.projects.length > 0 
+                          ? firstApplication.job.customer.projects.map((project: any) => project.name).join(', ')
+                          : 'N/A'
+                        }
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.jobType?.name || 'N/A'}
+                        {firstApplication?.job?.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge 
-                             variant={getStatusBadgeStyle(firstJob?.currentStatus?.status).variant}
-                             className={getStatusBadgeStyle(firstJob?.currentStatus?.status).className}
+                             variant={getStatusBadgeStyle(firstApplication?.currentStatus?.status).variant}
+                             className={getStatusBadgeStyle(firstApplication?.currentStatus?.status).className}
                            >
-                          {formatStatus(firstJob?.currentStatus?.status)}
+                          {formatStatus(firstApplication?.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -1759,7 +1910,9 @@ export default function ReportsPage() {
                          View Report
                        </Button>
                       ) : (
-                        <span className="text-gray-600">N/A</span>
+                        <div className="flex justify-center">
+                          <span className="text-gray-600 -ml-6">N/A</span>
+                        </div>
                       )}
                      </TableCell>
                    </TableRow>
