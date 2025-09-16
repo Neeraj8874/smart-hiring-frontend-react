@@ -72,10 +72,10 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   // Get currency symbol from country data
   const getCurrencySymbol = (countryId: string) => {
     if (!countries?.data?.items) return '$';
-    
+
     const country = countries.data.items.find((c: any) => c.id === countryId);
     if (!country) return '$';
-    
+
     return country.currencySymbol || '$';
   };
 
@@ -84,30 +84,30 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   // Validation
   useEffect(() => {
     const isValidQualifications = data.minQualifications && data.minQualifications.length > 0;
-    
+
     // Check for required skills: at least one primary and one secondary
     const hasPrimarySkill = data.skills.some(skill => skill.skillType === 'primary');
     const hasSecondarySkill = data.skills.some(skill => skill.skillType === 'secondary');
     const isValidSkills = hasPrimarySkill && hasSecondarySkill;
-    
+
     setIsValid(isValidQualifications && isValidSkills);
   }, [data]);
 
   const addSkill = () => {
     if (skillInputs.skillId && skillInputs.skillLevel && skillInputs.skillType) {
       // Check if the same skill with same level already exists
-      const isDuplicate = data.skills.some(skill => 
-        skill.skillId === skillInputs.skillId && 
+      const isDuplicate = data.skills.some(skill =>
+        skill.skillId === skillInputs.skillId &&
         skill.skillLevel === skillInputs.skillLevel
       );
-      
+
       if (isDuplicate) {
         const skillName = ((skills as any)?.data?.items || (skills as any)?.data || skills || []).find((s: any) => s.id === skillInputs.skillId)?.name || skillInputs.skillId;
         const levelName = ((skillLevels as any)?.data?.items || (skillLevels as any)?.data || skillLevels || []).find((l: any) => l.id === skillInputs.skillLevel)?.name || skillInputs.skillLevel;
         alert(`"${skillName}" with level "${levelName}" is already added. Please select a different skill or level.`);
         return;
       }
-      
+
       const newSkills = [...data.skills, {
         skillId: skillInputs.skillId,
         skillLevel: skillInputs.skillLevel,
@@ -142,11 +142,11 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           <span className="text-red-500 text-sm">*</span>
           <span className="text-xs text-muted-foreground">(One primary and one secondary skill required)</span>
         </div>
-        
+
         <div className="flex flex-col sm:flex-row gap-3 items-end">
           <div className="flex-1 min-w-0">
-            <Select 
-              value={skillInputs.skillId} 
+            <Select
+              value={skillInputs.skillId}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillId: value }))}
             >
               <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
@@ -161,10 +161,10 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="flex-1 min-w-0">
-            <Select 
-              value={skillInputs.skillLevel} 
+            <Select
+              value={skillInputs.skillLevel}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillLevel: value }))}
             >
               <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
@@ -179,10 +179,10 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               </SelectContent>
             </Select>
           </div>
-          
+
           <div className="flex-1 min-w-0">
-            <Select 
-              value={skillInputs.skillType} 
+            <Select
+              value={skillInputs.skillType}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillType: value as 'primary' | 'secondary' }))}
             >
               <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
@@ -194,7 +194,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               </SelectContent>
             </Select>
           </div>
-          
+
           <Button
             type="button"
             size="sm"
@@ -205,7 +205,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             <Plus className="h-4 w-4" />
           </Button>
         </div>
-        
+
         {/* Selected Skills Display */}
         {data.skills.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -243,57 +243,57 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         )}
       </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1 min-w-0">
-            <Label htmlFor="department" className="text-sm font-medium">
-              Department
-            </Label>
-            <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
-                <SelectValue placeholder="Select department" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[200px]">
-                {((departments as any)?.data?.items || (departments as any)?.data || departments || []).map((dept: any) => (
-                  <SelectItem key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <Label htmlFor="testRequired" className="text-sm font-medium">
-              Test Required
-            </Label>
-            <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="true">Yes</SelectItem>
-                <SelectItem value="false">No</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <Label htmlFor="totalPositions" className="text-sm font-medium">
-              Total Positions
-            </Label>
-            <Input
-              id="totalPositions"
-              type="number"
-              min="1"
-              placeholder="Enter number of positions"
-              value={data.totalPositions || 1}
-              onChange={(e) => onUpdate({ totalPositions: parseInt(e.target.value) || 1 })}
-              className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full"
-            />
-          </div>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex-1 min-w-0">
+          <Label htmlFor="department" className="text-sm font-medium">
+            Department
+          </Label>
+          <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
+            <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+              <SelectValue placeholder="Select department" />
+            </SelectTrigger>
+            <SelectContent className="max-h-[200px]">
+              {((departments as any)?.data?.items || (departments as any)?.data || departments || []).map((dept: any) => (
+                <SelectItem key={dept.id} value={dept.id}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
-        {/* Salary & Working Conditions */}
+        <div className="flex-1 min-w-0">
+          <Label htmlFor="testRequired" className="text-sm font-medium">
+            Test Required
+          </Label>
+          <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
+            <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="true">Yes</SelectItem>
+              <SelectItem value="false">No</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <Label htmlFor="totalPositions" className="text-sm font-medium">
+            Total Positions
+          </Label>
+          <Input
+            id="totalPositions"
+            type="number"
+            min="1"
+            placeholder="Enter number of positions"
+            value={data.totalPositions || 1}
+            onChange={(e) => onUpdate({ totalPositions: parseInt(e.target.value) || 1 })}
+            className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full"
+          />
+        </div>
+      </div>
+
+      {/* Salary & Working Conditions */}
       <div className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -339,8 +339,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         <div className="space-y-2">
           <Label className="text-sm font-medium">Benefits and Perks</Label>
           <div className="flex gap-2">
-            <Select 
-              value="" 
+            <Select
+              value=""
               onValueChange={(value) => {
                 if (value && !data.benefitsPerks.includes(value)) {
                   onUpdate({ benefitsPerks: [...data.benefitsPerks, value] });
@@ -358,43 +358,43 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
                 ))}
               </SelectContent>
             </Select>
-            <Button
+            {/* <Button
               type="button"
               size="sm"
               variant="outline"
               className="px-3"
             >
               <Plus className="h-4 w-4" />
-            </Button>
+            </Button> */}
           </div>
           {data.benefitsPerks.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {data.benefitsPerks.map((benefitId, index) => {
                 const benefit = ((benefitsPerks as any)?.data?.items || (benefitsPerks as any)?.data || benefitsPerks || []).find((b: any) => b.id === benefitId);
                 return (
-                                  <Badge 
-                  key={index} 
-                  variant="secondary" 
-                  className="px-3 py-1"
-                  style={{
-                    backgroundColor: `${colors.teal}`,
-                    color: colors.input,
-                    borderColor: `${colors.teal}`
-                  }}
-                >
-                  {benefit?.name || benefitId}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newBenefits = data.benefitsPerks.filter((_, i) => i !== index);
-                      onUpdate({ benefitsPerks: newBenefits });
+                  <Badge
+                    key={index}
+                    variant="secondary"
+                    className="px-3 py-1"
+                    style={{
+                      backgroundColor: `${colors.teal}`,
+                      color: colors.input,
+                      borderColor: `${colors.teal}`
                     }}
-                    className="ml-2 text-gray-500 hover:text-gray-700"
-                    style={{ color: colors.input }}
                   >
-                    ×
-                  </button>
-                </Badge>
+                    {benefit?.name || benefitId}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newBenefits = data.benefitsPerks.filter((_, i) => i !== index);
+                        onUpdate({ benefitsPerks: newBenefits });
+                      }}
+                      className="ml-2 text-gray-500 hover:text-gray-700"
+                      style={{ color: colors.input }}
+                    >
+                      ×
+                    </button>
+                  </Badge>
                 );
               })}
             </div>
@@ -408,8 +408,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           Minimum Qualifications <span className="text-red-500">*</span>
         </Label>
         <div className="flex gap-2">
-          <Select 
-            value="" 
+          <Select
+            value=""
             onValueChange={(value) => {
               if (value && !data.minQualifications.includes(value)) {
                 onUpdate({ minQualifications: [...data.minQualifications, value] });
@@ -427,23 +427,23 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               ))}
             </SelectContent>
           </Select>
-          <Button
+          {/* <Button
             type="button"
             size="sm"
             variant="outline"
             className="px-3"
           >
             <Plus className="h-4 w-4" />
-          </Button>
+          </Button> */}
         </div>
         {data.minQualifications.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {data.minQualifications.map((qualificationId, index) => {
               const qualification = ((qualifications as any)?.data?.items || (qualifications as any)?.data || qualifications || []).find((q: any) => q.id === qualificationId);
               return (
-                <Badge 
-                  key={index} 
-                  variant="secondary" 
+                <Badge
+                  key={index}
+                  variant="secondary"
                   className="px-3 py-1"
                   style={{
                     backgroundColor: `${colors.teal}`,
