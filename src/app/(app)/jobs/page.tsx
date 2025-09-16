@@ -697,10 +697,10 @@ export default function JobsPage() {
             <SelectContent>
               <SelectItem value="createdAt">Date Created</SelectItem>
               <SelectItem value="updatedAt">Last Updated</SelectItem>
-              <SelectItem value="jobRoleIds">Job Role</SelectItem>
-              <SelectItem value="countryIds">Country</SelectItem>
-              <SelectItem value="customerIds">Customer</SelectItem>
-              <SelectItem value="jobTypeIds">Job Type</SelectItem>
+              <SelectItem value="jobRole">Job Role</SelectItem>
+              <SelectItem value="country">Country</SelectItem>
+              <SelectItem value="customer">Customer</SelectItem>
+              <SelectItem value="jobType">Job Type</SelectItem>
             </SelectContent>
           </Select>
 
@@ -1726,7 +1726,7 @@ export default function JobsPage() {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
           }}
-          onSuccess={async() => {
+          onSuccess={async () => {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
             notify("Offer letter uploaded successfully!", "success");
