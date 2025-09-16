@@ -10,9 +10,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, Users, FileText, TrendingUp, Loader2, ChevronLeft, ChevronRight, Download } from 'lucide-react';
+import { Search, Users, FileText, TrendingUp, Loader2, ChevronLeft, ChevronRight, Download, X, ChevronDown, Filter } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { api, getBaseUrl } from '@/lib/api';
+import { jobsMetaAPI } from '@/lib/api-services';
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput } from "@/components/ui/command";
+import { Checkbox } from "@/components/ui/checkbox";
 
 // API interfaces based on the new API response structure
 interface JobRole {
@@ -158,7 +162,64 @@ interface CandidateResult {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
-  candidateJobs: CandidateJob[];
+  totalApplied: number;
+  applications: Array<{
+    id: string;
+    status: string;
+    currentStatus: {
+      id: string;
+      status: string;
+      createdAt: string;
+    };
+    testLink: string | null;
+    testSentAt: string | null;
+    testCompletedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+    job: {
+      id: string;
+      jobId: string;
+      description: string | null;
+      jobSummary: string;
+      isTestRequired: boolean;
+      jobRole: {
+        id: string;
+        name: string;
+      };
+      customer: {
+        id: string;
+        name: string;
+        projects: Array<{
+          id: string;
+          name: string;
+        }>;
+      };
+      jobType: {
+        id: string;
+        name: string;
+      };
+      country: {
+        id: string;
+        name: string;
+        currency: string;
+        currencySymbol: string;
+      };
+      employmentType: {
+        id: string;
+        name: string;
+      };
+      workingCondition: any;
+      currentStatus: {
+        status: string;
+      };
+      salary: {
+        minSalary: number | null;
+        maxSalary: number | null;
+        workingConditionNote: string | null;
+      };
+    };
+    testReports: any[];
+  }>;
   status: string;
 }
 
@@ -188,6 +249,62 @@ interface JobReportResponse {
   error: {};
 }
 
+interface Project {
+  id: string;
+  name: string;
+}
+
+interface Customer {
+  id: string;
+  name: string;
+}
+
+// Candidate Test Report interfaces
+interface CandidateTestReport {
+  candidateTestReportId: string;
+  candidateJobId: string;
+  fullName: string;
+  email: string;
+  jobRole: {
+    id: string;
+    name: string;
+  };
+  customer: {
+    id: string;
+    name: string;
+  };
+  testTaken: string;
+  status: string;
+  testStatus: string;
+  score: number | null;
+  pdfReportUrl: string | null;
+  reportData: {
+    score: number | null;
+    maxScore: number | null;
+    pdfReport: string | null;
+    htmlReport: string | null;
+    percentile: number | null;
+    performance: string | null;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface CandidateTestReportResponse {
+  success: boolean;
+  data: {
+    page: number;
+    totalPages: number;
+    totalItems: number;
+    pageSize: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+    reports: CandidateTestReport[];
+  };
+  message: string;
+  error: Record<string, unknown>;
+}
+
 // Helper function to format status display
 const formatStatus = (status: string | undefined): string => {
   if (!status) return 'N/A';
@@ -215,22 +332,52 @@ const getStatusBadgeStyle = (status: string | undefined) => {
   }
 };
 
+// Helper function to convert status format
+const convertStatusFormat = (statuses: string[]): string[] => {
+  return statuses.map(status => status.replace(/\s+/g, '_'));
+};
+
 // API functions
 const fetchCandidateReports = async (params: {
   search?: string;
   page: number;
   limit: number;
+  customerIds?: string[];
+  statuses?: string[];
+  projectIds?: string[];
+  workTypeIds?: string[];
+  jobRoleIds?: string[];
+  countryIds?: string[];
+  employmentTypeIds?: string[];
+  qualificationIds?: string[];
+  skillIds?: string[];
+  skillLevelIds?: string[];
+  minSalary?: number;
+  maxSalary?: number;
+  isTestRequired?: boolean | null;
 }): Promise<CandidateReportResponse> => {
-  const queryParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') {
-      queryParams.append(key, value.toString());
-    }
-  });
+  const requestBody = {
+    page: params.page,
+    limit: params.limit,
+    search: params.search || '',
+    customerIds: params.customerIds || [],
+    statuses: params.statuses ? convertStatusFormat(params.statuses) : [],
+    projectIds: params.projectIds || [],
+    workTypeIds: params.workTypeIds || [],
+    jobRoleIds: params.jobRoleIds || [],
+    countryIds: params.countryIds || [],
+    employmentTypeIds: params.employmentTypeIds || [],
+    qualificationIds: params.qualificationIds || [],
+    skillIds: params.skillIds || [],
+    skillLevelIds: params.skillLevelIds || [],
+    minSalary: params.minSalary || null,
+    maxSalary: params.maxSalary || null,
+    isTestRequired: params.isTestRequired
+  };
 
-  const endpoint = `/api/reports/candidates?${queryParams}`;  
+  
   try {
-    const data = await api.get<CandidateReportResponse>(endpoint);
+    const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
     return data;
   } catch (error) {
     throw error;
@@ -241,19 +388,38 @@ const fetchJobReports = async (params: {
   search?: string;
   page: number;
   limit: number;
+  jobRoleIds?: string[];
+  customerIds?: string[];
+  jobTypeIds?: string[];
+  statuses?: string[];
+  projectIds?: string[];
+  workingConditionIds?: string[];
+  qualificationIds?: string[];
+  skillIds?: string[];
+  skillLevelIds?: string[];
 }): Promise<JobReportResponse> => {
-  const queryParams = new URLSearchParams();
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== '') {
-      queryParams.append(key, value.toString());
-    }
-  });
+  const requestBody = {
+    page: params.page,
+    limit: params.limit,
+    search: params.search || '',
+    jobRoleIds: params.jobRoleIds || [],
+    customerIds: params.customerIds || [],
+    jobTypeIds: params.jobTypeIds || [],
+    statuses: params.statuses || [],
+    projectIds: params.projectIds || [],
+    workingConditionIds: params.workingConditionIds || [],
+    qualificationIds: params.qualificationIds || [],
+    skillIds: params.skillIds || [],
+    skillLevelIds: params.skillLevelIds || []
+  };
 
-  const endpoint = `/api/reports/jobs?${queryParams}`;  
+  console.log('Job Reports API Request Body:', requestBody);
+  
   try {
-    const data = await api.get<JobReportResponse>(endpoint);
+    const data = await api.post<JobReportResponse>('/api/reports/jobs', requestBody);
     return data;
   } catch (error) {
+    console.error('Job Reports API Error:', error);
     throw error;
   }
 };
@@ -262,8 +428,32 @@ export default function ReportsPage() {
   const searchParams = useSearchParams();
   const reportType = searchParams.get('type') || 'job-reports';
 
+
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // Filter states for Job Reports
+  const [jobRoleFilter, setJobRoleFilter] = useState<string[]>([]);
+  const [customerFilter, setCustomerFilter] = useState<string[]>([]);
+  const [jobTypeFilter, setJobTypeFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [projectFilter, setProjectFilter] = useState<string[]>([]);
+  const [workingConditionFilter, setWorkingConditionFilter] = useState<string[]>([]);
+  const [qualificationFilter, setQualificationFilter] = useState<string[]>([]);
+  const [skillFilter, setSkillFilter] = useState<string[]>([]);
+  const [skillLevelFilter, setSkillLevelFilter] = useState<string[]>([]);
+  
+  // Filter states for Candidate Reports
+  const [candidateCustomerFilter, setCandidateCustomerFilter] = useState<string[]>([]);
+  const [candidateStatusFilter, setCandidateStatusFilter] = useState<string[]>([]);
+  const [candidateProjectFilter, setCandidateProjectFilter] = useState<string[]>([]);
+  const [candidateWorkTypeFilter, setCandidateWorkTypeFilter] = useState<string[]>([]);
+  
+  // Filter states for Candidate Score Reports
+  const [scoreJobRoleFilter, setScoreJobRoleFilter] = useState<string[]>([]);
+  const [scoreCustomerFilter, setScoreCustomerFilter] = useState<string[]>([]);
+  const [scoreStatusFilter, setScoreStatusFilter] = useState<string[]>([]);
+  const [scoreTestStatusFilter, setScoreTestStatusFilter] = useState<string[]>([]);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -282,6 +472,126 @@ export default function ReportsPage() {
     setIsClient(true);
   }, [reportType]);
 
+  // Fetch metadata for filters
+  const { data: jobRolesResponse } = useQuery({
+    queryKey: ["job-roles"],
+    queryFn: () => jobsMetaAPI.getJobRoles(),
+  });
+
+
+  const { data: customersResponse } = useQuery({
+    queryKey: ["customers"],
+    queryFn: () => jobsMetaAPI.getCustomers(),
+  });
+
+
+  const { data: jobTypesResponse } = useQuery({
+    queryKey: ["jobTypes"],
+    queryFn: () => jobsMetaAPI.getJobTypes(),
+  });
+
+  const { data: workingConditionsResponse } = useQuery({
+    queryKey: ["working-conditions"],
+    queryFn: () => jobsMetaAPI.getWorkingConditions(),
+  });
+
+  const { data: qualificationsResponse } = useQuery({
+    queryKey: ["qualifications"],
+    queryFn: () => jobsMetaAPI.getQualifications(),
+  });
+
+  const { data: skillsResponse } = useQuery({
+    queryKey: ["skills"],
+    queryFn: () => jobsMetaAPI.getSkills(),
+  });
+
+  const { data: skillLevelsResponse } = useQuery({
+    queryKey: ["skill-levels"],
+    queryFn: () => jobsMetaAPI.getSkillLevels(),
+  });
+
+  const { data: jobStatusesResponse } = useQuery({
+    queryKey: ["job-statuses"],
+    queryFn: () => jobsMetaAPI.getJobStatuses(),
+  });
+
+  const { data: testStatusesResponse } = useQuery({
+    queryKey: ["test-statuses"],
+    queryFn: () => jobsMetaAPI.getTestStatuses(),
+  });
+
+  // Extract data from responses with proper type handling
+  const jobRoles: any[] = (() => {
+    const data = jobRolesResponse?.data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+    
+    
+  const customers: any[] = (() => {
+    const data = customersResponse?.data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+    
+    
+  const jobTypes: any[] = (() => {
+    const data = jobTypesResponse?.data as any;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const jobStatuses: any[] = (() => {
+    const data = jobStatusesResponse?.data;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const testStatuses: any[] = (() => {
+    const data = testStatusesResponse?.data;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const { data: projectsResponse } = useQuery({
+    queryKey: ["projects"],
+    queryFn: () => jobsMetaAPI.getProjects(),
+  });
+
+  const projects: any[] = (() => {
+    const data = (projectsResponse as any)?.data;
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const workingConditions: any[] = (() => {
+    const data = workingConditionsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const qualifications: any[] = (() => {
+    const data = qualificationsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const skills: any[] = (() => {
+    const data = skillsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
+  const skillLevels: any[] = (() => {
+    const data = skillLevelsResponse;
+    if (Array.isArray(data)) return data;
+    return [];
+  })();
+
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
@@ -293,11 +603,15 @@ export default function ReportsPage() {
 
   // Candidate Reports Query
   const candidateReportsQuery = useQuery({
-    queryKey: ['candidate-reports', searchQuery, currentPage, pageSize],
+    queryKey: ['candidate-reports', searchQuery, currentPage, pageSize, candidateCustomerFilter, candidateStatusFilter, candidateProjectFilter, candidateWorkTypeFilter],
     queryFn: () => fetchCandidateReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
+      customerIds: candidateCustomerFilter.length > 0 ? candidateCustomerFilter : undefined,
+      statuses: candidateStatusFilter.length > 0 ? candidateStatusFilter : undefined,
+      projectIds: candidateProjectFilter.length > 0 ? candidateProjectFilter : undefined,
+      workTypeIds: candidateWorkTypeFilter.length > 0 ? candidateWorkTypeFilter : undefined,
     }),
     enabled: reportType === 'candidate-reports',
     staleTime: 5 * 60 * 1000,
@@ -307,13 +621,40 @@ export default function ReportsPage() {
 
   // Job Reports Query
   const jobReportsQuery = useQuery({
-    queryKey: ['job-reports', searchQuery, currentPage, pageSize],
+    queryKey: ['job-reports', searchQuery, currentPage, pageSize, jobRoleFilter, customerFilter, jobTypeFilter, statusFilter, projectFilter, workingConditionFilter, qualificationFilter, skillFilter, skillLevelFilter],
     queryFn: () => fetchJobReports({
       search: searchQuery || undefined,
       page: currentPage,
       limit: pageSize,
+      jobRoleIds: jobRoleFilter.length > 0 ? jobRoleFilter : undefined,
+      customerIds: customerFilter.length > 0 ? customerFilter : undefined,
+      jobTypeIds: jobTypeFilter.length > 0 ? jobTypeFilter : undefined,
+      statuses: statusFilter.length > 0 ? statusFilter : undefined,
+      projectIds: projectFilter.length > 0 ? projectFilter : undefined,
+      workingConditionIds: workingConditionFilter.length > 0 ? workingConditionFilter : undefined,
+      qualificationIds: qualificationFilter.length > 0 ? qualificationFilter : undefined,
+      skillIds: skillFilter.length > 0 ? skillFilter : undefined,
+      skillLevelIds: skillLevelFilter.length > 0 ? skillLevelFilter : undefined,
     }),
     enabled: reportType === 'job-reports',
+    staleTime: 5 * 60 * 1000,
+    retry: 3,
+    retryDelay: 1000,
+  });
+
+  // Candidate Test Reports Query
+  const candidateTestReportsQuery = useQuery({
+    queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter, scoreStatusFilter],
+    queryFn: () => (jobsMetaAPI as any).getCandidateTestReports({
+      page: currentPage,
+      pageSize: pageSize,
+      search: searchQuery || undefined,
+      jobRoleIds: scoreJobRoleFilter.length > 0 ? scoreJobRoleFilter : undefined,
+      customerIds: scoreCustomerFilter.length > 0 ? scoreCustomerFilter : undefined,
+      testStatuses: scoreTestStatusFilter.length > 0 ? convertStatusFormat(scoreTestStatusFilter) : undefined,
+      statuses: scoreStatusFilter.length > 0 ? convertStatusFormat(scoreStatusFilter) : undefined,
+    }),
+    enabled: reportType === 'candidate-score',
     staleTime: 5 * 60 * 1000,
     retry: 3,
     retryDelay: 1000,
@@ -323,6 +664,29 @@ export default function ReportsPage() {
   const handleClearAll = () => {
     setSearchQuery('');
     setCurrentPage(1);
+    
+    // Clear Job Reports filters
+    setJobRoleFilter([]);
+    setCustomerFilter([]);
+    setJobTypeFilter([]);
+    setStatusFilter([]);
+    setProjectFilter([]);
+    setWorkingConditionFilter([]);
+    setQualificationFilter([]);
+    setSkillFilter([]);
+    setSkillLevelFilter([]);
+    
+    // Clear Candidate Reports filters
+    setCandidateCustomerFilter([]);
+    setCandidateStatusFilter([]);
+    setCandidateProjectFilter([]);
+    setCandidateWorkTypeFilter([]);
+    
+    // Clear Candidate Score Reports filters
+    setScoreJobRoleFilter([]);
+    setScoreCustomerFilter([]);
+    setScoreStatusFilter([]);
+    setScoreTestStatusFilter([]);
   };
 
   // Handle page change
@@ -453,6 +817,704 @@ export default function ReportsPage() {
     }
   };
 
+  // Filter component for different report types
+  const renderFilters = (reportType: string) => {
+    const getActiveFilters = () => {
+      switch (reportType) {
+        case 'job-reports':
+          return [
+            ...jobRoleFilter.map(id => ({ type: 'Job Role', value: jobRoles.find(r => r.id === id)?.name || id, onRemove: () => setJobRoleFilter(jobRoleFilter.filter(f => f !== id)) })),
+            ...customerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setCustomerFilter(customerFilter.filter(f => f !== id)) })),
+            ...jobTypeFilter.map(id => ({ type: 'Job Type', value: jobTypes.find(j => j.id === id)?.name || id, onRemove: () => setJobTypeFilter(jobTypeFilter.filter(f => f !== id)) })),
+            ...statusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setStatusFilter(statusFilter.filter(f => f !== status)) })),
+            ...projectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setProjectFilter(projectFilter.filter(f => f !== id)) })),
+            ...workingConditionFilter.map(id => ({ type: 'Working Condition', value: workingConditions.find(w => w.id === id)?.name || id, onRemove: () => setWorkingConditionFilter(workingConditionFilter.filter(f => f !== id)) })),
+            ...qualificationFilter.map(id => ({ type: 'Qualification', value: qualifications.find(q => q.id === id)?.name || id, onRemove: () => setQualificationFilter(qualificationFilter.filter(f => f !== id)) })),
+            ...skillFilter.map(id => ({ type: 'Skill', value: skills.find(s => s.id === id)?.name || id, onRemove: () => setSkillFilter(skillFilter.filter(f => f !== id)) })),
+            ...skillLevelFilter.map(id => ({ type: 'Skill Level', value: skillLevels.find(s => s.id === id)?.name || id, onRemove: () => setSkillLevelFilter(skillLevelFilter.filter(f => f !== id)) })),
+          ];
+         case 'candidate-reports':
+           return [
+             ...candidateCustomerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setCandidateCustomerFilter(candidateCustomerFilter.filter(f => f !== id)) })),
+             ...candidateStatusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setCandidateStatusFilter(candidateStatusFilter.filter(f => f !== status)) })),
+             ...candidateProjectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setCandidateProjectFilter(candidateProjectFilter.filter(f => f !== id)) })),
+             ...candidateWorkTypeFilter.map(workType => ({ type: 'WorkType', value: workType, onRemove: () => setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(f => f !== workType)) }))
+           ];
+        case 'candidate-score':
+          return [
+            ...scoreJobRoleFilter.map(id => ({ type: 'Job Role', value: jobRoles.find(r => r.id === id)?.name || id, onRemove: () => setScoreJobRoleFilter(scoreJobRoleFilter.filter(f => f !== id)) })),
+            ...scoreCustomerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setScoreCustomerFilter(scoreCustomerFilter.filter(f => f !== id)) })),
+            ...scoreStatusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setScoreStatusFilter(scoreStatusFilter.filter(f => f !== status)) })),
+            ...scoreTestStatusFilter.map(status => ({ type: 'Test Status', value: status, onRemove: () => setScoreTestStatusFilter(scoreTestStatusFilter.filter(f => f !== status)) }))
+          ];
+        default:
+          return [];
+      }
+    };
+
+    const activeFilters = getActiveFilters();
+
+    return (
+      <Card className="p-3 sm:p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
+          <div className="flex items-center gap-3">
+            <h3 className="text-sm font-medium">Search & Filters</h3>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleClearAll}
+            className="h-7 px-2 text-xs"
+          >
+            Clear All
+          </Button>
+        </div>
+        
+        {/* Search and Quick Filters Row */}
+        <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 mb-3">
+          <div className="relative flex-1 sm:flex-none sm:w-64">
+            <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-muted-foreground" />
+            <Input
+              placeholder="Search reports..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-7 h-8 text-sm"
+            />
+          </div>
+
+          {reportType === 'job-reports' && (
+            <>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {jobRoleFilter.length === 0
+                      ? "Job Role"
+                      : jobRoleFilter.length === 1
+                      ? jobRoles.find((role) => role.id === jobRoleFilter[0])?.name
+                      : `${jobRoleFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search roles..." />
+                    <CommandGroup>
+                      {Array.isArray(jobRoles) && jobRoles.length > 0 ? jobRoles.map((role) => (
+                        <div
+                          key={role.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (jobRoleFilter.includes(role.id)) {
+                              setJobRoleFilter(jobRoleFilter.filter(id => id !== role.id));
+                            } else {
+                              setJobRoleFilter([...jobRoleFilter, role.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={jobRoleFilter.includes(role.id)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{role.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No roles available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {customerFilter.length === 0
+                      ? "Customer"
+                      : customerFilter.length === 1
+                      ? customers.find((customer) => customer.id === customerFilter[0])?.name
+                      : `${customerFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search customers..." />
+                    <CommandGroup>
+                      {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
+                        <div
+                          key={customer.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (customerFilter.includes(customer.id)) {
+                              setCustomerFilter(customerFilter.filter(id => id !== customer.id));
+                            } else {
+                              setCustomerFilter([...customerFilter, customer.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={customerFilter.includes(customer.id)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{customer.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No customers available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {jobTypeFilter.length === 0
+                      ? "Job Type"
+                      : jobTypeFilter.length === 1
+                      ? jobTypeFilter[0]
+                      : `${jobTypeFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search job types..." />
+                    <CommandGroup>
+                      {["Flexible", "OnSite", "Hybrid", "Remote"].map((jobType) => (
+                        <div
+                          key={jobType}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (jobTypeFilter.includes(jobType)) {
+                              setJobTypeFilter(jobTypeFilter.filter(type => type !== jobType));
+                            } else {
+                              setJobTypeFilter([...jobTypeFilter, jobType]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={jobTypeFilter.includes(jobType)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{jobType}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {statusFilter.length === 0
+                      ? "Status"
+                      : statusFilter.length === 1
+                      ? statusFilter[0]
+                      : `${statusFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search status..." />
+                    <CommandGroup>
+                      {["CLOSED", "DRAFT", "OPEN"].map((status) => (
+                        <div
+                          key={status}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (statusFilter.includes(status)) {
+                              setStatusFilter(statusFilter.filter(s => s !== status));
+                            } else {
+                              setStatusFilter([...statusFilter, status]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={statusFilter.includes(status)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{status}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {projectFilter.length === 0
+                      ? "Project"
+                      : projectFilter.length === 1
+                      ? projects.find((project) => project.id === projectFilter[0])?.name
+                      : `${projectFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search projects..." />
+                    <CommandGroup>
+                      {Array.isArray(projects) && projects.length > 0 ? projects.map((project) => (
+                        <div
+                          key={project.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (projectFilter.includes(project.id)) {
+                              setProjectFilter(projectFilter.filter(id => id !== project.id));
+                            } else {
+                              setProjectFilter([...projectFilter, project.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={projectFilter.includes(project.id)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{project.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No projects available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              {/* Advanced Filters */}
+              <>
+
+
+
+                </>
+            </>
+          )}
+
+           {reportType === 'candidate-reports' && (
+             <>
+               <Popover>
+                 <PopoverTrigger asChild>
+                   <Button
+                     variant="outline"
+                     role="combobox"
+                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                   >
+                     {candidateCustomerFilter.length === 0
+                       ? "Customer"
+                       : candidateCustomerFilter.length === 1
+                       ? customers.find((customer) => customer.id === candidateCustomerFilter[0])?.name
+                       : `${candidateCustomerFilter.length} selected`}
+                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                   </Button>
+                 </PopoverTrigger>
+                 <PopoverContent className="w-[200px] p-0">
+                   <Command>
+                     <CommandInput placeholder="Search customers..." />
+                     <CommandGroup>
+                       {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
+                         <div
+                           key={customer.id}
+                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                           onClick={() => {
+                             if (candidateCustomerFilter.includes(customer.id)) {
+                               setCandidateCustomerFilter(candidateCustomerFilter.filter(id => id !== customer.id));
+                             } else {
+                               setCandidateCustomerFilter([...candidateCustomerFilter, customer.id]);
+                             }
+                           }}
+                         >
+                           <Checkbox
+                             checked={candidateCustomerFilter.includes(customer.id)}
+                             onChange={() => {}}
+                           />
+                           <span className="text-sm">{customer.name}</span>
+                         </div>
+                       )) : (
+                         <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                           No customers available
+                         </div>
+                       )}
+                     </CommandGroup>
+                   </Command>
+                 </PopoverContent>
+               </Popover>
+
+               <Popover>
+                 <PopoverTrigger asChild>
+                   <Button
+                     variant="outline"
+                     role="combobox"
+                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                   >
+                     {candidateStatusFilter.length === 0
+                       ? "Status"
+                       : candidateStatusFilter.length === 1
+                       ? candidateStatusFilter[0]
+                       : `${candidateStatusFilter.length} selected`}
+                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                   </Button>
+                 </PopoverTrigger>
+                 <PopoverContent className="w-[200px] p-0">
+                   <Command>
+                     <CommandInput placeholder="Search statuses..." />
+                     <CommandGroup>
+                       {["APPLIED", "TEST SENT", "TEST COMPLETED", "TEST PASSED", "TEST FAILED", "HIRED", "OFFER SENT", "OFFER ACCEPTED", "OFFER DECLINED", "REJECTED", "ON HOLD", "CLOSED"].map((status) => (
+                         <div
+                           key={status}
+                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                           onClick={() => {
+                             if (candidateStatusFilter.includes(status)) {
+                               setCandidateStatusFilter(candidateStatusFilter.filter(s => s !== status));
+                             } else {
+                               setCandidateStatusFilter([...candidateStatusFilter, status]);
+                             }
+                           }}
+                         >
+                           <Checkbox
+                             checked={candidateStatusFilter.includes(status)}
+                             onChange={() => {}}
+                           />
+                           <span className="text-sm">{status}</span>
+                         </div>
+                       ))}
+                     </CommandGroup>
+                   </Command>
+                 </PopoverContent>
+               </Popover>
+
+               <Popover>
+                 <PopoverTrigger asChild>
+                   <Button
+                     variant="outline"
+                     role="combobox"
+                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                   >
+                     {candidateProjectFilter.length === 0
+                       ? "Project"
+                       : candidateProjectFilter.length === 1
+                       ? projects.find((project) => project.id === candidateProjectFilter[0])?.name
+                       : `${candidateProjectFilter.length} selected`}
+                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                   </Button>
+                 </PopoverTrigger>
+                 <PopoverContent className="w-[200px] p-0">
+                   <Command>
+                     <CommandInput placeholder="Search projects..." />
+                     <CommandGroup>
+                       {Array.isArray(projects) && projects.length > 0 ? projects.map((project) => (
+                         <div
+                           key={project.id}
+                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                           onClick={() => {
+                             if (candidateProjectFilter.includes(project.id)) {
+                               setCandidateProjectFilter(candidateProjectFilter.filter(id => id !== project.id));
+                             } else {
+                               setCandidateProjectFilter([...candidateProjectFilter, project.id]);
+                             }
+                           }}
+                         >
+                           <Checkbox
+                             checked={candidateProjectFilter.includes(project.id)}
+                             onChange={() => {}}
+                           />
+                           <span className="text-sm">{project.name}</span>
+                         </div>
+                       )) : (
+                         <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                           No projects available
+                         </div>
+                       )}
+                     </CommandGroup>
+                   </Command>
+                 </PopoverContent>
+               </Popover>
+
+               <Popover>
+                 <PopoverTrigger asChild>
+                   <Button
+                     variant="outline"
+                     role="combobox"
+                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                   >
+                     {candidateWorkTypeFilter.length === 0
+                       ? "WorkType"
+                       : candidateWorkTypeFilter.length === 1
+                       ? candidateWorkTypeFilter[0]
+                       : `${candidateWorkTypeFilter.length} selected`}
+                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                   </Button>
+                 </PopoverTrigger>
+                 <PopoverContent className="w-[200px] p-0">
+                   <Command>
+                     <CommandInput placeholder="Search work types..." />
+                     <CommandGroup>
+                       {["Flexible", "OnSite", "Hybrid", "Remote"].map((workType) => (
+                         <div
+                           key={workType}
+                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                           onClick={() => {
+                             if (candidateWorkTypeFilter.includes(workType)) {
+                               setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(type => type !== workType));
+                             } else {
+                               setCandidateWorkTypeFilter([...candidateWorkTypeFilter, workType]);
+                             }
+                           }}
+                         >
+                           <Checkbox
+                             checked={candidateWorkTypeFilter.includes(workType)}
+                             onChange={() => {}}
+                           />
+                           <span className="text-sm">{workType}</span>
+                         </div>
+                       ))}
+                     </CommandGroup>
+                   </Command>
+                 </PopoverContent>
+               </Popover>
+             </>
+           )}
+
+          {reportType === 'candidate-score' && (
+            <>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {scoreJobRoleFilter.length === 0
+                      ? "Job Role"
+                      : scoreJobRoleFilter.length === 1
+                      ? jobRoles.find((role) => role.id === scoreJobRoleFilter[0])?.name
+                      : `${scoreJobRoleFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search roles..." />
+                    <CommandGroup>
+                      {Array.isArray(jobRoles) && jobRoles.length > 0 ? jobRoles.map((role) => (
+                        <div
+                          key={role.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (scoreJobRoleFilter.includes(role.id)) {
+                              setScoreJobRoleFilter(scoreJobRoleFilter.filter(id => id !== role.id));
+                            } else {
+                              setScoreJobRoleFilter([...scoreJobRoleFilter, role.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={scoreJobRoleFilter.includes(role.id)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{role.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No roles available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {scoreCustomerFilter.length === 0
+                      ? "Customer"
+                      : scoreCustomerFilter.length === 1
+                      ? customers.find((customer) => customer.id === scoreCustomerFilter[0])?.name
+                      : `${scoreCustomerFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search customers..." />
+                    <CommandGroup>
+                      {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
+                        <div
+                          key={customer.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (scoreCustomerFilter.includes(customer.id)) {
+                              setScoreCustomerFilter(scoreCustomerFilter.filter(id => id !== customer.id));
+                            } else {
+                              setScoreCustomerFilter([...scoreCustomerFilter, customer.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={scoreCustomerFilter.includes(customer.id)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{customer.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No customers available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {scoreStatusFilter.length === 0
+                      ? "Status"
+                      : scoreStatusFilter.length === 1
+                      ? scoreStatusFilter[0]
+                      : `${scoreStatusFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search status..." />
+                    <CommandGroup>
+                      {["Fail", "Pass"].map((status) => (
+                        <div
+                          key={status}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (scoreStatusFilter.includes(status)) {
+                              setScoreStatusFilter(scoreStatusFilter.filter(s => s !== status));
+                            } else {
+                              setScoreStatusFilter([...scoreStatusFilter, status]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={scoreStatusFilter.includes(status)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{status}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {scoreTestStatusFilter.length === 0
+                      ? "Test Status"
+                      : scoreTestStatusFilter.length === 1
+                      ? scoreTestStatusFilter[0]
+                      : `${scoreTestStatusFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search test status..." />
+                    <CommandGroup>
+                      {["APPLIED", "TEST SENT", "TEST COMPLETED", "TEST PASSED", "TEST FAILED", "HIRED", "OFFER SENT", "OFFER ACCEPTED", "OFFER DECLINED", "REJECTED", "ON HOLD", "CLOSED"].map((testStatus) => (
+                        <div
+                          key={testStatus}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (scoreTestStatusFilter.includes(testStatus)) {
+                              setScoreTestStatusFilter(scoreTestStatusFilter.filter(s => s !== testStatus));
+                            } else {
+                              setScoreTestStatusFilter([...scoreTestStatusFilter, testStatus]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={scoreTestStatusFilter.includes(testStatus)}
+                            onChange={() => {}}
+                          />
+                          <span className="text-sm">{testStatus}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </>
+          )}
+        </div>
+
+        {/* Active Filters */}
+        {activeFilters.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {activeFilters.map((filter, index) => (
+              <Badge
+                key={index}
+                variant="secondary"
+                className="bg-green-100 text-green-800 border-green-200 hover:bg-green-200"
+              >
+                {filter.type}: {filter.value}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-4 w-4 p-0 ml-1 hover:bg-green-300"
+                  onClick={filter.onRemove}
+                >
+                  <X className="h-3 w-3" />
+                </Button>
+              </Badge>
+            ))}
+          </div>
+        )}
+      </Card>
+    );
+  };
+
   // Don't render until client-side to prevent hydration mismatch
   if (!isClient) {
     return (
@@ -509,14 +1571,14 @@ export default function ReportsPage() {
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                        <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
-                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Position</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Total Positions</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                      </TableRow>
                    </TableHeader>
                    <TableBody>
                 {results.map((job: JobResult, index: number) => {
-                  
+                  console.log('job123', job);
                   return (
                        <TableRow 
                       key={job.id} 
@@ -535,7 +1597,10 @@ export default function ReportsPage() {
                         {job.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {job.customer?.projects?.[0]?.name || 'N/A'}
+                        {job.customer?.projects && job.customer.projects.length > 0 
+                          ? job.customer.projects.map(project => project.name).join(', ')
+                          : 'N/A'
+                        }
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalPositions || 0}
@@ -609,8 +1674,8 @@ export default function ReportsPage() {
                      </TableRow>
                    </TableHeader>
                    <TableBody>
-                {results.map((candidate: CandidateResult, index: number) => {
-                  const firstJob = candidate.candidateJobs?.[0];
+                {results.map((candidate: any, index: number) => {
+                  const firstApplication = candidate.applications?.[0];
                   
                   return (
                        <TableRow 
@@ -627,20 +1692,23 @@ export default function ReportsPage() {
                         {candidate.email || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.customer?.name || 'N/A'}
+                        {firstApplication?.job?.customer?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.customer?.projects?.[0]?.name || 'N/A'}
+                        {firstApplication?.job?.customer?.projects && firstApplication.job.customer.projects.length > 0 
+                          ? firstApplication.job.customer.projects.map((project: any) => project.name).join(', ')
+                          : 'N/A'
+                        }
                          </TableCell>
                          <TableCell className="text-gray-600 px-4 py-2">
-                        {firstJob?.job?.jobType?.name || 'N/A'}
+                        {firstApplication?.job?.jobType?.name || 'N/A'}
                          </TableCell>
                          <TableCell className="px-4 py-2">
                            <Badge 
-                             variant={getStatusBadgeStyle(firstJob?.currentStatus?.status).variant}
-                             className={getStatusBadgeStyle(firstJob?.currentStatus?.status).className}
+                             variant={getStatusBadgeStyle(firstApplication?.currentStatus?.status).variant}
+                             className={getStatusBadgeStyle(firstApplication?.currentStatus?.status).className}
                            >
-                          {formatStatus(firstJob?.currentStatus?.status)}
+                          {formatStatus(firstApplication?.currentStatus?.status)}
                            </Badge>
                          </TableCell>
                        </TableRow>
@@ -656,153 +1724,43 @@ export default function ReportsPage() {
   };
 
 
-  // Render Comprehensive Candidate Score Report with dummy data
+  // Render Candidate Test Reports with real API data
   const renderCandidateScoreReport = () => {
-    // Comprehensive dummy data combining all unique columns
-    const candidateScoreData = [
-       {
-         candidateId: "C001",
-        fullName: "John Smith",
-         email: "john.smith@email.com",
-        testTaken: "Yes",
-        testScore: 85,
-         status: "Pass",
-         jobRole: "Senior Software Developer",
-        customer: "EZCorp",
-        testDate: "2025-01-15",
-         skills: ["JavaScript", "React", "Node.js"],
-        experience: "5 years",
-        testReportUrl: "https://example.com/reports/candidate-c001-test-report.pdf",
-        detailedReport: "45/50 questions correct (45 minutes)",
-        currentStatus: "TEST_COMPLETED"
-       },
-       {
-         candidateId: "C002",
-        fullName: "Sarah Johnson",
-         email: "sarah.johnson@email.com",
-        testTaken: "Yes",
-        testScore: 92,
-         status: "Pass",
-         jobRole: "Engineering Manager",
-        customer: "JCP",
-        testDate: "2025-01-14",
-         skills: ["Leadership", "Agile", "System Design"],
-        experience: "8 years",
-        testReportUrl: "https://example.com/reports/candidate-c002-test-report.pdf",
-        detailedReport: "46/50 questions correct (38 minutes)",
-        currentStatus: "TEST_COMPLETED"
-       },
-       {
-         candidateId: "C003",
-        fullName: "Mike Chen",
-         email: "mike.chen@email.com",
-        testTaken: "Yes",
-        testScore: 78,
-         status: "Fail",
-         jobRole: "Software Developer",
-        customer: "EZCorp",
-        testDate: "2025-01-13",
-         skills: ["Python", "Django", "SQL"],
-        experience: "3 years",
-        testReportUrl: "https://example.com/reports/candidate-c003-test-report.pdf",
-        detailedReport: "39/50 questions correct (52 minutes)",
-        currentStatus: "TEST_COMPLETED"
-       },
-       {
-         candidateId: "C004",
-        fullName: "Emily Davis",
-         email: "emily.davis@email.com",
-        testTaken: "No",
-        testScore: null,
-        status: null,
-         jobRole: "Senior Software Developer",
-        customer: "Tonic",
-        testDate: null,
-         skills: ["Java", "Spring", "Microservices"],
-        experience: "6 years",
-        testReportUrl: null,
-        detailedReport: null,
-        currentStatus: "APPLIED"
-       },
-       {
-         candidateId: "C005",
-        fullName: "Alex Rodriguez",
-         email: "alex.rodriguez@email.com",
-        testTaken: "Yes",
-        testScore: 95,
-         status: "Pass",
-         jobRole: "Engineering Manager",
-        customer: "EZCorp",
-        testDate: "2025-01-11",
-         skills: ["Architecture", "DevOps", "Team Leadership"],
-        experience: "10 years",
-        testReportUrl: "https://example.com/reports/candidate-c005-test-report.pdf",
-        detailedReport: "47/50 questions correct (35 minutes)",
-        currentStatus: "TEST_COMPLETED"
-      },
-      {
-        candidateId: "C006",
-        fullName: "Lisa Wang",
-        email: "lisa.wang@email.com",
-        testTaken: "No",
-        testScore: null,
-        status: null,
-        jobRole: "Frontend Developer",
-        customer: "JCP",
-        testDate: null,
-        skills: ["Vue.js", "CSS", "HTML"],
-        experience: "2 years",
-        testReportUrl: null,
-        detailedReport: null,
-        currentStatus: "APPLIED"
-      },
-      {
-        candidateId: "C007",
-        fullName: "David Kim",
-        email: "david.kim@email.com",
-        testTaken: "Yes",
-        testScore: 91,
-         status: "Pass",
-        jobRole: "Backend Developer",
-        customer: "Tonic",
-        testDate: "2025-01-09",
-        skills: ["Go", "PostgreSQL", "Docker"],
-        experience: "4 years",
-        testReportUrl: "https://example.com/reports/candidate-c007-test-report.pdf",
-        detailedReport: "45/50 questions correct (42 minutes)",
-        currentStatus: "TEST_COMPLETED"
-      },
-      {
-        candidateId: "C008",
-        fullName: "Maria Garcia",
-        email: "maria.garcia@email.com",
-        testTaken: "No",
-        testScore: null,
-        status: null,
-        jobRole: "Full Stack Developer",
-        customer: "EZCorp",
-        testDate: null,
-        skills: ["TypeScript", "Next.js", "MongoDB"],
-        experience: "5 years",
-        testReportUrl: null,
-        detailedReport: null,
-        currentStatus: "APPLIED"
-      }
-    ];
+    const { data, isLoading, error } = candidateTestReportsQuery;
 
-    // Calculate pagination for dummy data
-    const startIndex = (currentPage - 1) * pageSize;
-    const endIndex = startIndex + pageSize;
-    const paginatedData = candidateScoreData.slice(startIndex, endIndex);
-    const totalRecords = candidateScoreData.length;
-    const totalPages = Math.ceil(totalRecords / pageSize);
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="h-6 w-6 animate-spin text-primary" />
+          <span className="ml-2 text-muted-foreground">Loading candidate test reports...</span>
+        </div>
+      );
+    }
 
-    const paginationData = {
-      totalRecords,
-      page: currentPage,
-      pageSize,
-      totalPages
-    };
+    if (error) {
+      console.error('Candidate test reports error:', error);
+      return (
+        <div className="flex items-center justify-center py-8">
+          <div className="text-center">
+            <p className="text-red-600 mb-2">Failed to load candidate test reports</p>
+            <p className="text-sm text-muted-foreground">Please try again later</p>
+            <p className="text-xs text-gray-500 mt-2">Error: {error.message || 'Unknown error'}</p>
+          </div>
+        </div>
+      );
+    }
+
+    if (!data?.data?.reports || data.data.reports.length === 0) {
+      return (
+        <div className="flex items-center justify-center py-8">
+          <div className="text-center">
+            <p className="text-muted-foreground">No candidate test reports found</p>
+          </div>
+        </div>
+      );
+    }
+
+    const reports = data.data.reports;
 
      return (
        <>
@@ -822,55 +1780,57 @@ export default function ReportsPage() {
                  </TableRow>
                </TableHeader>
                <TableBody>
-                {paginatedData.map((candidate, index) => (
+                {reports.map((report: CandidateTestReport, index: number) => (
                    <TableRow 
-                    key={candidate.candidateId} 
+                    key={report.candidateTestReportId} 
                      className={cn(
                        "hover:bg-muted/50 transition-colors",
                        index % 2 === 0 ? "bg-muted/20" : "bg-background"
                      )}
                    >
-                     <TableCell className="text-gray-600 px-4 py-2">{candidate.fullName}</TableCell>
-                    <TableCell className="text-gray-600 px-4 py-2">{candidate.email}</TableCell>
-                     <TableCell className="text-gray-600 px-4 py-2">{candidate.jobRole}</TableCell>
-                    <TableCell className="text-gray-600 px-4 py-2">{candidate.customer}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{report.fullName}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{report.email}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{report.jobRole.name}</TableCell>
+                    <TableCell className="text-gray-600 px-4 py-2">{report.customer.name}</TableCell>
                      <TableCell className="px-4 py-2">
                       <Badge 
-                        variant={candidate.testTaken === "Yes" ? "default" : "secondary"}
-                        className={candidate.testTaken === "Yes" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
+                        variant={report.testTaken ? "default" : "secondary"}
+                        className={report.testTaken ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
                       >
-                        {candidate.testTaken}
+                        {report.testTaken || "No"}
                       </Badge>
                      </TableCell>
                      <TableCell className="px-4 py-2">
-                      {candidate.status ? (
-                       <Badge variant={candidate.status === "Pass" ? "default" : "destructive"}>
-                         {candidate.status}
+                      {report.status && (report.status === "PASS" || report.status === "FAIL") ? (
+                        <Badge variant={report.status === "PASS" ? "default" : "destructive"}>
+                          {report.status}
                        </Badge>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <span className="text-gray-600">N/A</span>
                       )}
                      </TableCell>
                      <TableCell className="px-4 py-2">
                       <Badge 
-                        variant={getStatusBadgeStyle(candidate.currentStatus).variant}
-                        className={getStatusBadgeStyle(candidate.currentStatus).className}
+                        variant={getStatusBadgeStyle(report.testStatus).variant}
+                        className={getStatusBadgeStyle(report.testStatus).className}
                       >
-                        {formatStatus(candidate.currentStatus)}
+                        {formatStatus(report.testStatus)}
                       </Badge>
                     </TableCell>
                     <TableCell className="px-4 py-2">
-                      {candidate.testReportUrl ? (
+                      {report.pdfReportUrl ? (
                        <Button
                          variant="outline"
                          size="sm"
-                         onClick={() => window.open(candidate.testReportUrl, '_blank')}
+                          onClick={() => report.pdfReportUrl && window.open(report.pdfReportUrl, '_blank')}
                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
                        >
                          View Report
                        </Button>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <div className="flex justify-center">
+                          <span className="text-gray-600 -ml-6">N/A</span>
+                        </div>
                       )}
                      </TableCell>
                    </TableRow>
@@ -879,7 +1839,7 @@ export default function ReportsPage() {
              </Table>
            </div>
          </div>
-        {renderPagination(paginationData)}
+        {renderPagination(data.data)}
        </>
      );
    };
@@ -887,10 +1847,10 @@ export default function ReportsPage() {
 
    // Render pagination component
    const renderPagination = (data: any) => {
-    if (!data || data.totalPages <= 1) return null;
+    if (!data) return null;
 
     const totalPages = data.totalPages;
-    const totalRecords = data.totalRecords;
+    const totalRecords = data.totalRecords || data.totalItems; // Handle both API structures
     const startRecord = (currentPage - 1) * pageSize + 1;
     const endRecord = Math.min(currentPage * pageSize, totalRecords);
 
@@ -1079,31 +2039,7 @@ export default function ReportsPage() {
              </div>
 
                    {/* Search and Filters */}
-             <Card className="p-3 sm:p-4">
-               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
-                 <div className="flex items-center gap-3">
-                   <h3 className="text-sm font-medium">Search & Filters</h3>
-                 </div>
-                 <Button
-                   variant="outline"
-                   size="sm"
-                   onClick={handleClearAll}
-                   className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white border-green-600 hover:border-green-700"
-                 >
-                   Clear All
-                 </Button>
-               </div>
-               <div className="flex flex-col sm:flex-row gap-3">
-                 <div className="flex-1">
-                   <Input
-                     placeholder="Search..."
-                     value={searchQuery}
-                     onChange={(e) => setSearchQuery(e.target.value)}
-                     className="w-full bg-amber-50 border-amber-200 focus:border-amber-400 focus:ring-amber-400"
-                   />
-                 </div>
-               </div>
-             </Card>
+             {renderFilters(reportType)}
 
       {/* Reports Content */}
       {renderContent()}
