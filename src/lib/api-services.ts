@@ -1604,28 +1604,25 @@ export const reportsAPI = {
     page?: number;
     pageSize?: number;
     search?: string;
-    jobRole?: string;
-    customer?: string;
-    testStatus?: string;
+    jobRoleIds?: string[];
+    customerIds?: string[];
+    testStatuses?: string[];
+    statuses?: string[];
+    passes?: string;
   }) => {
-    const queryParams = new URLSearchParams();
-    if (params?.page) queryParams.append('page', params.page.toString());
-    if (params?.pageSize) queryParams.append('pageSize', params.pageSize.toString());
-    if (params?.search) queryParams.append('search', params.search);
-    if (params?.jobRole) queryParams.append('jobRole', params.jobRole);
-    if (params?.customer) queryParams.append('customer', params.customer);
-    if (params?.testStatus) queryParams.append('testStatus', params.testStatus);
-
-    // Build the URL with query parameters
-    const url = queryParams.toString() 
-      ? `/api/reports/candidate-test?${queryParams.toString()}`
-      : '/api/reports/candidate-test/';
-
-    console.log('Fetching candidate test reports from:', url);
-    console.log('Query params:', queryParams.toString());
+    const requestBody = {
+      page: params?.page || 1,
+      limit: params?.pageSize || 10,
+      search: params?.search || '',
+      jobRoleIds: params?.jobRoleIds || [],
+      customerIds: params?.customerIds || [],
+      testStatuses: params?.testStatuses || [],
+      statuses: params?.statuses || [],
+      passes: params?.passes || '',
+    };
 
     try {
-      const response = await api.get<{
+      const response = await api.post<{
         success: boolean;
         data: {
           page: number;
@@ -1666,9 +1663,8 @@ export const reportsAPI = {
         };
         message: string;
         error: Record<string, unknown>;
-      }>(url);
+      }>('/api/reports/candidate-test', requestBody);
       
-      console.log('Candidate test reports response:', response);
       return response;
     } catch (error) {
       console.error('Error fetching candidate test reports:', error);

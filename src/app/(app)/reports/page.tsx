@@ -375,14 +375,11 @@ const fetchCandidateReports = async (params: {
     isTestRequired: params.isTestRequired
   };
 
-  console.log('Candidate Reports API Request Body:', requestBody);
   
   try {
     const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
-    console.log('Candidate Reports API Response:', data);
     return data;
   } catch (error) {
-    console.error('Candidate Reports API Error:', error);
     throw error;
   }
 };
@@ -430,9 +427,7 @@ const fetchJobReports = async (params: {
 export default function ReportsPage() {
   const searchParams = useSearchParams();
   const reportType = searchParams.get('type') || 'job-reports';
-  
-  console.log('ReportsPage - reportType from URL:', reportType);
-  console.log('ReportsPage - all search params:', Object.fromEntries(searchParams.entries()));
+
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -551,16 +546,12 @@ export default function ReportsPage() {
 
   const jobStatuses: any[] = (() => {
     const data = jobStatusesResponse?.data;
-    console.log('Job Statuses API Response:', jobStatusesResponse);
-    console.log('Job Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
 
   const testStatuses: any[] = (() => {
     const data = testStatusesResponse?.data;
-    console.log('Test Statuses API Response:', testStatusesResponse);
-    console.log('Test Statuses Data:', data);
     if (Array.isArray(data)) return data;
     return [];
   })();
@@ -653,72 +644,16 @@ export default function ReportsPage() {
 
   // Candidate Test Reports Query
   const candidateTestReportsQuery = useQuery({
-    queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter],
-    queryFn: async () => {
-      console.log('Candidate test reports query triggered with reportType:', reportType);
-      
-      // Direct API call to avoid module issues
-      const queryParams = new URLSearchParams();
-      queryParams.append('page', currentPage.toString());
-      queryParams.append('pageSize', pageSize.toString());
-      
-      // Add testStatus filter with converted format
-      if (scoreTestStatusFilter.length > 0) {
-        const convertedTestStatuses = convertStatusFormat(scoreTestStatusFilter);
-        convertedTestStatuses.forEach(testStatus => {
-          queryParams.append('testStatus', testStatus);
-        });
-      }
-      
-      const url = `/api/reports/candidate-test/?${queryParams.toString()}`;
-      console.log('Fetching from URL:', url);
-      
-      const response = await api.get<{
-        success: boolean;
-        data: {
-          page: number;
-          totalPages: number;
-          totalItems: number;
-          pageSize: number;
-          hasNextPage: boolean;
-          hasPrevPage: boolean;
-          reports: Array<{
-            candidateTestReportId: string;
-            candidateJobId: string;
-            fullName: string;
-            email: string;
-            jobRole: {
-              id: string;
-              name: string;
-            };
-            customer: {
-              id: string;
-              name: string;
-            };
-            testTaken: string;
-            status: string;
-            testStatus: string;
-            score: number | null;
-            pdfReportUrl: string | null;
-            reportData: {
-              score: number | null;
-              maxScore: number | null;
-              pdfReport: string | null;
-              htmlReport: string | null;
-              percentile: number | null;
-              performance: string | null;
-            };
-            createdAt: string;
-            updatedAt: string;
-          }>;
-        };
-        message: string;
-        error: Record<string, unknown>;
-      }>(url);
-      
-      console.log('API Response:', response);
-      return response;
-    },
+    queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter, scoreStatusFilter],
+    queryFn: () => (jobsMetaAPI as any).getCandidateTestReports({
+      page: currentPage,
+      pageSize: pageSize,
+      search: searchQuery || undefined,
+      jobRoleIds: scoreJobRoleFilter.length > 0 ? scoreJobRoleFilter : undefined,
+      customerIds: scoreCustomerFilter.length > 0 ? scoreCustomerFilter : undefined,
+      testStatuses: scoreTestStatusFilter.length > 0 ? convertStatusFormat(scoreTestStatusFilter) : undefined,
+      statuses: scoreStatusFilter.length > 0 ? convertStatusFormat(scoreStatusFilter) : undefined,
+    }),
     enabled: reportType === 'candidate-score',
     staleTime: 5 * 60 * 1000,
     retry: 3,
@@ -1723,20 +1658,6 @@ export default function ReportsPage() {
 
     const results = data.data.results;
     
-    console.log('Candidate Reports Data:', data);
-    console.log('Candidate Results:', results);
-    if (results.length > 0) {
-      console.log('First Candidate:', results[0]);
-      console.log('First Candidate Applications:', results[0].applications);
-      if (results[0].applications?.[0]) {
-        console.log('First Application Job:', results[0].applications[0].job);
-        console.log('First Application Customer:', results[0].applications[0].job?.customer);
-        console.log('First Application Project:', results[0].applications[0].job?.customer?.projects?.[0]);
-        console.log('First Application JobType:', results[0].applications[0].job?.jobType);
-        console.log('First Application Status:', results[0].applications[0].currentStatus);
-      }
-    }
-    
              return (
            <>
              <div className="rounded-lg border border-border bg-card shadow-sm">
@@ -1806,9 +1727,6 @@ export default function ReportsPage() {
   // Render Candidate Test Reports with real API data
   const renderCandidateScoreReport = () => {
     const { data, isLoading, error } = candidateTestReportsQuery;
-    
-    console.log('renderCandidateScoreReport - reportType:', reportType);
-    console.log('renderCandidateScoreReport - query state:', { data, isLoading, error });
 
     if (isLoading) {
       return (
