@@ -455,8 +455,14 @@ export default function DashboardPage() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={((analytics as any)?.data?.topSkillsInDemand?.skills || (analytics as any)?.topSkillsInDemand?.skills)?.slice(0, 5)}
+                    margin={{ bottom: 20 }}
                   >
-                    <XAxis dataKey="skillName" />
+                    <XAxis
+                      dataKey="skillName"
+                      angle={-45}
+                      textAnchor="end"
+                      height={60}
+                    />
                     <YAxis />
                     <RechartsTooltip />
                     <Bar
