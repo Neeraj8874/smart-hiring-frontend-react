@@ -1614,7 +1614,7 @@ export const reportsAPI = {
       page: params?.page || 1,
       limit: params?.pageSize || 10,
       search: params?.search || '',
-      jobRoleIds: params?.jobRoleIds || [],
+      jobRoleIds: params?.jobRoleIds || [], // Changed to match backend API
       customerIds: params?.customerIds || [],
       testStatuses: params?.testStatuses || [],
       statuses: params?.statuses || [],
@@ -1644,7 +1644,7 @@ export const reportsAPI = {
               id: string;
               name: string;
             };
-            testTaken: string;
+            testTaken: boolean;
             status: string;
             testStatus: string;
             score: number | null;
