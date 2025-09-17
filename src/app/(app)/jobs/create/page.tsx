@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
@@ -26,6 +26,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -110,9 +111,9 @@ export default function CreateJobPage() {
       if (jobData.customer) {
         return jobsMetaAPI.getProjectsByCustomer(jobData.customer);
       }
-      return jobsMetaAPI.getProjects();
+      // return jobsMetaAPI.getProjects();
     },
-    enabled: !!jobData.customer,
+    // enabled: !!jobData.customer,
   });
 
   const { data: countries } = useQuery({
@@ -228,7 +229,9 @@ export default function CreateJobPage() {
     return '';
   };
 
-
+  const handleConfirmationClose = useCallback(() => {
+    setShowPublishConfirmation(false);
+  }, []);
 
   const getQualificationName = (id: string) => {
     if (!qualifications) return 'Loading...';
@@ -356,8 +359,8 @@ export default function CreateJobPage() {
         // Save the job ID to jobData
         notify(response.message, "success")
         if (response.data.job && response.data.job.id) {
-          setJobData(prev => ({ 
-            ...prev, 
+          setJobData(prev => ({
+            ...prev,
             id: response.data.job.id,
             status: response.data.job.currentStatus?.status || 'DRAFT'
           }));
@@ -670,11 +673,10 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
     setIsPublishing(true);
     setShowPublishConfirmation(false);
-    
+
     try {
       await jobsAPI.updateStatus(jobData.id, 'OPEN', 'Job published from create flow');
       notify("Job published successfully!", "success");
-      // Redirect to jobs section after successful publish
       router.push('/jobs');
     } catch (error: any) {
       console.error("Error publishing job:", error);
@@ -797,14 +799,14 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
-              
+
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Publish Confirmation Dialog */}
-      <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
+      {/* <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Publish Job</AlertDialogTitle>
@@ -822,7 +824,18 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
-      </AlertDialog>
+      </AlertDialog> */}
+      <ConfirmationMessageToast
+        open={showPublishConfirmation}
+        onClose={handleConfirmationClose}
+        onSubmit={() => {
+          handleConfirmPublish();
+        }}
+        cancelButtonLabel="Cancel"
+        submitButtonLabel="Publish Job"
+        confirmationMessage={`Are you sure you want to publish this job? This will change the job status to Open.`}
+        heading="Publish Job"
+      />
     </div>
   );
 }

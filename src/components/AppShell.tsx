@@ -18,12 +18,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { 
-  LayoutDashboard, 
-  Briefcase, 
-  Users, 
-  Settings, 
-  Menu, 
+import {
+  LayoutDashboard,
+  Briefcase,
+  Users,
+  Settings,
+  Menu,
   LogOut,
   Brain,
   Target,
@@ -64,47 +64,47 @@ const getUserInitials = (name: string): string => {
 };
 
 const NAV_ITEMS = [
-  { 
-    label: "Dashboard", 
-    href: "/dashboard", 
+  {
+    label: "Dashboard",
+    href: "/dashboard",
     icon: LayoutDashboard,
     description: "Insights & metrics"
   },
-  { 
-    label: "Jobs", 
-    href: "/jobs", 
+  {
+    label: "Jobs",
+    href: "/jobs",
     icon: Briefcase,
     description: "Manage postings"
   },
-  { 
-    label: "Candidates", 
-    href: "/candidates", 
+  {
+    label: "Candidates",
+    href: "/candidates",
     icon: Users,
     description: "Manage applications"
   },
-        { 
-        label: "Reports", 
-        href: "/reports", 
-        icon: FileText,
-        description: "Job reports & analytics",
-        subItems: [
-          {
-            label: "Job Reports",
-            href: "/reports?type=job-reports",
-            description: "Jobs, customers & projects"
-          },
-          {
-            label: "Candidate Reports",
-            href: "/reports?type=candidate-reports",
-            description: "candidates, name & address"
-          },
-          {
-            label: "Evalution Reports",
-            href: "/reports?type=candidate-score",
-            description: "candidates score and reports"
-          }
-        ]
+  {
+    label: "Reports",
+    href: "/reports",
+    icon: FileText,
+    description: "Job reports & analytics",
+    subItems: [
+      {
+        label: "Job Reports",
+        href: "/reports?type=job-reports",
+        description: "Jobs, customers & projects"
       },
+      {
+        label: "Candidate Reports",
+        href: "/reports?type=candidate-reports",
+        description: "candidates, name & address"
+      },
+      {
+        label: "Evalution Reports",
+        href: "/reports?type=candidate-score",
+        description: "candidates score and reports"
+      }
+    ]
+  },
 
   // { 
   //   label: "Analytics", 
@@ -112,24 +112,24 @@ const NAV_ITEMS = [
   //   icon: Target,
   //   description: "Insights & reports"
   // },
-  { 
-    label: "Admin", 
-    href: "/admin", 
-    icon: Settings,
-    description: "User & system management",
-    subItems: [
-      {
-        label: "User Role Management",
-        href: "/admin",
-        description: "Users, roles & permissions"
-      },
-      {
-        label: "Meta Data",
-        href: "/admin/meta",
-        description: "Job metadata management"
-      }
-    ]
-  },
+  // { 
+  //   label: "Admin", 
+  //   href: "/admin", 
+  //   icon: Settings,
+  //   description: "User & system management",
+  //   subItems: [
+  //     {
+  //       label: "User Role Management",
+  //       href: "/admin",
+  //       description: "Users, roles & permissions"
+  //     },
+  //     {
+  //       label: "Meta Data",
+  //       href: "/admin/meta",
+  //       description: "Job metadata management"
+  //     }
+  //   ]
+  // },
 ];
 
 const AI_TOOLS = [
@@ -207,14 +207,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setIsClient(true);
     const now = new Date();
-    const timeString = now.toLocaleTimeString('en-US', { 
-      hour12: true, 
-      hour: 'numeric', 
-      minute: '2-digit', 
-      second: '2-digit' 
+    const timeString = now.toLocaleTimeString('en-US', {
+      hour12: true,
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit'
     });
     setLoginTime(timeString);
-    
+
     // Detect if user is on Mac
     setIsMac(navigator.platform.toUpperCase().indexOf('MAC') >= 0);
   }, []);
@@ -236,7 +236,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center px-4 mb-4">
             <div className="relative">
               <div className="w-10 h-10 flex items-center justify-center">
-                <Image 
+                <Image
                   src="/logo.svg"
                   alt="Vrize Logo"
                   width={40}
@@ -322,7 +322,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 const isActive = pathname.startsWith(item.href);
                 const hasSubItems = item.subItems && item.subItems.length > 0;
                 const isExpanded = expandedItems.has(item.href);
-                
+
                 return (
                   <div key={item.href}>
                     <div
@@ -348,8 +348,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     >
                       <div className={cn(
                         "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
-                        isActive 
-                          ? "bg-white/20" 
+                        isActive
+                          ? "bg-white/20"
                           : "bg-sidebar-accent"
                       )}>
                         <item.icon
@@ -388,13 +388,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         )} />
                       )}
                     </div>
-                    
+
                     {/* Sub-navigation */}
                     {hasSubItems && isExpanded && (
                       <div className="ml-6 mt-1 space-y-1">
                         {item.subItems.map((subItem) => {
                           // For Reports sub-items, check if the current URL matches the sub-item href
-                          const isSubActive = subItem.href.includes('?') 
+                          const isSubActive = subItem.href.includes('?')
                             ? pathname === subItem.href.split('?')[0] && reportType === subItem.href.split('?')[1].split('=')[1]
                             : pathname === subItem.href;
                           return (
@@ -436,43 +436,43 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               </h2>
               <nav className="space-y-0.5">
                 {AI_TOOLS.map((item) => {
-                const isActive = pathname.startsWith(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                      isActive
-                        ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                        : "text-sidebar-foreground hover:bg-accent/50"
-                    )}
-                  >
-                    <div className={cn(
-                      "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
-                      isActive 
-                        ? "bg-white/20" 
-                        : "bg-sidebar-accent"
-                    )}>
-                      <item.icon
-                        className={cn(
-                          "h-3 w-3",
-                          isActive ? "text-white" : "text-sidebar-accent-foreground"
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{item.label}</span>
-                      <span className={cn(
-                        "text-xs",
-                        isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
+                  const isActive = pathname.startsWith(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={cn(
+                        "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+                        isActive
+                          ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                          : "text-sidebar-foreground hover:bg-accent/50"
+                      )}
+                    >
+                      <div className={cn(
+                        "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
+                        isActive
+                          ? "bg-white/20"
+                          : "bg-sidebar-accent"
                       )}>
-                        {item.description}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
+                        <item.icon
+                          className={cn(
+                            "h-3 w-3",
+                            isActive ? "text-white" : "text-sidebar-accent-foreground"
+                          )}
+                        />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-medium">{item.label}</span>
+                        <span className={cn(
+                          "text-xs",
+                          isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
+                        )}>
+                          {item.description}
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
               </nav>
             </div>
           )}
@@ -499,7 +499,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <div className="relative">
                 <div className="w-10 h-10 flex items-center justify-center">
                   {/* <Brain className="h-6 w-6 text-white" /> */}
-                  <Image 
+                  <Image
                     src="/logo.svg"
                     alt="Vrize Logo"
                     width={40}
@@ -597,8 +597,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       >
                         <div className={cn(
                           "mr-3 flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center",
-                          isActive 
-                            ? "bg-white/20" 
+                          isActive
+                            ? "bg-white/20"
                             : "bg-sidebar-accent"
                         )}>
                           <item.icon
@@ -643,43 +643,43 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </h2>
                   <nav className="space-y-0.5">
                     {AI_TOOLS.map((item) => {
-                    const isActive = pathname.startsWith(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        className={cn(
-                          "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
-                          isActive
-                            ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                            : "text-sidebar-foreground hover:bg-accent/50"
-                        )}
-                      >
-                        <div className={cn(
-                          "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
-                          isActive 
-                            ? "bg-white/20" 
-                            : "bg-sidebar-accent"
-                        )}>
-                          <item.icon
-                            className={cn(
-                              "h-3 w-3",
-                              isActive ? "text-white" : "text-sidebar-accent-foreground"
-                            )}
-                          />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="font-medium">{item.label}</span>
-                          <span className={cn(
-                            "text-xs",
-                            isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
+                      const isActive = pathname.startsWith(item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          className={cn(
+                            "group flex items-center px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+                            isActive
+                              ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                              : "text-sidebar-foreground hover:bg-accent/50"
+                          )}
+                        >
+                          <div className={cn(
+                            "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
+                            isActive
+                              ? "bg-white/20"
+                              : "bg-sidebar-accent"
                           )}>
-                            {item.description}
-                          </span>
-                        </div>
-                      </Link>
-                    );
-                  })}
+                            <item.icon
+                              className={cn(
+                                "h-3 w-3",
+                                isActive ? "text-white" : "text-sidebar-accent-foreground"
+                              )}
+                            />
+                          </div>
+                          <div className="flex flex-col">
+                            <span className="font-medium">{item.label}</span>
+                            <span className={cn(
+                              "text-xs",
+                              isActive ? "text-sidebar-primary-foreground/80" : "text-muted-foreground"
+                            )}>
+                              {item.description}
+                            </span>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </nav>
                 </div>
               )}
@@ -705,7 +705,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </p>
                 </div>
               </div>
-              
+
               {/* User Roles */}
               <div className="mb-4">
                 <p className="text-xs font-medium text-muted-foreground mb-2">Roles</p>
@@ -723,7 +723,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   )}
                 </div>
               </div>
-              
+
 
             </div>
           </div>
@@ -739,8 +739,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               <div>
                 {/* Breadcrumb Navigation */}
                 <div className="flex items-center space-x-1 md:space-x-2 text-xs md:text-sm">
-                  <Link 
-                    href="/dashboard" 
+                  <Link
+                    href="/dashboard"
                     className="text-muted-foreground hover:text-foreground transition-colors"
                   >
                     Dashboard
@@ -752,7 +752,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             </div>
-            
+
             <div className="flex items-center space-x-1 sm:space-x-2 md:space-x-4">
               {/* Command Palette Trigger */}
               <Button
@@ -773,7 +773,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   </span>K
                 </kbd>
               </Button>
-              
+
               {/* Mobile Search Button */}
               <Button
                 variant="ghost"
@@ -787,7 +787,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <FileSearch className="h-4 w-4" />
               </Button>
-              
+
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
                 <Bell className="h-4 w-4 md:h-5 md:w-5" />
@@ -795,11 +795,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   0
                 </Badge>
               </Button>
-              
+
               {/* Theme Toggle */}
               {config.showDarkMode && (
-                <Button 
-                  variant="ghost" 
+                <Button
+                  variant="ghost"
                   size="sm"
                   onClick={() => setTheme(isDark ? 'default' : 'dark')}
                   title={`Switch to ${isDark ? 'default' : 'dark'} theme`}
@@ -808,21 +808,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   {isDark ? <Sun className="h-4 w-4 md:h-5 md:w-5" /> : <Moon className="h-4 w-4 md:h-5 md:w-5" />}
                 </Button>
               )}
-              
+
               {/* Settings */}
               <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                 <Link href="/settings">
                   <Settings className="h-4 w-4 md:h-5 md:w-5" />
                 </Link>
               </Button>
-              
+
               {/* Configuration */}
               <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
                 <Link href="/configure">
                   <Sliders className="h-4 w-4 md:h-5 md:w-5" />
                 </Link>
               </Button>
-              
+
               {/* User Profile Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -847,7 +847,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                     </div>
                   </DropdownMenuLabel>
                   <DropdownMenuSeparator />
-                  
+
                   {/* User Roles */}
                   <div className="px-2 py-1.5">
                     <p className="text-xs font-medium text-muted-foreground mb-2">Roles</p>
@@ -865,9 +865,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       )}
                     </div>
                   </div>
-                  
+
                   <DropdownMenuSeparator />
-                  
+
                   {/* Account Options */}
                   <DropdownMenuItem asChild>
                     <Link href="/profile" className="flex items-center">
@@ -875,16 +875,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       <span>Profile</span>
                     </Link>
                   </DropdownMenuItem>
-                  
+
                   <DropdownMenuItem asChild>
                     <Link href="/settings" className="flex items-center">
                       <Settings className="mr-2 h-4 w-4" />
                       <span>Settings</span>
                     </Link>
                   </DropdownMenuItem>
-                  
+
                   <DropdownMenuSeparator />
-                  
+
                   {/* Help & Support */}
                   <DropdownMenuItem asChild>
                     <Link href="/help" className="flex items-center">
@@ -892,11 +892,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                       <span>Help & Support</span>
                     </Link>
                   </DropdownMenuItem>
-                  
+
                   <DropdownMenuSeparator />
-                  
+
                   {/* Logout */}
-                  <DropdownMenuItem 
+                  <DropdownMenuItem
                     onClick={onLogout}
                     className="text-destructive focus:text-destructive"
                   >
@@ -915,7 +915,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
-      
+
       {/* Command Palette */}
       <CommandPalette />
     </div>

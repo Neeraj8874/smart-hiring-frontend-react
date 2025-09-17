@@ -46,9 +46,9 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
       if (data.customer) {
         return jobsMetaAPI.getProjectsByCustomer(data.customer);
       }
-      return jobsMetaAPI.getProjects();
+      // return jobsMetaAPI.getProjects();
     },
-    enabled: !!data.customer,
+    // enabled: !!data.customer,
   });
 
   const { data: countries } = useQuery({
