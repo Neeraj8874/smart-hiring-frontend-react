@@ -32,7 +32,7 @@ interface JobSummaryProps {
 
 export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmit, isSubmitting, isJobCreated = false, onEditJob, onPublishJob, isEditMode = false, jobStatus, onOpenJD, isCreateMode = false }: JobSummaryProps) {
   const { colors } = useTheme();
-  
+
   // Scroll to top when component mounts
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -83,7 +83,7 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
 
   const { data: projects } = useQuery({
     queryKey: ["projects", data.customer],
-    queryFn: () => data.customer ? jobsMetaAPI.getProjectsByCustomer(data.customer) : jobsMetaAPI.getProjects(),
+    queryFn: () => data.customer ? jobsMetaAPI.getProjectsByCustomer(data.customer) : [],
     enabled: !!data.customer,
   });
 
@@ -190,10 +190,10 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
   // Get currency symbol from country data
   const getCurrencySymbol = (countryId: string) => {
     if (!countries?.data?.items) return '$';
-    
+
     const country = countries.data.items.find((c: any) => c.id === countryId);
     if (!country) return '$';
-    
+
     return country.currencySymbol || '$';
   };
 
@@ -214,9 +214,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
                 {isEditMode ? 'Review & Update Job' : data.id ? 'Job Created Successfully' : 'Review & Generate'}
               </CardTitle>
               <p className="text-sm text-muted-foreground">
-                {isEditMode 
+                {isEditMode
                   ? 'Review all the information before updating the job description'
-                  : data.id 
+                  : data.id
                     ? 'Job has been created and JD generated. Form is now read-only.'
                     : 'Review all the information before proceeding to the final step'
                 }
@@ -265,8 +265,8 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             </div>
             <div>
               <Label className="text-sm font-medium text-muted-foreground">Test Required</Label>
-              <Badge 
-                variant="secondary" 
+              <Badge
+                variant="secondary"
                 className="mt-1"
                 style={{
                   backgroundColor: colors.teal,
@@ -308,9 +308,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </div>
             </>
           )}
-          
+
           <Separator />
-          
+
           <div>
             <Label className="text-sm font-medium text-muted-foreground">Job Description</Label>
             <p className="text-sm mt-1 whitespace-pre-wrap">
@@ -407,9 +407,9 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
                 <Label className="text-sm font-medium text-muted-foreground">Benefits and Perks</Label>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {data.benefitsPerks.map((benefitId, index) => (
-                    <Badge 
-                      key={index} 
-                      variant="secondary" 
+                    <Badge
+                      key={index}
+                      variant="secondary"
                       className="px-2 py-1"
                       style={{
                         backgroundColor: `${colors.teal}`,
@@ -424,17 +424,17 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </div>
             </>
           )}
-          
+
           <Separator />
-          
+
           <div>
             <Label className="text-sm font-medium text-muted-foreground">Minimum Qualifications</Label>
             {data.minQualifications && data.minQualifications.length > 0 ? (
               <div className="mt-1 space-y-1">
                 {data.minQualifications.map((qualificationId, index) => {
-                  const qualification = (qualifications as any)?.data?.items?.find((q: any) => q.id === qualificationId) || 
-                                     (qualifications as any)?.data?.find((q: any) => q.id === qualificationId) ||
-                                     qualifications?.find((q: any) => q.id === qualificationId);
+                  const qualification = (qualifications as any)?.data?.items?.find((q: any) => q.id === qualificationId) ||
+                    (qualifications as any)?.data?.find((q: any) => q.id === qualificationId) ||
+                    qualifications?.find((q: any) => q.id === qualificationId);
                   return qualification ? (
                     <div key={index} className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-primary rounded-full"></div>
@@ -455,11 +455,11 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               <div>
                 <Label className="text-sm font-medium text-muted-foreground">Salary Range</Label>
                 <p className="text-sm font-medium mt-1">
-                  {data.minSalary && data.maxSalary 
+                  {data.minSalary && data.maxSalary
                     ? `${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()} - ${getCurrencySymbol(data.country)}${data.maxSalary.toLocaleString()}`
-                    : data.minSalary 
-                    ? `From ${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()}`
-                    : `Up to ${getCurrencySymbol(data.country)}${data.maxSalary?.toLocaleString()}`
+                    : data.minSalary
+                      ? `From ${getCurrencySymbol(data.country)}${data.minSalary.toLocaleString()}`
+                      : `Up to ${getCurrencySymbol(data.country)}${data.maxSalary?.toLocaleString()}`
                   }
                 </p>
               </div>
@@ -481,8 +481,8 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
             {data.jobSummary && data.jobSummary.trim() ? (
               <div className="p-4 bg-muted/30 rounded-lg border">
                 <div className="prose prose-sm max-w-none">
-                  <div dangerouslySetInnerHTML={{ 
-                    __html: data.jobSummary.replace(/\n/g, '<br/>') 
+                  <div dangerouslySetInnerHTML={{
+                    __html: data.jobSummary.replace(/\n/g, '<br/>')
                   }} />
                 </div>
               </div>

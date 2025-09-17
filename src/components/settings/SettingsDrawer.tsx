@@ -474,7 +474,6 @@ export default function SettingsDrawer({
 
   // Handle confirmation dialog close
   const handleConfirmationClose = useCallback(() => {
-    console.log("Clicked on cancel button")
     setShowConfirmation(false);
     setItemToDelete(null);
   }, []);
