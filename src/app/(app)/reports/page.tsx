@@ -469,6 +469,7 @@ export default function ReportsPage() {
   // Export state
   const [isExporting, setIsExporting] = useState(false);
   const [isJobExporting, setIsJobExporting] = useState(false);
+  const [isEvaluationExporting, setIsEvaluationExporting] = useState(false);
 
   // Removed candidate score toggle state - using single table now
 
@@ -887,6 +888,69 @@ export default function ReportsPage() {
       alert('Failed to export jobs CSV. Please try again.');
     } finally {
       setIsJobExporting(false);
+    }
+  };
+
+  // Handle Evaluation Reports CSV export
+  const handleEvaluationExportCSV = async () => {
+    try {
+      setIsEvaluationExporting(true);
+      
+      // Get current filters/search from the table state
+      const currentFilters = {
+        search: searchQuery || undefined,
+        jobRoleIds: scoreJobRoleFilter.length > 0 ? scoreJobRoleFilter : undefined,
+        customerIds: scoreCustomerFilter.length > 0 ? scoreCustomerFilter : undefined,
+        testStatuses: scoreTestStatusFilter.length > 0 ? scoreTestStatusFilter.map(status => status.replace(/\s+/g, '_')) : undefined,
+        statuses: scoreStatusFilter.length > 0 ? scoreStatusFilter : undefined,
+      };
+      
+      // Build query string from current filters
+      const queryParams = new URLSearchParams();
+      Object.entries(currentFilters).forEach(([key, value]) => {
+        if (value && Array.isArray(value) && value.length > 0) {
+          value.forEach(v => queryParams.append(key, v));
+        } else if (value && !Array.isArray(value) && value !== '') {
+          queryParams.append(key, value);
+        }
+      });
+      
+      // Make API call to export endpoint
+      const endpoint = `/api/reports/candidate-test/export-csv?${queryParams.toString()}`;
+      
+      const response = await fetch(`${getBaseUrl()}${endpoint}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Export failed: ${response.status} ${response.statusText}`);
+      }
+      
+      // Get filename from response headers or create default
+      const contentDisposition = response.headers.get('Content-Disposition');
+      const filename = contentDisposition 
+        ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
+        : `evaluation_reports_export_${new Date().toISOString().split('T')[0]}.csv`;
+      
+      // Convert response to blob and download
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+    } catch (error) {
+      // Show error message (you can replace this with your toast/notification system)
+      alert('Failed to export evaluation reports CSV. Please try again.');
+    } finally {
+      setIsEvaluationExporting(false);
     }
   };
 
@@ -2094,10 +2158,30 @@ export default function ReportsPage() {
          return (
            <Card className="w-full border-border bg-card shadow-sm">
              <CardHeader className="border-b border-border">
-               <CardTitle className="flex items-center gap-2 text-foreground">
-                 <TrendingUp className="h-5 w-5 text-primary" />
-                 Candidate Score Reports
-               </CardTitle>
+               <div className="flex items-center justify-between">
+                 <CardTitle className="flex items-center gap-2 text-foreground">
+                   <TrendingUp className="h-5 w-5 text-primary" />
+                   Candidate Score Reports
+                 </CardTitle>
+                 <Button
+                   onClick={handleEvaluationExportCSV}
+                   disabled={isEvaluationExporting}
+                   className="bg-green-600 hover:bg-green-700 text-white border-0"
+                   size="sm"
+                 >
+                   {isEvaluationExporting ? (
+                     <>
+                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                       Exporting...
+                     </>
+                   ) : (
+                     <>
+                       <Download className="h-4 w-4 mr-2" />
+                       Export CSV
+                     </>
+                   )}
+                 </Button>
+               </div>
              </CardHeader>
              <CardContent className="p-6">
               {renderCandidateScoreReport()}
