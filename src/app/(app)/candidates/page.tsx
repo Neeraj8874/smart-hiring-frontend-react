@@ -1203,47 +1203,75 @@ export default function CandidatesPage() {
 
               {candidateActiveTab === "testResults" && testResult && (
                 <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Test Results</h3>
+                  {/* Heading */}
+                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                    Test Results
+                    <span
+                      className={`font-semibold ${testResult.performance === "Pass"
+                        ? "text-green-600"
+                        : testResult.performance === "Fail"
+                          ? "text-red-600"
+                          : "text-gray-500"
+                        }`}
+                    >
+                      - {testResult.performance}
+                    </span>
+                  </h3>
+
                   <div className="space-y-3">
+                    {/* Score Card */}
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium"> {testResult.name
-                          ? `SCORE : ${(testResult.name)} `
-                          : "Technical Assessment"}</h4>
+                        <h4 className="font-medium">
+                          {testResult.name || "Technical Assessment"}
+                        </h4>
+
+                        {/* Score with % */}
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">
+                          <span
+                            className={`font-semibold ${testResult.performance === "Pass"
+                              ? "text-green-600"
+                              : testResult.performance === "Fail"
+                                ? "text-red-600"
+                                : "text-gray-500"
+                              }`}
+                          >
                             {testResult.status === "Completed"
-                              ? `SCORE : ${(testResult.score)} `
+                              ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
                               : "N/A"}
                           </span>
                         </div>
                       </div>
 
+                      {/* Status */}
                       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                         <Clock className="h-3 w-3" />
                         {testResult.status === "Completed"
-                          ? "Completed"
+                          ? `Completed - 100%`
                           : "Test has not started"}
                       </div>
 
+                      {/* Progress Bar */}
                       <div className="w-full bg-gray-200 rounded-full h-2 relative">
                         <div
-                          className="bg-[#0d9488] h-2 rounded-full"
+                          className={`h-2 rounded-full ${testResult.performance === "Pass"
+                            ? "bg-green-600"
+                            : testResult.performance === "Fail"
+                              ? "bg-red-600"
+                              : "bg-gray-400"
+                            }`}
                           style={{
                             width:
                               testResult.status === "Completed"
-                                ? "100%"
+                                ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
                                 : "0%",
                           }}
                         />
-                        <span className="absolute right-1 -top-5 text-xs font-medium text-gray-700">
-                          {testResult.status === "Completed" ? "100%" : "0%"}
-                        </span>
                       </div>
                     </div>
 
-                    {/* Links to reports if available */}
+                    {/* Report Links */}
                     <div className="flex gap-4 mt-3 text-sm">
                       {testResult.pdfReport && (
                         <a
