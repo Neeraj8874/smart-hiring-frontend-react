@@ -547,7 +547,7 @@ export default function CandidatesPage() {
                     >
                       <Checkbox
                         checked={jobRoleFilter.includes(role.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{role.name}</span>
                     </div>
@@ -594,7 +594,7 @@ export default function CandidatesPage() {
                     >
                       <Checkbox
                         checked={countryFilter.includes(country.id)}
-                        onChange={() => {}}
+                        onChange={() => { }}
                       />
                       <span className="text-sm">{country.name}</span>
                     </div>
@@ -858,8 +858,8 @@ export default function CandidatesPage() {
                           }}
                           disabled={!candidate.resumes || candidate.resumes.length === 0 || !candidate.resumes[0]?.resumeUrl}
                         >
-                          <Upload className="h-3 w-3 mr-1" />
-                          <span className="hidden sm:inline">Resume</span>
+                          <Eye className="h-3 w-3 mr-1" />
+                          <span className="hidden sm:inline">View Resume</span>
                         </Button>
 
 
