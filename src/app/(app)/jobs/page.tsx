@@ -31,7 +31,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, GraduationCap } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -260,6 +260,61 @@ export default function JobsPage() {
     queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
     enabled: !!selectedJob,
   });
+
+  const getCandidateName = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.fullName || `${candidateData.firstName || ''} ${candidateData.lastName || ''}`.trim();
+  };
+
+  const getCandidateEmail = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.email || '';
+  };
+  const getCandidatePhone = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.phone || '';
+  };
+  const getCandidateExperience = (candidate: any) => {
+    const candidateData = candidate.candidate || candidate;
+    return candidateData.experience || '';
+  };
+  const getCandidateEducation = (candidate: any) => {
+    const candidateData = candidate.job || candidate;
+    return candidateData.qualifications[0].name || '';
+  };
+
+
+  const getCandidateId = (candidate: any) => {
+    if (!candidate) return ''; // safe fallback
+    const candidateData = candidate.candidate || candidate;
+    return candidateData?.id || '';
+  };
+
+  const getCandidateJobId = (candidate: any) => {
+    if (!candidate) return '';
+    const candidateData = candidate.job || candidate;
+    return candidateData?.id || '';
+  };
+
+
+  const getJobTitle = (candidate: any) => {
+    const jobData = candidate.job || {};
+    return jobData.jobRole?.name || 'Unknown Role';
+  };
+  const candidateJobId = getCandidateJobId(selectedCandidate);
+  const candidateId = getCandidateId(selectedCandidate);
+
+  const { data: testResultResponse } = useQuery({
+    queryKey: ["testResult", candidateJobId, candidateId],
+    queryFn: () =>
+      candidatesAPI.getTestResult({
+        jobId: candidateJobId!,
+        candidateId: candidateId!,
+      }),
+    enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
+  });
+
+  const testResult = (testResultResponse as any)?.data?.result || [];
 
   // Helper function to get data from API responses
   const getDataFromResponse = (response: unknown): unknown[] => {
@@ -1745,266 +1800,282 @@ export default function JobsPage() {
         <Sheet open={showCandidateDetails} onOpenChange={setShowCandidateDetails}>
           <SheetContent className="w-full sm:max-w-2xl overflow-y-auto">
             <SheetTitle className="sr-only">Candidate Details</SheetTitle>
-            <div className="p-6">
-              {/* Header */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-3">
-                  <Avatar className="h-12 w-12">
-                    <AvatarFallback className="bg-[#0d9488] text-white text-lg">
-                      {selectedCandidate.firstName?.charAt(0) || selectedCandidate.lastName?.charAt(0) || 'C'}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <h2 className="text-xl font-bold">
-                      {selectedCandidate.firstName && selectedCandidate.lastName
-                        ? `${selectedCandidate.firstName} ${selectedCandidate.lastName}`
-                        : selectedCandidate.email?.split('@')[0] || 'Unknown'
-                      }
-                    </h2>
-                    <p className="text-muted-foreground">Candidate • {selectedCandidate.latestResume?.parsedData?.experience ? '5+ years' : 'Experience not specified'}</p>
-                  </div>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCandidateDetails(false)}
-                >
-                  Close
-                </Button>
-              </div>
-
-              {/* Navigation Tabs */}
-              <div className="border-b mb-6">
-                <div className="flex items-center">
-                  <button
-                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'overview'
-                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                      : 'text-muted-foreground'
-                      }`}
-                    onClick={() => setCandidateActiveTab('overview')}
-                  >
-                    Overview
-                  </button>
-                  <button
-                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'skills'
-                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                      : 'text-muted-foreground'
-                      }`}
-                    onClick={() => setCandidateActiveTab('skills')}
-                  >
-                    Skills
-                  </button>
-                  <button
-                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'testResults'
-                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                      : 'text-muted-foreground'
-                      }`}
-                    onClick={() => setCandidateActiveTab('testResults')}
-                  >
-                    Test Results
-                    <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
-                      0
-                    </Badge>
-                  </button>
-                  <button
-                    className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
-                      ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
-                      : 'text-muted-foreground'
-                      }`}
-                    onClick={() => setCandidateActiveTab('history')}
-                  >
-                    History
-                  </button>
-                </div>
-              </div>
-
-              {/* Tab Content */}
-              {candidateActiveTab === 'overview' && (
-                <>
-                  {/* Contact Information */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Contact Information</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Email</label>
-                        <p className="text-sm">{selectedCandidate.email || 'Not provided'}</p>
-                      </div>
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                        <p className="text-sm">{selectedCandidate.phone || 'Not provided'}</p>
-                      </div>
+            {selectedCandidate && (
+              <div className="p-6">
+                {/* Header */}
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-3">
+                    <Avatar className="h-12 w-12">
+                      <AvatarFallback className="bg-[#0d9488] text-white text-lg">
+                        {getCandidateName(selectedCandidate).charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <h2 className="text-xl font-bold">
+                        {getCandidateName(selectedCandidate)}
+                      </h2>
+                      <p className="text-muted-foreground">Candidate</p>
                     </div>
                   </div>
+                </div>
 
-                  {/* Professional Summary */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Professional Summary</h3>
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2">
-                        <Briefcase className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">{selectedCandidate.latestResume?.parsedData?.experience ? '5+ years experience' : 'Experience not specified'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">{selectedCandidate.latestResume?.parsedData?.education || 'Education not specified'}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Star className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">AI Match Score: 85%</span>
-                      </div>
-                    </div>
+                {/* Navigation Tabs */}
+                <div className="border-b mb-6">
+                  <div className="flex items-center">
+                    <button
+                      className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'overview'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                        : 'text-muted-foreground'
+                        }`}
+                      onClick={() => setCandidateActiveTab('overview')}
+                    >
+                      Overview
+                    </button>
+                    <button
+                      className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'skills'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                        : 'text-muted-foreground'
+                        }`}
+                      onClick={() => setCandidateActiveTab('skills')}
+                    >
+                      Skills
+                    </button>
+                    <button
+                      className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'testResults'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                        : 'text-muted-foreground'
+                        }`}
+                      onClick={() => setCandidateActiveTab('testResults')}
+                    >
+                      Test Results
+                      <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
+                        0
+                      </Badge>
+                    </button>
+                    <button
+                      className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
+                        ? 'text-[#0d9488] border-b-2 border-[#0d9488]'
+                        : 'text-muted-foreground'
+                        }`}
+                      onClick={() => setCandidateActiveTab('history')}
+                    >
+                      History
+                    </button>
                   </div>
+                </div>
 
-                  {/* Current Application */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Current Application</h3>
-                    <div className="border border-blue-200 rounded-lg p-3 bg-blue-50">
-                      <div className="flex items-center justify-between">
+                {/* Tab Content */}
+                {candidateActiveTab === 'overview' && (
+                  <>
+                    {/* Contact Information */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                      <h3 className="text-lg font-semibold mb-3">Contact Information</h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                          <p className="font-medium text-blue-900">Senior Frontend Developer</p>
-                          <p className="text-sm text-blue-700 flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            Applied on {new Date().toLocaleDateString()}
-                          </p>
-                          <p className="text-xs text-blue-600 mt-1">Click to view job details</p>
+                          <label className="text-sm font-medium text-muted-foreground">Email</label>
+                          <p className="text-sm">{getCandidateEmail(selectedCandidate) || 'Not provided'}</p>
                         </div>
-                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                              'bg-gray-100 text-gray-800 border-gray-200'
-                          }`}>
-                          {selectedCandidate.currentStatus?.status || 'DRAFT'}
-                        </Badge>
+                        <div>
+                          <label className="text-sm font-medium text-muted-foreground">Phone</label>
+                          <p className="text-sm">{getCandidatePhone(selectedCandidate)}</p>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </>
-              )}
 
-              {candidateActiveTab === 'skills' && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Skills</h3>
-                  {selectedCandidate.latestResume?.parsedData?.skills && selectedCandidate.latestResume.parsedData.skills.length > 0 ? (
+                    {/* Professional Summary */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                      <h3 className="text-lg font-semibold mb-3">Professional Summary</h3>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <Briefcase className="h-4 w-4 text-[#0d9488]" />
+                          <span className="text-sm">{getCandidateExperience(selectedCandidate) || "N/A"}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <GraduationCap className="h-4 w-4 text-[#0d9488]" />
+                          <span className="text-sm">{"N/A"}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Star className="h-4 w-4 text-[#0d9488]" />
+                          <span className="text-sm">AI Match Score: N/A</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Current Application */}
+                    <div className="bg-gray-50 rounded-lg p-4 mb-6">
+                      <h3 className="text-lg font-semibold mb-3">Current Application</h3>
+                      <div className="border border-blue-200 rounded-lg p-3 bg-blue-50">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <p className="font-medium text-blue-900">{getJobTitle(selectedCandidate)}</p>
+                            <p className="text-sm text-blue-700 flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              Applied on {formatDate(selectedCandidate.appliedAt)}
+                            </p>
+                            {/* <button
+                              className="text-xs text-blue-600 mt-1"
+                              onClick={() => router.push(`/jobs`)}
+                            >
+                              Click to view job details
+                            </button> */}
+                          </div>
+                          <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                'bg-gray-100 text-gray-800 border-gray-200'
+                            }`}>
+                            {selectedCandidate.currentStatus?.status || 'DRAFT'}
+                          </Badge>
+                        </div>
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {candidateActiveTab === 'skills' && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Skills</h3>
                     <div className="flex flex-wrap gap-2">
-                      {selectedCandidate.latestResume.parsedData.skills.map((skill: string, index: number) => (
-                        <Badge key={index} variant="outline" className="bg-[#0d9488] text-white border-[#0d9488]">
-                          {skill}
-                        </Badge>
-                      ))}
+                      {selectedCandidate.resumes && selectedCandidate.resumes.length > 0 && selectedCandidate.resumes[0]?.parsedData?.skills ? (
+                        selectedCandidate.resumes[0].parsedData.skills.map((skill: string, index: number) => (
+                          <Badge key={index} variant="outline" className="bg-[#0d9488] text-white border-[#0d9488]">
+                            {skill}
+                          </Badge>
+                        ))
+                      ) : (
+                        <span className="text-muted-foreground text-sm">No skills available</span>
+                      )}
                     </div>
-                  ) : (
-                    <p className="text-muted-foreground">No skills listed</p>
-                  )}
-                </div>
-              )}
+                  </div>
+                )}
 
-              {candidateActiveTab === 'testResults' && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Test Results</h3>
-                  <div className="space-y-3">
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">Technical Assessment</h4>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">92%</span>
+                {candidateActiveTab === "testResults" && testResult && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Test Results</h3>
+                    <div className="space-y-3">
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <h4 className="font-medium"> {testResult.name
+                            ? `SCORE : ${(testResult.name)} `
+                            : "Technical Assessment"}</h4>
+                          <div className="flex items-center gap-2">
+                            <Star className="h-4 w-4 text-yellow-500" />
+                            <span className="font-semibold">
+                              {testResult.status === "Completed"
+                                ? `SCORE : ${(testResult.score)} `
+                                : "N/A"}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-15
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '92%' }}></div>
-                      </div>
-                    </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">Coding Challenge</h4>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">88%</span>
+                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                          <Clock className="h-3 w-3" />
+                          {testResult.status === "Completed"
+                            ? "Completed"
+                            : "Test has not started"}
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-16
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '88%' }}></div>
-                      </div>
-                    </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">System Design</h4>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span className="font-semibold">85%</span>
+                        <div className="w-full bg-gray-200 rounded-full h-2 relative">
+                          <div
+                            className="bg-[#0d9488] h-2 rounded-full"
+                            style={{
+                              width:
+                                testResult.status === "Completed"
+                                  ? "100%"
+                                  : "0%",
+                            }}
+                          />
+                          <span className="absolute right-1 -top-5 text-xs font-medium text-gray-700">
+                            {testResult.status === "Completed" ? "100%" : "0%"}
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        Completed on 2024-01-17
-                      </div>
-                      <div className="w-full bg-gray-200 rounded-full h-2">
-                        <div className="bg-[#0d9488] h-2 rounded-full" style={{ width: '85%' }}></div>
+
+                      {/* Links to reports if available */}
+                      <div className="flex gap-4 mt-3 text-sm">
+                        {testResult.pdfReport && (
+                          <a
+                            href={testResult.pdfReport}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teal-600 hover:underline"
+                          >
+                            View PDF Report
+                          </a>
+                        )}
+                        {testResult.htmlReport && (
+                          <a
+                            href={testResult.htmlReport}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-teal-600 hover:underline"
+                          >
+                            View HTML Report
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {candidateActiveTab === 'history' && (
-                <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Application History</h3>
-                  <div className="space-y-3">
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium">Senior Frontend Developer</h4>
-                          <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
-                            2024-01-15
-                          </p>
+
+
+                {candidateActiveTab === 'history' && (
+                  <div className="mb-6">
+                    <h3 className="text-lg font-semibold mb-3">Application History</h3>
+                    <div className="space-y-3">
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
+                            <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              {formatDate(selectedCandidate.appliedAt)}
+                            </p>
+                          </div>
+                          {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
+                          <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                'bg-gray-100 text-gray-800 border-gray-200'
+                            }`}>
+                            {selectedCandidate.currentStatus?.status || 'In process'}
+                          </Badge>
                         </div>
-                        <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge>
                       </div>
-                    </div>
 
-                    <div className="bg-gray-50 rounded-lg p-4">
+                      {/* <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between">
                         <div>
                           <h4 className="font-medium">Full Stack Developer</h4>
                           <p className="text-sm text-muted-foreground">Stage: Technical Interview</p>
                           <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Calendar className="h-3 w-3" />
+                            <Clock className="h-3 w-3" />
                             2023-12-10
                           </p>
                         </div>
                         <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
                       </div>
+                    </div> */}
                     </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t">
-                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
-                  <Send className="h-4 w-4 mr-2" />
-                  Send Message
-                </Button>
-                <Button variant="outline">
-                  <Calendar className="h-4 w-4 mr-2" />
-                  Schedule Interview
-                </Button>
+                {/* Actions */}
+                <div className="flex gap-3 pt-4 border-t">
+                  <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                    disabled>
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Message
+                  </Button>
+                  <Button variant="outline" disabled>
+                    <Clock className="h-4 w-4 mr-2" />
+                    Schedule Interview
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </SheetContent>
         </Sheet>
       )}

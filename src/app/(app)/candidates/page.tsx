@@ -80,7 +80,8 @@ import {
   AlertCircle,
   Circle,
   Send,
-  Minus
+  Minus,
+  FileText
 } from "lucide-react";
 import { candidatesAPI, jobsMetaAPI, type Candidate } from "@/lib/api-services";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -858,7 +859,7 @@ export default function CandidatesPage() {
                           }}
                           disabled={!candidate.resumes || candidate.resumes.length === 0 || !candidate.resumes[0]?.resumeUrl}
                         >
-                          <Eye className="h-3 w-3 mr-1" />
+                          <FileText className="h-3 w-3 mr-1" />
                           <span className="hidden sm:inline">View Resume</span>
                         </Button>
 
@@ -1206,11 +1207,15 @@ export default function CandidatesPage() {
                   <div className="space-y-3">
                     <div className="bg-gray-50 rounded-lg p-4">
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">Technical Assessment</h4>
+                        <h4 className="font-medium"> {testResult.name
+                          ? `SCORE : ${(testResult.name)} `
+                          : "Technical Assessment"}</h4>
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-yellow-500" />
                           <span className="font-semibold">
-                            {((testResult.score / testResult.maxScore) * 100).toFixed(0)}%
+                            {testResult.status === "Completed"
+                              ? `SCORE : ${(testResult.score)} `
+                              : "N/A"}
                           </span>
                         </div>
                       </div>
@@ -1219,16 +1224,22 @@ export default function CandidatesPage() {
                         <Clock className="h-3 w-3" />
                         {testResult.status === "Completed"
                           ? "Completed"
-                          : "In Progress"}
+                          : "Test has not started"}
                       </div>
 
-                      <div className="w-full bg-gray-200 rounded-full h-2">
+                      <div className="w-full bg-gray-200 rounded-full h-2 relative">
                         <div
                           className="bg-[#0d9488] h-2 rounded-full"
                           style={{
-                            width: `${(testResult.score / testResult.maxScore) * 100}%`,
+                            width:
+                              testResult.status === "Completed"
+                                ? "100%"
+                                : "0%",
                           }}
                         />
+                        <span className="absolute right-1 -top-5 text-xs font-medium text-gray-700">
+                          {testResult.status === "Completed" ? "100%" : "0%"}
+                        </span>
                       </div>
                     </div>
 
@@ -1258,6 +1269,7 @@ export default function CandidatesPage() {
                   </div>
                 </div>
               )}
+
 
 
               {candidateActiveTab === 'history' && (
