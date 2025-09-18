@@ -2036,19 +2036,9 @@ export default function JobsPage() {
                             href={testResult.pdfReport}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-teal-600 hover:underline"
+                            className="m1-4 text-teal-600 hover:underline"
                           >
-                            View PDF Report
-                          </a>
-                        )}
-                        {testResult.htmlReport && (
-                          <a
-                            href={testResult.htmlReport}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-teal-600 hover:underline"
-                          >
-                            View HTML Report
+                            Download Report
                           </a>
                         )}
                       </div>
