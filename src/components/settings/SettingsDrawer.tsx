@@ -66,6 +66,10 @@ import UserForm from "./UserForm";
 import RoleForm from "./RoleForm";
 import PermissionForm from "./PermissionForm";
 import ResourceForm from "./ResourceForm";
+import CountriesForm from "./CountriesForm";
+import SkillsForm from "./SkillsForm";
+import JobRolesForm from "./JobRolesForm";
+import BenefitsPerksForm from "./BenefitsPerksForm";
 
 // Icon mapping for different sections
 const sectionIcons: Record<string, any> = {
@@ -372,14 +376,6 @@ export default function SettingsDrawer({
     }
   };
 
-  const handleCancel = () => {
-    setIsEditing(false);
-    setIsCreating(false);
-    setSelectedItem(null);
-    setSelectedRoles([]);
-    setShowConfirmation(false);
-    setItemToDelete(null);
-  };
 
   // Handle confirmation dialog close
   const handleConfirmationClose = useCallback(() => {
@@ -441,15 +437,47 @@ export default function SettingsDrawer({
                     onSave={handleSave}
                     isLoading={createMutation.isPending || updateMutation.isPending}
                   />
-                ) : section === 'resources' ? (
-                  <ResourceForm
-                    isCreating={isCreating}
-                    isEditing={isEditing}
-                    selectedResource={selectedItem}
-                    onSave={handleSave}
-                    isLoading={createMutation.isPending || updateMutation.isPending}
-                  />
-                ) : (
+          ) : section === 'resources' ? (
+            <ResourceForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedResource={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'countries' ? (
+            <CountriesForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedCountry={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'skills' ? (
+            <SkillsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedSkill={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'job-roles' ? (
+            <JobRolesForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedJobRole={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'benefits-perks' ? (
+            <BenefitsPerksForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedBenefitPerk={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : (
                   // Other sections form (compact implementation)
                   <form id="settings-form" onSubmit={(e) => { 
                     e.preventDefault(); 
@@ -609,9 +637,6 @@ export default function SettingsDrawer({
                     )}
 
                     <div className="flex justify-end gap-3 pt-4 border-t">
-                      <Button variant="outline" onClick={handleCancel} className="h-10 px-6 text-sm" type="button">
-                        Cancel
-                      </Button>
                       <Button
                         className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6 text-sm font-medium"
                         type="submit"
