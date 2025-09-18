@@ -1269,12 +1269,12 @@ export default function CandidatesPage() {
                             ? "bg-green-600"
                             : testResult.performance === "Fail"
                               ? "bg-red-600"
-                              : "bg-gray-400"
+                              : "bg-yellow-400"
                             }`}
                           style={{
                             width:
                               testResult.status === "Completed"
-                                ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
+                                ? `100%`
                                 : "0%",
                           }}
                         />
