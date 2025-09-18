@@ -449,7 +449,8 @@ export default function JobsPage() {
     }
   };
 
-  const handleViewJD = () => {
+  const handleViewJD = (job: any) => {
+    setSelectedJob(job)
     if (!selectedJob?.descriptionUrl) {
       console.warn('No JD file URL available');
       return;
@@ -1012,10 +1013,14 @@ export default function JobsPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  if (selectedJob?.descriptionUrl) {
-                                    handleViewJD();
+                                  setSelectedJob(job);
+                                  if (job?.descriptionUrl) {
+                                    window.open(job.descriptionUrl, '_blank', 'noopener,noreferrer');
+                                  } else {
+                                    console.warn('No JD file URL available');
                                   }
                                 }}
+
                                 className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                               >
                                 <FileText className="h-3 w-3 mr-1" />
@@ -2036,19 +2041,9 @@ export default function JobsPage() {
                             href={testResult.pdfReport}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-teal-600 hover:underline"
+                            className="m1-4 text-teal-600 hover:underline"
                           >
-                            View PDF Report
-                          </a>
-                        )}
-                        {testResult.htmlReport && (
-                          <a
-                            href={testResult.htmlReport}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-teal-600 hover:underline"
-                          >
-                            View HTML Report
+                            Download Report
                           </a>
                         )}
                       </div>
@@ -2090,17 +2085,19 @@ export default function JobsPage() {
 
 
                 {/* Actions */}
-                <div className="flex gap-3 pt-4 border-t">
-                  <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
-                    disabled>
-                    <Send className="h-4 w-4 mr-2" />
-                    Send Message
-                  </Button>
-                  <Button variant="outline" disabled>
-                    <Clock className="h-4 w-4 mr-2" />
-                    Schedule Interview
-                  </Button>
-                </div>
+                {candidateActiveTab !== 'skills' && (
+                  <div className="flex gap-3 pt-4 border-t">
+                    <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                      disabled>
+                      <Send className="h-4 w-4 mr-2" />
+                      Send Message
+                    </Button>
+                    <Button variant="outline" disabled>
+                      <Clock className="h-4 w-4 mr-2" />
+                      Schedule Interview
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
           </SheetContent>

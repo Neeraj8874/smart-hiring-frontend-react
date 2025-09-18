@@ -1269,12 +1269,12 @@ export default function CandidatesPage() {
                             ? "bg-green-600"
                             : testResult.performance === "Fail"
                               ? "bg-red-600"
-                              : "bg-gray-400"
+                              : "bg-yellow-400"
                             }`}
                           style={{
                             width:
                               testResult.status === "Completed"
-                                ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
+                                ? `100%`
                                 : "0%",
                           }}
                         />
@@ -1288,19 +1288,9 @@ export default function CandidatesPage() {
                           href={testResult.pdfReport}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-teal-600 hover:underline"
+                          className="ml-4 text-teal-600 hover:underline"
                         >
-                          View PDF Report
-                        </a>
-                      )}
-                      {testResult.htmlReport && (
-                        <a
-                          href={testResult.htmlReport}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-teal-600 hover:underline"
-                        >
-                          View HTML Report
+                          Download Report
                         </a>
                       )}
                     </div>
@@ -1339,17 +1329,19 @@ export default function CandidatesPage() {
               )}
 
               {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t">
-                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
-                  disabled>
-                  <Send className="h-4 w-4 mr-2" />
-                  Send Message
-                </Button>
-                <Button variant="outline" disabled>
-                  <Clock className="h-4 w-4 mr-2" />
-                  Schedule Interview
-                </Button>
-              </div>
+              {candidateActiveTab !== 'skills' && (
+                <div className="flex gap-3 pt-4 border-t">
+                  <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                    disabled>
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Message
+                  </Button>
+                  <Button variant="outline" disabled>
+                    <Clock className="h-4 w-4 mr-2" />
+                    Schedule Interview
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </SheetContent>
