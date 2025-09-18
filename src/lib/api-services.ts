@@ -901,6 +901,24 @@ export const jobsAPI = {
 
   generateJD: async (id: string) => {
     return api.post(`/api/jobs/generate-jd/${id}`);
+  },
+
+  generateAIJD: async (id: string) => {
+    return api.post<{
+      success: boolean;
+      data: {
+        jobId: string;
+        aiJobDescription: string;
+        jdUrl: string | null;
+        originalData: {
+          jobSummary: string;
+          keyResponsibilities: string;
+          description: string;
+        };
+        message: string;
+      };
+      message: string;
+    }>(`/api/jobs/generate-ai-jd/${id}`);
   }
 };
 

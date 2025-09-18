@@ -280,6 +280,16 @@ export default function SettingsDrawer({
     enabled: isOpen && section === 'users',
   });
 
+  // Debug logging for roles data
+  console.log('Roles Debug:', {
+    rolesData,
+    rolesLoading,
+    rolesError,
+    section,
+    isOpen,
+    rolesArray: rolesData?.data?.roles
+  });
+
   // Fetch resources data for permissions
   const { data: resourcesData, isLoading: resourcesLoading, error: resourcesError } = useQuery({
     queryKey: ['resources'],
@@ -586,8 +596,26 @@ export default function SettingsDrawer({
                                 <CommandItem disabled className="py-3">
                                   <span className="text-sm text-red-500">Error loading roles</span>
                                 </CommandItem>
-                              ) : ((rolesData as any)?.data?.roles && (rolesData as any).data.roles.length > 0) ? (
-                                (rolesData as any).data.roles.map((role: any) => {
+                              ) : (() => {
+                                // Handle different possible data structures
+                                const roles = Array.isArray(rolesData)
+                                  ? rolesData
+                                  : Array.isArray(rolesData?.data?.roles)
+                                    ? rolesData.data.roles
+                                    : Array.isArray(rolesData?.data)
+                                      ? rolesData.data
+                                      : [];
+                                return roles.length > 0;
+                              })() ? (() => {
+                                // Get roles array with proper fallback
+                                const roles = Array.isArray(rolesData)
+                                  ? rolesData
+                                  : Array.isArray(rolesData?.data?.roles)
+                                    ? rolesData.data.roles
+                                    : Array.isArray(rolesData?.data)
+                                      ? rolesData.data
+                                      : [];
+                                return roles.map((role: any) => {
                                   const isSelected = userForm.roleIds.includes(role.id);
                                   return (
                                     <CommandItem
@@ -617,8 +645,8 @@ export default function SettingsDrawer({
                                       <span className="text-xs text-gray-400 ml-2">({role.key})</span>
                                     </CommandItem>
                                   );
-                                })
-                              ) : (
+                                });
+                              })() : (
                                 <CommandItem disabled className="py-3">
                                   <span className="text-sm text-gray-500">No roles available</span>
                                 </CommandItem>
@@ -632,7 +660,15 @@ export default function SettingsDrawer({
                       {userForm.roleIds.length > 0 && (
                         <div className="flex flex-wrap gap-2 mt-3">
                           {userForm.roleIds.map((roleId) => {
-                            const role = (rolesData as any)?.data?.roles?.find((r: any) => r.id === roleId);
+                            // Get roles array with proper fallback
+                            const roles = Array.isArray(rolesData)
+                              ? rolesData
+                              : Array.isArray(rolesData?.data?.roles)
+                                ? rolesData.data.roles
+                                : Array.isArray(rolesData?.data)
+                                  ? rolesData.data
+                                  : [];
+                            const role = roles.find((r: any) => r.id === roleId);
                             return (
                               <Badge
                                 key={roleId}
