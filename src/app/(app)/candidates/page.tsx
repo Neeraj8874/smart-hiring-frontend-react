@@ -1339,7 +1339,7 @@ export default function CandidatesPage() {
               )}
 
               {/* Actions */}
-              {candidateActiveTab === 'history' && (
+              {candidateActiveTab !== 'skills' && (
                 <div className="flex gap-3 pt-4 border-t">
                   <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
                     disabled>
