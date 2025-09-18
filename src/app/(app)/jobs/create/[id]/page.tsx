@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -180,14 +181,14 @@ export default function EditJobPage() {
     if (existingJob) {
       // Check if the response is wrapped in a data property
       const job = (existingJob as any)?.data || existingJob;
-      
+
       // Map job skills from jobSkills array to the expected format
       const mappedSkills = job.jobSkills?.map((jobSkill: any) => ({
         skillId: jobSkill.skillId,
         skillLevel: jobSkill.skillLevelId,
         skillType: jobSkill.type?.toLowerCase() || 'primary'
       })) || [];
-      
+
       const mappedJobData = {
         id: job.id || "",
         jobRole: job.jobRoleId || "",
@@ -214,13 +215,13 @@ export default function EditJobPage() {
         updatedAt: job.updatedAt || "",
         descriptionUrl: job.descriptionUrl || "", // Map description URL
       };
-      
+
       console.log("Setting job data:", mappedJobData);
       console.log("Customer ID:", mappedJobData.customer);
       console.log("Project ID:", mappedJobData.project);
       console.log("Description URL:", mappedJobData.descriptionUrl);
       setJobData(mappedJobData);
-      
+
       // Set JD URL and show panel if description URL exists
       if (mappedJobData.descriptionUrl) {
         setJdUrl(mappedJobData.descriptionUrl);
@@ -229,6 +230,10 @@ export default function EditJobPage() {
       }
     }
   }, [existingJob]);
+
+  const handleConfirmationClose = useCallback(() => {
+    setShowPublishConfirmation(false);
+  }, []);
 
   // Helper functions for data mapping
   const getJobRoleName = (id: string) => {
@@ -270,16 +275,16 @@ export default function EditJobPage() {
     if (Array.isArray(skillLevels)) {
       const skillLevel = skillLevels.find((level: any) => level.id === skillLevelId);
       if (!skillLevel) return "Unknown level";
-      
+
       // Map skill level names to experience ranges
       const levelMap: Record<string, string> = {
         "Beginner": "0-1 years",
-        "Intermediate": "1-3 years", 
+        "Intermediate": "1-3 years",
         "Advanced": "3-5 years",
         "Expert": "5+ years",
         "Senior": "5+ years"
       };
-      
+
       return levelMap[skillLevel.name] || skillLevel.name;
     }
     return "Unknown level";
@@ -348,7 +353,7 @@ export default function EditJobPage() {
       };
 
       const response = await jobsAPI.update(jobId, createJobPayload as any);
-      
+
       if (response) {
         notify("Job updated successfully", "success");
         router.push("/jobs");
@@ -395,15 +400,15 @@ export default function EditJobPage() {
       };
 
       const response = await jobsAPI.updateWithJD(jobId, updateJobPayload);
-      
+
       if (response && response.data) {
         notify(response.message, "success");
-        
+
         // Update job data with the response
         if (response.data.job && response.data.job.id) {
           setJobData(prev => ({ ...prev, id: response.data.job.id }));
         }
-        
+
         // Show the generated JD in the right panel
         if (response.data.jdGenerated && response.data.jdUrl) {
           setGeneratedJD('Job description updated and regenerated successfully!');
@@ -441,7 +446,7 @@ export default function EditJobPage() {
 
     setIsPublishing(true);
     setShowPublishConfirmation(false);
-    
+
     try {
       await jobsAPI.updateStatus(jobId, 'OPEN', 'Job published from edit flow');
       notify("Job published successfully!", "success");
@@ -564,7 +569,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
 ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 ? `Secondary Skills:\n${jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').map(skill => `• ${getSkillLevelExperienceRange(skill.skillLevel)} experience in ${getSkillName(skill.skillId)}`).join('\n')}` : ''}
               `.trim();
-              
+
               navigator.clipboard.writeText(jdContent).then(() => {
                 setIsCopied(true);
                 setTimeout(() => setIsCopied(false), 2000);
@@ -583,7 +588,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               </>
             )}
           </Button>
-          
+
           {jdUrl && (
             <Button
               variant="outline"
@@ -737,32 +742,23 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
-              
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Publish Confirmation Dialog */}
-      <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Publish Job</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to publish this job? This will change job status to Open.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmPublish}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {isPublishing ? 'Publishing...' : 'Publish Job'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmationMessageToast
+        open={showPublishConfirmation}
+        onClose={handleConfirmationClose}
+        onSubmit={() => {
+          handleConfirmPublish();
+        }}
+        cancelButtonLabel="Cancel"
+        submitButtonLabel="Publish Job"
+        confirmationMessage={`Are you sure you want to publish this job? This will change the job status to Open.`}
+        heading="Publish Job"
+      />
     </div>
   );
 }
