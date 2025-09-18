@@ -453,7 +453,17 @@ export default function CandidatesPage() {
     enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
   });
 
+  const { data: candidateHistoryResponse } = useQuery({
+    queryKey: ["history", candidateId],
+    queryFn: () =>
+      candidatesAPI.getCandidateHistory({
+        candidateId: candidateId!
+      }),
+    // enabled: candidateId,
+  });
+
   const testResult = (testResultResponse as any)?.data?.result || [];
+  const candidateHistory = (candidateHistoryResponse as any)?.data || [];
 
   return (
     <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
@@ -1298,46 +1308,32 @@ export default function CandidatesPage() {
                 </div>
               )}
 
-
-
               {candidateActiveTab === 'history' && (
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold mb-3">Application History</h3>
-                  <div className="space-y-3">
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
-                          <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {formatDate(selectedCandidate.appliedAt)}
-                          </p>
+                  <div className="space-y-4 divide-y divide-gray-200">
+                    {candidateHistory?.jobs?.map((job: any) => (
+                      <div className="bg-gray-50 rounded-lg p-4">
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <h4 className="font-medium">{job.jobRole}</h4>
+                            <p className="text-sm text-muted-foreground">Stage: {job.stage}</p>
+                            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                              <Clock className="h-3 w-3" />
+                              {formatDate(job.candidateJobUpdatedAt)}
+                            </p>
+                          </div>
+                          {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
+                          <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                'bg-gray-100 text-gray-800 border-gray-200'
+                            }`}>
+                            {job.currentStatus || 'In process'}
+                          </Badge>
                         </div>
-                        {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
-                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                              'bg-gray-100 text-gray-800 border-gray-200'
-                          }`}>
-                          {selectedCandidate.currentStatus?.status || 'In process'}
-                        </Badge>
                       </div>
-                    </div>
-
-                    {/* <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium">Full Stack Developer</h4>
-                          <p className="text-sm text-muted-foreground">Stage: Technical Interview</p>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            2023-12-10
-                          </p>
-                        </div>
-                        <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
-                      </div>
-                    </div> */}
+                    ))}
                   </div>
                 </div>
               )}
