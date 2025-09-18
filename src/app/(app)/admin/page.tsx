@@ -106,7 +106,7 @@ export default function AdminPage() {
   const [userForm, setUserForm] = useState({ name: '', email: '', password: '', roleIds: [] as string[], isActive: true });
   const [roleForm, setRoleForm] = useState({ name: '', isActive: true });
   const [resourceForm, setResourceForm] = useState({ name: '', description: '', isActive: true });
-  const [permissionForm, setPermissionForm] = useState({ name: '', key: '', resourceId: '', description: '' });
+  const [permissionForm, setPermissionForm] = useState({ name: '', resourceId: '', description: '', isActive: true });
 
   const { notify } = useNotify();
 
@@ -358,7 +358,7 @@ export default function AdminPage() {
         queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
         notify(data.message, "success")
         setOpenPermissionDialog(false);
-        setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+        setPermissionForm({ name: '', resourceId: '', description: '', isActive: true });
       } else {
         notify(data?.message || "Failed to delete permission", "error");
       }
@@ -372,7 +372,7 @@ export default function AdminPage() {
         queryClient.invalidateQueries({ queryKey: ["admin", "permissions"] });
         notify(data.message, "success")
         setOpenPermissionDialog(false);
-        setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+        setPermissionForm({ name: '', resourceId: '', description: '', isActive: true });
       } else {
         notify(data?.message || "Failed to update permission", "error");
       }
@@ -484,7 +484,7 @@ export default function AdminPage() {
 
   const handleCreatePermission = () => {
     setSelectedPermission(null);
-    setPermissionForm({ name: '', key: '', resourceId: '', description: '' });
+    setPermissionForm({ name: '', resourceId: '', description: '', isActive: true });
     setOpenPermissionDialog(true);
   };
 
@@ -492,9 +492,9 @@ export default function AdminPage() {
     setSelectedPermission(permission);
     setPermissionForm({
       name: permission.name || '',
-      key: permission.key || '',
       resourceId: permission.resourceId || '',
-      description: permission.description || ''
+      description: permission.description || '',
+      isActive: permission.isActive ?? true
     });
     setOpenPermissionDialog(true);
   };
@@ -595,17 +595,17 @@ export default function AdminPage() {
         id: selectedPermission.id,
         data: {
           name: permissionForm.name,
-          key: permissionForm.key,
           resourceId: permissionForm.resourceId,
-          description: permissionForm.description
+          description: permissionForm.description,
+          isActive: permissionForm.isActive
         }
       });
     } else {
       createPermissionMutation.mutate({
         name: permissionForm.name,
-        key: permissionForm.key,
         resourceId: permissionForm.resourceId,
-        description: permissionForm.description
+        description: permissionForm.description,
+        isActive: permissionForm.isActive
       });
     }
   };
@@ -927,9 +927,9 @@ export default function AdminPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>Permission Name</TableCell>
-                      <TableCell>Key</TableCell>
                       <TableCell>Resource</TableCell>
                       <TableCell>Description</TableCell>
+                      <TableCell>Status</TableCell>
                       <TableCell>Actions</TableCell>
                     </TableRow>
                   </TableHead>
@@ -942,9 +942,6 @@ export default function AdminPage() {
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          <Chip label={permission.key} size="small" variant="outlined" />
-                        </TableCell>
-                        <TableCell>
                           <Typography variant="body2" color="text.secondary">
                             {permission.resource?.name || `Resource ${permission.resourceId}`}
                           </Typography>
@@ -953,6 +950,13 @@ export default function AdminPage() {
                           <Typography variant="body2" color="text.secondary">
                             {permission.description || 'No description'}
                           </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={permission.isActive ? 'Active' : 'Inactive'}
+                            color={permission.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </TableCell>
                         <TableCell>
                           <Stack direction="row" spacing={1}>
@@ -1300,13 +1304,6 @@ export default function AdminPage() {
               value={permissionForm.name}
               onChange={(e) => setPermissionForm({ ...permissionForm, name: e.target.value })}
             />
-            <TextField
-              label="Permission Key"
-              fullWidth
-              value={permissionForm.key}
-              onChange={(e) => setPermissionForm({ ...permissionForm, key: e.target.value })}
-              helperText="e.g., CREATE_JOBS, READ_USERS"
-            />
             <FormControl fullWidth>
               <InputLabel>Resource</InputLabel>
               <Select
@@ -1329,6 +1326,17 @@ export default function AdminPage() {
               value={permissionForm.description}
               onChange={(e) => setPermissionForm({ ...permissionForm, description: e.target.value })}
             />
+            {selectedPermission && (
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={permissionForm.isActive}
+                    onChange={(e) => setPermissionForm({ ...permissionForm, isActive: e.target.checked })}
+                  />
+                }
+                label="Active"
+              />
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>

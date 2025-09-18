@@ -259,8 +259,10 @@ export default function SettingsPage() {
   const renderUserManagement = () => (
     <UserManagement
       onOpenDrawer={(section) => handleOpenDrawer(section, 'user')}
-      onEditItem={(item) => {
+      onEditItem={(item, section) => {
         setSelectedItem(item);
+        setSelectedSection(section);
+        setDrawerType('user');
         setIsEditing(true);
         setIsCreating(false);
         setOpenDrawer(true);
@@ -282,8 +284,10 @@ export default function SettingsPage() {
   const renderMetaDataManagement = () => (
     <MetaDataManagement
       onOpenDrawer={(section) => handleOpenDrawer(section, 'metadata')}
-      onEditItem={(item) => {
+      onEditItem={(item, section) => {
         setSelectedItem(item);
+        setSelectedSection(section);
+        setDrawerType('metadata');
         setIsEditing(true);
         setIsCreating(false);
         setOpenDrawer(true);
