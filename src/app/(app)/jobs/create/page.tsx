@@ -68,7 +68,7 @@ export default function CreateJobPage() {
     project: "",
     country: "",
     jobType: "",
-    isTestRequired: false,
+    isTestRequired: true,
     jobDescription: "",
     companyIndustry: "",
     seniorityLevel: "",
