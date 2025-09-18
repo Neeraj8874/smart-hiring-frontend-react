@@ -1339,17 +1339,19 @@ export default function CandidatesPage() {
               )}
 
               {/* Actions */}
-              <div className="flex gap-3 pt-4 border-t">
-                <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
-                  disabled>
-                  <Send className="h-4 w-4 mr-2" />
-                  Send Message
-                </Button>
-                <Button variant="outline" disabled>
-                  <Clock className="h-4 w-4 mr-2" />
-                  Schedule Interview
-                </Button>
-              </div>
+              {candidateActiveTab === 'history' && (
+                <div className="flex gap-3 pt-4 border-t">
+                  <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                    disabled>
+                    <Send className="h-4 w-4 mr-2" />
+                    Send Message
+                  </Button>
+                  <Button variant="outline" disabled>
+                    <Clock className="h-4 w-4 mr-2" />
+                    Schedule Interview
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </SheetContent>
