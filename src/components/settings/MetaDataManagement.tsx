@@ -119,7 +119,7 @@ const metaDataSections = [
 
 interface MetaDataManagementProps {
   onOpenDrawer: (section: string) => void;
-  onEditItem: (item: any) => void;
+  onEditItem: (item: any, section: string) => void;
   onDeleteItem: (item: any) => void;
   onCreateItem: (section: string) => void;
 }

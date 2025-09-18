@@ -574,9 +574,9 @@ export interface Resource {
 export interface Permission {
   id: string;
   name: string;
-  key: string;
   resourceId?: string;
   description?: string;
+  isActive?: boolean;
   resource?: {
     id: string;
     name: string;
@@ -901,6 +901,24 @@ export const jobsAPI = {
 
   generateJD: async (id: string) => {
     return api.post(`/api/jobs/generate-jd/${id}`);
+  },
+
+  generateAIJD: async (id: string) => {
+    return api.post<{
+      success: boolean;
+      data: {
+        jobId: string;
+        aiJobDescription: string;
+        jdUrl: string | null;
+        originalData: {
+          jobSummary: string;
+          keyResponsibilities: string;
+          description: string;
+        };
+        message: string;
+      };
+      message: string;
+    }>(`/api/jobs/generate-ai-jd/${id}`);
   }
 };
 
@@ -1380,7 +1398,7 @@ export const adminAPI = {
     }>('/api/admin/roles');
   },
 
-  createRole: async (data: { name: string }) => {
+  createRole: async (data: { name: string; isActive?: boolean }) => {
     return api.post<Role>('/api/admin/roles', data);
   },
 
@@ -1449,11 +1467,11 @@ export const adminAPI = {
   },
 
   // Permissions
-  createPermission: async (data: { name: string; key: string; resourceId: string; description?: string }) => {
+  createPermission: async (data: { name: string; resourceId: string; description?: string; isActive?: boolean }) => {
     return api.post<Permission>('/api/admin/permissions', data);
   },
 
-  updatePermission: async (id: string, data: { name: string; key: string; resourceId: string; description?: string }) => {
+  updatePermission: async (id: string, data: { name: string; resourceId: string; description?: string; isActive?: boolean }) => {
     return api.put<Permission>(`/api/admin/permissions/${id}`, data);
   },
 

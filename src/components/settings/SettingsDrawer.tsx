@@ -62,6 +62,10 @@ import {
 import { jobsMetaAPI, adminAPI } from "@/lib/api-services";
 import { useNotify } from "../ui/NotificationProvider";
 import ConfirmationMessageToast from "../ui/confirmationMessageToast";
+import UserForm from "./UserForm";
+import RoleForm from "./RoleForm";
+import PermissionForm from "./PermissionForm";
+import ResourceForm from "./ResourceForm";
 
 // Icon mapping for different sections
 const sectionIcons: Record<string, any> = {
@@ -219,17 +223,6 @@ export default function SettingsDrawer({
   const queryClient = useQueryClient();
   const { notify } = useNotify();
 
-  // User form state (similar to Admin screen)
-  const [userForm, setUserForm] = useState({
-    name: '',
-    email: '',
-    password: '',
-    roleIds: [] as string[],
-    isActive: true
-  });
-
-  // Roles popover state
-  const [rolesPopoverOpen, setRolesPopoverOpen] = useState(false);
 
  
 
@@ -242,27 +235,12 @@ export default function SettingsDrawer({
       setSelectedRoles([]);
       setShowConfirmation(false);
       setItemToDelete(null);
-      setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
-      setRolesPopoverOpen(false);
     } else {
       // Update states when props change
       setIsEditing(propIsEditing);
       setIsCreating(propIsCreating);
       setSelectedItem(propSelectedItem);
       
-      // Initialize user form when editing
-      if (propIsEditing && propSelectedItem && section === 'users') {
-        const roleIds = propSelectedItem.userRoles?.map((userRole: any) => userRole.role?.id).filter(Boolean) || [];
-        setUserForm({
-          name: propSelectedItem.name || '',
-          email: propSelectedItem.email || '',
-          password: '',
-          roleIds: roleIds,
-          isActive: propSelectedItem.isActive ?? true
-        });
-      } else if (propIsCreating && section === 'users') {
-        setUserForm({ name: '', email: '', password: '', roleIds: [], isActive: true });
-      }
     }
   }, [isOpen, propIsEditing, propIsCreating, propSelectedItem, section]);
 
@@ -273,28 +251,12 @@ export default function SettingsDrawer({
     enabled: isOpen && !!apiMapping[section],
   });
 
-  // Fetch roles data for user management
-  const { data: rolesData, isLoading: rolesLoading, error: rolesError } = useQuery({
-    queryKey: ['roles'],
-    queryFn: adminAPI.getRoles,
-    enabled: isOpen && section === 'users',
-  });
-
   // Fetch resources data for permissions
   const { data: resourcesData, isLoading: resourcesLoading, error: resourcesError } = useQuery({
     queryKey: ['resources'],
     queryFn: adminAPI.getResources,
     enabled: isOpen && section === 'permissions',
   });
-
-  // Debug roles data
-  useEffect(() => {
-    if (section === 'users' && rolesData) {
-      console.log('Roles API Response:', rolesData);
-      console.log('Available roles:', (rolesData as any)?.data?.roles);
-      console.log('Current selected roleIds:', userForm.roleIds);
-    }
-  }, [rolesData, section, userForm.roleIds]);
 
 
   // Mutation hooks for CRUD operations
@@ -369,22 +331,6 @@ export default function SettingsDrawer({
 
   const items = getItemsFromResponse(data);
 
-  // Helper function to get role names (similar to Admin screen)
-  const getRoleNames = (roleIds: string[] | undefined) => {
-    if (!Array.isArray(roleIds)) {
-      return [];
-    }
-    if (!Array.isArray(rolesData?.data?.roles)) {
-      return roleIds.map(() => 'Unknown Role');
-    }
-
-    const roleNames = roleIds.map(id => {
-      const role = rolesData.data.roles.find((role: any) => role.id === id);
-      return role?.name || 'Unknown Role';
-    });
-
-    return roleNames;
-  };
 
   const handleEditItem = (item: any) => {
     setSelectedItem(item);
@@ -418,48 +364,11 @@ export default function SettingsDrawer({
     }
   };
 
-  const handleSave = () => {
-    if (section === 'users') {
-      // Use userForm state for users (similar to Admin screen)
-      const data: any = { ...userForm };
-      // Remove empty password for updates
-      if (isEditing && !data.password) {
-        delete data.password;
-      }
+  const handleSave = (data: any) => {
       if (isCreating) {
         createMutation.mutate(data);
       } else if (isEditing && selectedItem) {
         updateMutation.mutate({ id: selectedItem.id, data });
-      }
-    } else {
-      // Collect form data for other sections
-      const formData = new FormData(document.getElementById('settings-form') as HTMLFormElement);
-      const data: any = {};
-      // Get basic fields
-      data.name = formData.get('name') as string;
-      data.description = formData.get('description') as string;
-      // Get section-specific fields
-      if (section === 'permissions') {
-        data.key = formData.get('email') as string; // Using email field for key
-        data.resourceId = formData.get('resourceId') as string;
-      } else if (section === 'countries') {
-        data.code = formData.get('code') as string;
-        data.currency = formData.get('currency') as string;
-      } else if (section === 'skills') {
-        data.type = formData.get('type') as string;
-      }
-      // Get status
-      const status = formData.get('status') as string;
-      if (status === 'inactive') {
-        data.isActive = false;
-      } else {
-        data.isActive = true;
-      }
-      if (isCreating) {
-        createMutation.mutate(data);
-      } else if (isEditing && selectedItem) {
-        updateMutation.mutate({ id: selectedItem.id, data });
-      }
     }
   };
 
@@ -509,194 +418,66 @@ export default function SettingsDrawer({
               </CardHeader>
               <CardContent className="p-6">
                 {section === 'users' ? (
-                  // User form using Shadcn/ui components with compact styling
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="name" className="text-sm font-medium text-gray-700">Name *</Label>
-                        <Input
-                          id="name"
-                          value={userForm.name}
-                          onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
-                          placeholder="Enter user name"
-                          className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
-                          required
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="email" className="text-sm font-medium text-gray-700">Email *</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          value={userForm.email}
-                          onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-                          placeholder="Enter email address"
-                          className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="password" className="text-sm font-medium text-gray-700">
-                        {isCreating ? 'Password *' : 'New Password (leave blank to keep current)'}
-                      </Label>
-                      <Input
-                        id="password"
-                        type="password"
-                        value={userForm.password}
-                        onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-                        placeholder="Enter password"
-                        className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
-                        required={isCreating}
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label className="text-sm font-medium text-gray-700">Roles</Label>
-                      <Popover open={rolesPopoverOpen} onOpenChange={setRolesPopoverOpen}>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            role="combobox"
-                            aria-expanded={rolesPopoverOpen}
-                            className="w-full justify-between h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50"
-                          >
-                            {userForm.roleIds.length > 0 
-                              ? `${userForm.roleIds.length} role${userForm.roleIds.length > 1 ? 's' : ''} selected`
-                              : rolesLoading 
-                                ? "Loading roles..."
-                                : "Select roles..."
-                            }
-                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-full p-0" align="start">
-                          <Command>
-                            <CommandInput placeholder="Search roles..." className="h-10" />
-                            <CommandEmpty>No roles found.</CommandEmpty>
-                            <CommandGroup className="max-h-60 overflow-auto">
-                              {rolesLoading ? (
-                                <CommandItem disabled className="py-3">
-                                  <Loader2 className="mr-3 h-4 w-4 animate-spin" />
-                                  Loading roles...
-                                </CommandItem>
-                              ) : rolesError ? (
-                                <CommandItem disabled className="py-3">
-                                  <span className="text-sm text-red-500">Error loading roles</span>
-                                </CommandItem>
-                              ) : ((rolesData as any)?.data?.roles && (rolesData as any).data.roles.length > 0) ? (
-                                (rolesData as any).data.roles.map((role: any) => {
-                                  const isSelected = userForm.roleIds.includes(role.id);
-                                  return (
-                                    <CommandItem
-                                      key={role.id}
-                                      value={role.name}
-                                      onSelect={() => {
-                                        if (isSelected) {
-                                          setUserForm({
-                                            ...userForm,
-                                            roleIds: userForm.roleIds.filter(id => id !== role.id)
-                                          });
-                                        } else {
-                                          setUserForm({
-                                            ...userForm,
-                                            roleIds: [...userForm.roleIds, role.id]
-                                          });
-                                        }
-                                      }}
-                                      className="py-3 cursor-pointer hover:bg-gray-50"
-                                    >
-                                      <Check
-                                        className={`mr-3 h-4 w-4 ${
-                                          isSelected ? "opacity-100 text-[#0d9488]" : "opacity-0"
-                                        }`}
-                                      />
-                                      <span className="text-sm font-medium">{role.name}</span>
-                                      <span className="text-xs text-gray-400 ml-2">({role.key})</span>
-                                    </CommandItem>
-                                  );
-                                })
-                              ) : (
-                                <CommandItem disabled className="py-3">
-                                  <span className="text-sm text-gray-500">No roles available</span>
-                                </CommandItem>
-                              )}
-                            </CommandGroup>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-
-                      {/* Selected Roles Display */}
-                      {userForm.roleIds.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mt-3">
-                          {userForm.roleIds.map((roleId) => {
-                            const role = (rolesData as any)?.data?.roles?.find((r: any) => r.id === roleId);
-                            return (
-                              <Badge
-                                key={roleId}
-                                variant="secondary"
-                                className="bg-[#0d9488] text-white text-sm px-3 py-1.5 rounded-full"
-                              >
-                                {role?.name || `Role ${roleId}`}
-                                {role?.key && (
-                                  <span className="ml-1 text-xs opacity-75">({role.key})</span>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() => setUserForm({
-                                    ...userForm,
-                                    roleIds: userForm.roleIds.filter(id => id !== roleId)
-                                  })}
-                                  className="ml-2 hover:text-red-200 transition-colors"
-                                >
-                                  ×
-                                </button>
-                              </Badge>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                    
-                    {isEditing && (
-                      <div className="flex items-center space-x-2 p-3 bg-gray-50 rounded-lg">
-                        <Switch
-                          id="isActive"
-                          checked={userForm.isActive}
-                          onCheckedChange={(checked) => setUserForm({ ...userForm, isActive: checked })}
-                        />
-                        <Label htmlFor="isActive" className="text-sm font-medium text-gray-700">Active</Label>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-                      <Button 
-                        variant="outline" 
-                        onClick={handleCancel} 
-                        className="h-10 px-6 text-sm border-gray-200 hover:bg-gray-50" 
-                        type="button"
-                      >
-                        Cancel
-                      </Button>
-                      <Button
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6 text-sm font-medium"
-                        onClick={handleSave}
-                        disabled={createMutation.isPending || updateMutation.isPending || !userForm.name || !userForm.email || (isCreating && !userForm.password)}
-                      >
-                        {createMutation.isPending || updateMutation.isPending ? (
-                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        ) : (
-                          <Save className="h-4 w-4 mr-2" />
-                        )}
-                        {isCreating ? 'Create' : 'Save Changes'}
-                      </Button>
-                    </div>
-                  </div>
+                  <UserForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedUser={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'roles' ? (
+                  <RoleForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedRole={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'permissions' ? (
+                  <PermissionForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedPermission={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'resources' ? (
+                  <ResourceForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedResource={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
                 ) : (
                   // Other sections form (compact implementation)
-                  <form id="settings-form" onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+                  <form id="settings-form" onSubmit={(e) => { 
+                    e.preventDefault(); 
+                    // Collect form data for other sections
+                    const formData = new FormData(e.currentTarget);
+                    const data: any = {};
+                    // Get basic fields
+                    data.name = formData.get('name') as string;
+                    data.description = formData.get('description') as string;
+                    // Get section-specific fields
+                    if (section === 'permissions') {
+                      data.key = formData.get('email') as string; // Using email field for key
+                      data.resourceId = formData.get('resourceId') as string;
+                    } else if (section === 'countries') {
+                      data.code = formData.get('code') as string;
+                      data.currency = formData.get('currency') as string;
+                    } else if (section === 'skills') {
+                      data.type = formData.get('type') as string;
+                    }
+                    // Get status
+                    const status = formData.get('status') as string;
+                    if (status === 'inactive') {
+                      data.isActive = false;
+                    } else {
+                      data.isActive = true;
+                    }
+                    handleSave(data);
+                  }}>
                     {section === 'permissions' ? (
                       // Special layout for permissions
                       <div className="space-y-4">

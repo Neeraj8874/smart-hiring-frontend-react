@@ -271,8 +271,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="true">Yes</SelectItem>
               <SelectItem value="false">No</SelectItem>
+              <SelectItem value="true">Yes</SelectItem>
             </SelectContent>
           </Select>
         </div>

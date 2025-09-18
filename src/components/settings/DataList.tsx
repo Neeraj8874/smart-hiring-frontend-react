@@ -42,7 +42,7 @@ const apiMapping: Record<string, () => Promise<any>> = {
 interface DataListProps {
   section: string;
   sectionTitle: string;
-  onEditItem: (item: any) => void;
+  onEditItem: (item: any, section: string) => void;
   onDeleteItem: (item: any) => void;
   onCreateItem: () => void;
   onViewAll: () => void;
@@ -237,7 +237,7 @@ export default function DataList({
                       variant="outline"
                       size="sm"
                       className="h-7 px-2 text-xs"
-                      onClick={() => onEditItem(item)}
+                      onClick={() => onEditItem(item, section)}
                     >
                       <Edit className="h-3 w-3 mr-1" />
                       Edit
