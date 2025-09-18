@@ -449,7 +449,8 @@ export default function JobsPage() {
     }
   };
 
-  const handleViewJD = () => {
+  const handleViewJD = (job: any) => {
+    setSelectedJob(job)
     if (!selectedJob?.descriptionUrl) {
       console.warn('No JD file URL available');
       return;
@@ -1012,10 +1013,14 @@ export default function JobsPage() {
                                 variant="outline"
                                 size="sm"
                                 onClick={() => {
-                                  if (selectedJob?.descriptionUrl) {
-                                    handleViewJD();
+                                  setSelectedJob(job);
+                                  if (job?.descriptionUrl) {
+                                    window.open(job.descriptionUrl, '_blank', 'noopener,noreferrer');
+                                  } else {
+                                    console.warn('No JD file URL available');
                                   }
                                 }}
+
                                 className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                               >
                                 <FileText className="h-3 w-3 mr-1" />
