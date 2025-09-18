@@ -1376,6 +1376,12 @@ export const candidatesAPI = {
       candidate_id: data.candidateId,
     });
   },
+  
+  getCandidateHistory: async(data: {candidateId: string}) =>{
+    return api.post('/api/candidates/candidate-job-history',{
+      candidate_id: data.candidateId,
+    })
+  }
 };
 
 // Admin API - matches actual backend endpoints

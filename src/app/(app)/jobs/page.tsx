@@ -287,13 +287,13 @@ export default function JobsPage() {
   const getCandidateId = (candidate: any) => {
     if (!candidate) return ''; // safe fallback
     const candidateData = candidate.candidate || candidate;
-    return candidateData?.id || '';
+    return candidateData?.candidateId || '';
   };
 
   const getCandidateJobId = (candidate: any) => {
     if (!candidate) return '';
     const candidateData = candidate.job || candidate;
-    return candidateData?.id || '';
+    return candidateData?.candidateId || '';
   };
 
 
@@ -314,7 +314,17 @@ export default function JobsPage() {
     enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
   });
 
+  const { data: candidateHistoryResponse } = useQuery({
+    queryKey: ["history", candidateId],
+    queryFn: () =>
+      candidatesAPI.getCandidateHistory({
+        candidateId: candidateId!
+      }),
+    // enabled: candidateId,
+  });
+
   const testResult = (testResultResponse as any)?.data?.result || [];
+  const candidateHistory = (candidateHistoryResponse as any)?.data || [];
 
   // Helper function to get data from API responses
   const getDataFromResponse = (response: unknown): unknown[] => {
@@ -1951,47 +1961,75 @@ export default function JobsPage() {
 
                 {candidateActiveTab === "testResults" && testResult && (
                   <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Test Results</h3>
+                    {/* Heading */}
+                    <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                      Test Results
+                      <span
+                        className={`font-semibold ${testResult.performance === "Pass"
+                          ? "text-green-600"
+                          : testResult.performance === "Fail"
+                            ? "text-red-600"
+                            : "text-gray-500"
+                          }`}
+                      >
+                        - {testResult.performance}
+                      </span>
+                    </h3>
+
                     <div className="space-y-3">
+                      {/* Score Card */}
                       <div className="bg-gray-50 rounded-lg p-4">
                         <div className="flex items-center justify-between mb-2">
-                          <h4 className="font-medium"> {testResult.name
-                            ? `SCORE : ${(testResult.name)} `
-                            : "Technical Assessment"}</h4>
+                          <h4 className="font-medium">
+                            {testResult.name || "Technical Assessment"}
+                          </h4>
+
+                          {/* Score with % */}
                           <div className="flex items-center gap-2">
                             <Star className="h-4 w-4 text-yellow-500" />
-                            <span className="font-semibold">
+                            <span
+                              className={`font-semibold ${testResult.performance === "Pass"
+                                ? "text-green-600"
+                                : testResult.performance === "Fail"
+                                  ? "text-red-600"
+                                  : "text-gray-500"
+                                }`}
+                            >
                               {testResult.status === "Completed"
-                                ? `SCORE : ${(testResult.score)} `
+                                ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
                                 : "N/A"}
                             </span>
                           </div>
                         </div>
 
+                        {/* Status */}
                         <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
                           <Clock className="h-3 w-3" />
                           {testResult.status === "Completed"
-                            ? "Completed"
+                            ? `Completed - 100%`
                             : "Test has not started"}
                         </div>
 
+                        {/* Progress Bar */}
                         <div className="w-full bg-gray-200 rounded-full h-2 relative">
                           <div
-                            className="bg-[#0d9488] h-2 rounded-full"
+                            className={`h-2 rounded-full ${testResult.performance === "Pass"
+                              ? "bg-green-600"
+                              : testResult.performance === "Fail"
+                                ? "bg-red-600"
+                                : "bg-gray-400"
+                              }`}
                             style={{
                               width:
                                 testResult.status === "Completed"
-                                  ? "100%"
+                                  ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
                                   : "0%",
                             }}
                           />
-                          <span className="absolute right-1 -top-5 text-xs font-medium text-gray-700">
-                            {testResult.status === "Completed" ? "100%" : "0%"}
-                          </span>
                         </div>
                       </div>
 
-                      {/* Links to reports if available */}
+                      {/* Report Links */}
                       <div className="flex gap-4 mt-3 text-sm">
                         {testResult.pdfReport && (
                           <a
@@ -2023,44 +2061,33 @@ export default function JobsPage() {
                 {candidateActiveTab === 'history' && (
                   <div className="mb-6">
                     <h3 className="text-lg font-semibold mb-3">Application History</h3>
-                    <div className="space-y-3">
-                      <div className="bg-gray-50 rounded-lg p-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="font-medium">{getJobTitle(selectedCandidate)}</h4>
-                            <p className="text-sm text-muted-foreground">Stage: Initial Review</p>
-                            <p className="text-sm text-muted-foreground flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {formatDate(selectedCandidate.appliedAt)}
-                            </p>
+                    <div className="space-y-4 divide-y divide-gray-200">
+                      {candidateHistory?.jobs?.map((job: any) => (
+                        <div className="bg-gray-50 rounded-lg p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="font-medium">{job.jobRole}</h4>
+                              <p className="text-sm text-muted-foreground">Stage: {job.stage}</p>
+                              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                                <Clock className="h-3 w-3" />
+                                {formatDate(job.candidateJobUpdatedAt)}
+                              </p>
+                            </div>
+                            {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
+                            <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                              selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                                selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                                  'bg-gray-100 text-gray-800 border-gray-200'
+                              }`}>
+                              {job.currentStatus || 'In process'}
+                            </Badge>
                           </div>
-                          {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
-                          <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                'bg-gray-100 text-gray-800 border-gray-200'
-                            }`}>
-                            {selectedCandidate.currentStatus?.status || 'In process'}
-                          </Badge>
                         </div>
-                      </div>
-
-                      {/* <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <h4 className="font-medium">Full Stack Developer</h4>
-                          <p className="text-sm text-muted-foreground">Stage: Technical Interview</p>
-                          <p className="text-sm text-muted-foreground flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            2023-12-10
-                          </p>
-                        </div>
-                        <Badge className="bg-gray-100 text-gray-800 border-gray-200">Rejected</Badge>
-                      </div>
-                    </div> */}
+                      ))}
                     </div>
                   </div>
                 )}
+
 
                 {/* Actions */}
                 <div className="flex gap-3 pt-4 border-t">

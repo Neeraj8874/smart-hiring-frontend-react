@@ -691,9 +691,9 @@ export default function DashboardPage() {
                         )}
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm">
+                    {/* <Button variant="ghost" size="sm">
                       <Eye className="h-4 w-4" />
-                    </Button>
+                    </Button> */}
                   </div>
                 ))}
               </div>
