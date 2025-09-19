@@ -350,7 +350,7 @@ export default function CreateJobPage() {
           benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined
         },
         generateJD: true,
-        jdTemplate: "basic"
+        jdTemplate: "ai"
       };
 
       const response = await jobsAPI.createWithJD(createJobPayload);
