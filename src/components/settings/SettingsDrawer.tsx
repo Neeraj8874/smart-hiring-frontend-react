@@ -246,7 +246,6 @@ export default function SettingsDrawer({
   const { notify } = useNotify();
 
 
- 
 
   // Reset states when drawer closes or props change
   useEffect(() => {
@@ -262,7 +261,7 @@ export default function SettingsDrawer({
       setIsEditing(propIsEditing);
       setIsCreating(propIsCreating);
       setSelectedItem(propSelectedItem);
-      
+
     }
   }, [isOpen, propIsEditing, propIsCreating, propSelectedItem, section]);
 
@@ -387,10 +386,10 @@ export default function SettingsDrawer({
   };
 
   const handleSave = (data: any) => {
-      if (isCreating) {
-        createMutation.mutate(data);
-      } else if (isEditing && selectedItem) {
-        updateMutation.mutate({ id: selectedItem.id, data });
+    if (isCreating) {
+      createMutation.mutate(data);
+    } else if (isEditing && selectedItem) {
+      updateMutation.mutate({ id: selectedItem.id, data });
     }
   };
 
@@ -405,7 +404,7 @@ export default function SettingsDrawer({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose} >
-      <SheetContent className="w-full sm:max-w-lg overflow-y-auto z-100">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto z-100">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <IconComponent className="h-5 w-5" />
@@ -455,50 +454,50 @@ export default function SettingsDrawer({
                     onSave={handleSave}
                     isLoading={createMutation.isPending || updateMutation.isPending}
                   />
-          ) : section === 'resources' ? (
-            <ResourceForm
-              isCreating={isCreating}
-              isEditing={isEditing}
-              selectedResource={selectedItem}
-              onSave={handleSave}
-              isLoading={createMutation.isPending || updateMutation.isPending}
-            />
-          ) : section === 'countries' ? (
-            <CountriesForm
-              isCreating={isCreating}
-              isEditing={isEditing}
-              selectedCountry={selectedItem}
-              onSave={handleSave}
-              isLoading={createMutation.isPending || updateMutation.isPending}
-            />
-          ) : section === 'skills' ? (
-            <SkillsForm
-              isCreating={isCreating}
-              isEditing={isEditing}
-              selectedSkill={selectedItem}
-              onSave={handleSave}
-              isLoading={createMutation.isPending || updateMutation.isPending}
-            />
-          ) : section === 'job-roles' ? (
-            <JobRolesForm
-              isCreating={isCreating}
-              isEditing={isEditing}
-              selectedJobRole={selectedItem}
-              onSave={handleSave}
-              isLoading={createMutation.isPending || updateMutation.isPending}
-            />
-          ) : section === 'benefits-perks' ? (
-            <BenefitsPerksForm
-              isCreating={isCreating}
-              isEditing={isEditing}
-              selectedBenefitPerk={selectedItem}
-              onSave={handleSave}
-              isLoading={createMutation.isPending || updateMutation.isPending}
-            />
-          ) : (
+                ) : section === 'resources' ? (
+                  <ResourceForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedResource={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'countries' ? (
+                  <CountriesForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedCountry={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'skills' ? (
+                  <SkillsForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedSkill={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'job-roles' ? (
+                  <JobRolesForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedJobRole={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : section === 'benefits-perks' ? (
+                  <BenefitsPerksForm
+                    isCreating={isCreating}
+                    isEditing={isEditing}
+                    selectedBenefitPerk={selectedItem}
+                    onSave={handleSave}
+                    isLoading={createMutation.isPending || updateMutation.isPending}
+                  />
+                ) : (
                   // Other sections form (compact implementation)
-                  <form id="settings-form" onSubmit={(e) => { 
-                    e.preventDefault(); 
+                  <form id="settings-form" onSubmit={(e) => {
+                    e.preventDefault();
                     // Collect form data for other sections
                     const formData = new FormData(e.currentTarget);
                     const data: any = {};
@@ -540,7 +539,7 @@ export default function SettingsDrawer({
                             required
                           />
                         </div>
-                        
+
                         <div className="space-y-2">
                           <Label htmlFor="resource" className="text-sm font-medium">
                             Resource *
@@ -569,7 +568,7 @@ export default function SettingsDrawer({
                             </SelectContent>
                           </Select>
                         </div>
-                        
+
                         <div className="space-y-2">
                           <Label htmlFor="description" className="text-sm font-medium">
                             Description
@@ -672,7 +671,7 @@ export default function SettingsDrawer({
                 )}
               </CardContent>
             </Card>
-            </>
+          </>
         </div>
 
         {/* Confirmation Dialog */}
