@@ -46,7 +46,6 @@ interface Project {
 interface Customer {
   id: string;
   name: string;
-  projects: Project[];
 }
 
 interface EmploymentType {
@@ -108,6 +107,7 @@ interface JobResult {
   country: Country;
   jobType: JobType;
   customer: Customer;
+  project: Project;
   totalPositions: number;
   employmentType: EmploymentType;
   workingCondition: WorkingCondition;
@@ -118,6 +118,10 @@ interface JobResult {
   totalApplied: number;
 }
 
+interface Project {
+  id: string;
+  name: string;
+}
 interface CandidateJob {
   id: string;
   candidateId: string;
@@ -192,10 +196,14 @@ interface CandidateResult {
       customer: {
         id: string;
         name: string;
-        projects: Array<{
-          id: string;
-          name: string;
-        }>;
+        // projects: Array<{
+        //   id: string;
+        //   name: string;
+        // }>;
+      };
+      project: {
+        id: string;
+        name: string;
       };
       jobType: {
         id: string;
@@ -323,9 +331,9 @@ const convertStatusFormat = (statuses: string[]): string[] => {
 // Helper function to get status badge variant and color
 const getStatusBadgeStyle = (status: string | undefined) => {
   if (!status) return { variant: "secondary" as const, className: "bg-gray-100 text-gray-800" };
-  
+
   const formattedStatus = formatStatus(status).toLowerCase();
-  
+
   if (formattedStatus.includes('test completed') || formattedStatus.includes('offer accepted')) {
     return { variant: "default" as const, className: "bg-green-100 text-green-800 border-green-200" };
   } else if (formattedStatus.includes('test sent')) {
@@ -380,7 +388,7 @@ const fetchCandidateReports = async (params: {
     maxSalary: params.maxSalary || null,
     isTestRequired: params.isTestRequired
   };
-  
+
   try {
     const data = await api.post<CandidateReportResponse>('/api/reports/candidates', requestBody);
     return data;
@@ -421,7 +429,7 @@ const fetchJobReports = async (params: {
     skillIds: params.skillIds || [],
     skillLevelIds: params.skillLevelIds || []
   };
-  
+
   try {
     const data = await api.post<JobReportResponse>('/api/reports/jobs', requestBody);
     return data;
@@ -438,7 +446,7 @@ export default function ReportsPage() {
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('');
 
-  
+
   // Filter states for Job Reports
   const [jobRoleFilter, setJobRoleFilter] = useState<string[]>([]);
   const [customerFilter, setCustomerFilter] = useState<string[]>([]);
@@ -449,23 +457,23 @@ export default function ReportsPage() {
   const [qualificationFilter, setQualificationFilter] = useState<string[]>([]);
   const [skillFilter, setSkillFilter] = useState<string[]>([]);
   const [skillLevelFilter, setSkillLevelFilter] = useState<string[]>([]);
-  
+
   // Filter states for Candidate Reports
   const [candidateCustomerFilter, setCandidateCustomerFilter] = useState<string[]>([]);
   const [candidateStatusFilter, setCandidateStatusFilter] = useState<string[]>([]);
   const [candidateProjectFilter, setCandidateProjectFilter] = useState<string[]>([]);
   const [candidateWorkTypeFilter, setCandidateWorkTypeFilter] = useState<string[]>([]);
-  
+
   // Filter states for Candidate Score Reports
   const [scoreJobRoleFilter, setScoreJobRoleFilter] = useState<string[]>([]);
   const [scoreCustomerFilter, setScoreCustomerFilter] = useState<string[]>([]);
   const [scoreStatusFilter, setScoreStatusFilter] = useState<string[]>([]);
   const [scoreTestStatusFilter, setScoreTestStatusFilter] = useState<string[]>([]);
-  
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
-  
+
   // Export state
   const [isExporting, setIsExporting] = useState(false);
   const [isJobExporting, setIsJobExporting] = useState(false);
@@ -536,16 +544,16 @@ export default function ReportsPage() {
     if (Array.isArray(data)) return data;
     return [];
   })();
-    
-    
+
+
   const customers: any[] = (() => {
     const data = customersResponse?.data;
     if (Array.isArray(data?.items)) return data.items;
     if (Array.isArray(data)) return data;
     return [];
   })();
-    
-    
+
+
   const jobTypes: any[] = (() => {
     const data = jobTypesResponse?.data as any;
     if (Array.isArray(data?.items)) return data.items;
@@ -604,7 +612,7 @@ export default function ReportsPage() {
   // Auto-fetch data when switching to specific tabs
   useEffect(() => {
     if (isClient) {
-      
+
       // Reset pagination when switching tabs
       setCurrentPage(1);
     }
@@ -660,7 +668,7 @@ export default function ReportsPage() {
   const candidateTestReportsQuery = useQuery({
     queryKey: ['candidate-test-reports', searchQuery, currentPage, pageSize, scoreJobRoleFilter, scoreCustomerFilter, scoreTestStatusFilter, scoreStatusFilter],
     queryFn: async () => {
-      
+
       // Use POST request with request body as per your API example
       const convertStatusFormat = (statuses: string[]): string[] => {
         return statuses.map(status => status.replace(/\s+/g, '_'));
@@ -675,8 +683,8 @@ export default function ReportsPage() {
         statuses: scoreStatusFilter.length > 0 ? scoreStatusFilter : [],
         passes: '',
       };
-      
-      
+
+
       try {
         const response = await api.post<{
           success: boolean;
@@ -720,7 +728,7 @@ export default function ReportsPage() {
           message: string;
           error: Record<string, unknown>;
         }>('/api/reports/candidate-test/', requestBody);
-        
+
         return response;
       } catch (error) {
         console.error('Error fetching candidate test reports:', error);
@@ -738,7 +746,7 @@ export default function ReportsPage() {
     setSearchQuery('');
     setCurrentPage(1);
 
-    
+
     // Clear Job Reports filters
     setJobRoleFilter([]);
     setCustomerFilter([]);
@@ -749,13 +757,13 @@ export default function ReportsPage() {
     setQualificationFilter([]);
     setSkillFilter([]);
     setSkillLevelFilter([]);
-    
+
     // Clear Candidate Reports filters
     setCandidateCustomerFilter([]);
     setCandidateStatusFilter([]);
     setCandidateProjectFilter([]);
     setCandidateWorkTypeFilter([]);
-    
+
     // Clear Candidate Score Reports filters
     setScoreJobRoleFilter([]);
     setScoreCustomerFilter([]);
@@ -778,13 +786,13 @@ export default function ReportsPage() {
   const handleExportCSV = async () => {
     try {
       setIsExporting(true);
-      
+
       // Get current filters/search from the table state
       const currentFilters = {
         search: searchQuery || undefined,
         // Add other filters as needed based on your current implementation
       };
-      
+
       // Build query string from current filters
       const queryParams = new URLSearchParams();
       Object.entries(currentFilters).forEach(([key, value]) => {
@@ -792,26 +800,26 @@ export default function ReportsPage() {
           queryParams.append(key, value);
         }
       });
-      
+
       // Make API call to export endpoint
-      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;      
+      const endpoint = `/api/reports/candidates/export?${queryParams.toString()}`;
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
         },
       });
-      
+
       if (!response.ok) {
         throw new Error(`Export failed: ${response.status} ${response.statusText}`);
       }
-      
+
       // Get filename from response headers or create default
       const contentDisposition = response.headers.get('Content-Disposition');
-      const filename = contentDisposition 
+      const filename = contentDisposition
         ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
         : `candidates_export_${new Date().toISOString().split('T')[0]}.csv`;
-      
+
       // Convert response to blob and download
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -822,7 +830,7 @@ export default function ReportsPage() {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
     } catch (error) {
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export CSV. Please try again.');
@@ -835,13 +843,13 @@ export default function ReportsPage() {
   const handleJobExportCSV = async () => {
     try {
       setIsJobExporting(true);
-      
+
       // Get current filters/search from the table state
       const currentFilters = {
         search: searchQuery || undefined,
         // Add other filters as needed based on your current implementation
       };
-      
+
       // Build query string from current filters
       const queryParams = new URLSearchParams();
       Object.entries(currentFilters).forEach(([key, value]) => {
@@ -849,27 +857,27 @@ export default function ReportsPage() {
           queryParams.append(key, value);
         }
       });
-      
+
       // Make API call to export endpoint
       const endpoint = `/api/reports/jobs/export?${queryParams.toString()}`;
-      
+
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
         },
       });
-      
+
       if (!response.ok) {
         throw new Error(`Export failed: ${response.status} ${response.statusText}`);
       }
-      
+
       // Get filename from response headers or create default
       const contentDisposition = response.headers.get('Content-Disposition');
-      const filename = contentDisposition 
+      const filename = contentDisposition
         ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
         : `jobs_export_${new Date().toISOString().split('T')[0]}.csv`;
-      
+
       // Convert response to blob and download
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -880,9 +888,9 @@ export default function ReportsPage() {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
       // Show success message (you can replace this with your toast/notification system)
-      
+
     } catch (error) {
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export jobs CSV. Please try again.');
@@ -895,7 +903,7 @@ export default function ReportsPage() {
   const handleEvaluationExportCSV = async () => {
     try {
       setIsEvaluationExporting(true);
-      
+
       // Get current filters/search from the table state
       const currentFilters = {
         search: searchQuery || undefined,
@@ -904,7 +912,7 @@ export default function ReportsPage() {
         testStatuses: scoreTestStatusFilter.length > 0 ? scoreTestStatusFilter.map(status => status.replace(/\s+/g, '_')) : undefined,
         statuses: scoreStatusFilter.length > 0 ? scoreStatusFilter : undefined,
       };
-      
+
       // Build query string from current filters
       const queryParams = new URLSearchParams();
       Object.entries(currentFilters).forEach(([key, value]) => {
@@ -914,27 +922,27 @@ export default function ReportsPage() {
           queryParams.append(key, value);
         }
       });
-      
+
       // Make API call to export endpoint
       const endpoint = `/api/reports/candidate-test/export-csv?${queryParams.toString()}`;
-      
+
       const response = await fetch(`${getBaseUrl()}${endpoint}`, {
         method: 'GET',
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('vrize_token') || ''}`,
         },
       });
-      
+
       if (!response.ok) {
         throw new Error(`Export failed: ${response.status} ${response.statusText}`);
       }
-      
+
       // Get filename from response headers or create default
       const contentDisposition = response.headers.get('Content-Disposition');
-      const filename = contentDisposition 
+      const filename = contentDisposition
         ? contentDisposition.split('filename=')[1]?.replace(/"/g, '')
         : `evaluation_reports_export_${new Date().toISOString().split('T')[0]}.csv`;
-      
+
       // Convert response to blob and download
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
@@ -945,7 +953,7 @@ export default function ReportsPage() {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      
+
     } catch (error) {
       // Show error message (you can replace this with your toast/notification system)
       alert('Failed to export evaluation reports CSV. Please try again.');
@@ -971,13 +979,13 @@ export default function ReportsPage() {
             ...skillFilter.map(id => ({ type: 'Skill', value: skills.find(s => s.id === id)?.name || id, onRemove: () => setSkillFilter(skillFilter.filter(f => f !== id)) })),
             ...skillLevelFilter.map(id => ({ type: 'Skill Level', value: skillLevels.find(s => s.id === id)?.name || id, onRemove: () => setSkillLevelFilter(skillLevelFilter.filter(f => f !== id)) })),
           ];
-         case 'candidate-reports':
-           return [
-             ...candidateCustomerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setCandidateCustomerFilter(candidateCustomerFilter.filter(f => f !== id)) })),
-             ...candidateStatusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setCandidateStatusFilter(candidateStatusFilter.filter(f => f !== status)) })),
-             ...candidateProjectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setCandidateProjectFilter(candidateProjectFilter.filter(f => f !== id)) })),
-             ...candidateWorkTypeFilter.map(workType => ({ type: 'WorkType', value: workType, onRemove: () => setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(f => f !== workType)) }))
-           ];
+        case 'candidate-reports':
+          return [
+            ...candidateCustomerFilter.map(id => ({ type: 'Customer', value: customers.find(c => c.id === id)?.name || id, onRemove: () => setCandidateCustomerFilter(candidateCustomerFilter.filter(f => f !== id)) })),
+            ...candidateStatusFilter.map(status => ({ type: 'Status', value: status, onRemove: () => setCandidateStatusFilter(candidateStatusFilter.filter(f => f !== status)) })),
+            ...candidateProjectFilter.map(id => ({ type: 'Project', value: projects.find(p => p.id === id)?.name || id, onRemove: () => setCandidateProjectFilter(candidateProjectFilter.filter(f => f !== id)) })),
+            ...candidateWorkTypeFilter.map(workType => ({ type: 'WorkType', value: workType, onRemove: () => setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(f => f !== workType)) }))
+          ];
         case 'candidate-score':
           return [
             ...scoreJobRoleFilter.map(id => ({ type: 'Job Role', value: jobRoles.find(r => r.id === id)?.name || id, onRemove: () => setScoreJobRoleFilter(scoreJobRoleFilter.filter(f => f !== id)) })),
@@ -1007,7 +1015,7 @@ export default function ReportsPage() {
             Clear All
           </Button>
         </div>
-        
+
         {/* Search and Quick Filters Row */}
         <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 mb-3">
           <div className="relative flex-1 sm:flex-none sm:w-64">
@@ -1032,8 +1040,8 @@ export default function ReportsPage() {
                     {jobRoleFilter.length === 0
                       ? "Job Role"
                       : jobRoleFilter.length === 1
-                      ? jobRoles.find((role) => role.id === jobRoleFilter[0])?.name
-                      : `${jobRoleFilter.length} selected`}
+                        ? jobRoles.find((role) => role.id === jobRoleFilter[0])?.name
+                        : `${jobRoleFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1055,7 +1063,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={jobRoleFilter.includes(role.id)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{role.name}</span>
                         </div>
@@ -1079,8 +1087,8 @@ export default function ReportsPage() {
                     {customerFilter.length === 0
                       ? "Customer"
                       : customerFilter.length === 1
-                      ? customers.find((customer) => customer.id === customerFilter[0])?.name
-                      : `${customerFilter.length} selected`}
+                        ? customers.find((customer) => customer.id === customerFilter[0])?.name
+                        : `${customerFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1102,7 +1110,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={customerFilter.includes(customer.id)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{customer.name}</span>
                         </div>
@@ -1126,8 +1134,8 @@ export default function ReportsPage() {
                     {jobTypeFilter.length === 0
                       ? "Job Type"
                       : jobTypeFilter.length === 1
-                      ? jobTypeFilter[0]
-                      : `${jobTypeFilter.length} selected`}
+                        ? jobTypeFilter[0]
+                        : `${jobTypeFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1149,7 +1157,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={jobTypeFilter.includes(jobType)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{jobType}</span>
                         </div>
@@ -1169,8 +1177,8 @@ export default function ReportsPage() {
                     {statusFilter.length === 0
                       ? "Status"
                       : statusFilter.length === 1
-                      ? statusFilter[0]
-                      : `${statusFilter.length} selected`}
+                        ? statusFilter[0]
+                        : `${statusFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1192,7 +1200,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={statusFilter.includes(status)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{status}</span>
                         </div>
@@ -1212,8 +1220,8 @@ export default function ReportsPage() {
                     {projectFilter.length === 0
                       ? "Project"
                       : projectFilter.length === 1
-                      ? projects.find((project) => project.id === projectFilter[0])?.name
-                      : `${projectFilter.length} selected`}
+                        ? projects.find((project) => project.id === projectFilter[0])?.name
+                        : `${projectFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1235,7 +1243,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={projectFilter.includes(project.id)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{project.name}</span>
                         </div>
@@ -1254,193 +1262,193 @@ export default function ReportsPage() {
 
 
 
-                </>
+              </>
             </>
           )}
 
-           {reportType === 'candidate-reports' && (
-             <>
-               <Popover>
-                 <PopoverTrigger asChild>
-                   <Button
-                     variant="outline"
-                     role="combobox"
-                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
-                   >
-                     {candidateCustomerFilter.length === 0
-                       ? "Customer"
-                       : candidateCustomerFilter.length === 1
-                       ? customers.find((customer) => customer.id === candidateCustomerFilter[0])?.name
-                       : `${candidateCustomerFilter.length} selected`}
-                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                   </Button>
-                 </PopoverTrigger>
-                 <PopoverContent className="w-[200px] p-0">
-                   <Command>
-                     <CommandInput placeholder="Search customers..." />
-                     <CommandGroup>
-                       {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
-                         <div
-                           key={customer.id}
-                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                           onClick={() => {
-                             if (candidateCustomerFilter.includes(customer.id)) {
-                               setCandidateCustomerFilter(candidateCustomerFilter.filter(id => id !== customer.id));
-                             } else {
-                               setCandidateCustomerFilter([...candidateCustomerFilter, customer.id]);
-                             }
-                           }}
-                         >
-                           <Checkbox
-                             checked={candidateCustomerFilter.includes(customer.id)}
-                             onChange={() => {}}
-                           />
-                           <span className="text-sm">{customer.name}</span>
-                         </div>
-                       )) : (
-                         <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                           No customers available
-                         </div>
-                       )}
-                     </CommandGroup>
-                   </Command>
-                 </PopoverContent>
-               </Popover>
+          {reportType === 'candidate-reports' && (
+            <>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {candidateCustomerFilter.length === 0
+                      ? "Customer"
+                      : candidateCustomerFilter.length === 1
+                        ? customers.find((customer) => customer.id === candidateCustomerFilter[0])?.name
+                        : `${candidateCustomerFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search customers..." />
+                    <CommandGroup>
+                      {Array.isArray(customers) && customers.length > 0 ? customers.map((customer) => (
+                        <div
+                          key={customer.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (candidateCustomerFilter.includes(customer.id)) {
+                              setCandidateCustomerFilter(candidateCustomerFilter.filter(id => id !== customer.id));
+                            } else {
+                              setCandidateCustomerFilter([...candidateCustomerFilter, customer.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={candidateCustomerFilter.includes(customer.id)}
+                            onChange={() => { }}
+                          />
+                          <span className="text-sm">{customer.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No customers available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
 
-               <Popover>
-                 <PopoverTrigger asChild>
-                   <Button
-                     variant="outline"
-                     role="combobox"
-                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
-                   >
-                     {candidateStatusFilter.length === 0
-                       ? "Status"
-                       : candidateStatusFilter.length === 1
-                       ? candidateStatusFilter[0]
-                       : `${candidateStatusFilter.length} selected`}
-                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                   </Button>
-                 </PopoverTrigger>
-                 <PopoverContent className="w-[200px] p-0">
-                   <Command>
-                     <CommandInput placeholder="Search statuses..." />
-                     <CommandGroup>
-                       {["APPLIED", "TEST SENT", "TEST COMPLETED", "TEST PASSED", "TEST FAILED", "HIRED", "OFFER SENT", "OFFER ACCEPTED", "OFFER DECLINED", "REJECTED", "ON HOLD", "CLOSED"].map((status) => (
-                         <div
-                           key={status}
-                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                           onClick={() => {
-                             if (candidateStatusFilter.includes(status)) {
-                               setCandidateStatusFilter(candidateStatusFilter.filter(s => s !== status));
-                             } else {
-                               setCandidateStatusFilter([...candidateStatusFilter, status]);
-                             }
-                           }}
-                         >
-                           <Checkbox
-                             checked={candidateStatusFilter.includes(status)}
-                             onChange={() => {}}
-                           />
-                           <span className="text-sm">{status}</span>
-                         </div>
-                       ))}
-                     </CommandGroup>
-                   </Command>
-                 </PopoverContent>
-               </Popover>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {candidateStatusFilter.length === 0
+                      ? "Status"
+                      : candidateStatusFilter.length === 1
+                        ? candidateStatusFilter[0]
+                        : `${candidateStatusFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search statuses..." />
+                    <CommandGroup>
+                      {["APPLIED", "TEST SENT", "TEST COMPLETED", "TEST PASSED", "TEST FAILED", "HIRED", "OFFER SENT", "OFFER ACCEPTED", "OFFER DECLINED", "REJECTED", "ON HOLD", "CLOSED"].map((status) => (
+                        <div
+                          key={status}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (candidateStatusFilter.includes(status)) {
+                              setCandidateStatusFilter(candidateStatusFilter.filter(s => s !== status));
+                            } else {
+                              setCandidateStatusFilter([...candidateStatusFilter, status]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={candidateStatusFilter.includes(status)}
+                            onChange={() => { }}
+                          />
+                          <span className="text-sm">{status}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
 
-               <Popover>
-                 <PopoverTrigger asChild>
-                   <Button
-                     variant="outline"
-                     role="combobox"
-                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
-                   >
-                     {candidateProjectFilter.length === 0
-                       ? "Project"
-                       : candidateProjectFilter.length === 1
-                       ? projects.find((project) => project.id === candidateProjectFilter[0])?.name
-                       : `${candidateProjectFilter.length} selected`}
-                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                   </Button>
-                 </PopoverTrigger>
-                 <PopoverContent className="w-[200px] p-0">
-                   <Command>
-                     <CommandInput placeholder="Search projects..." />
-                     <CommandGroup>
-                       {Array.isArray(projects) && projects.length > 0 ? projects.map((project) => (
-                         <div
-                           key={project.id}
-                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                           onClick={() => {
-                             if (candidateProjectFilter.includes(project.id)) {
-                               setCandidateProjectFilter(candidateProjectFilter.filter(id => id !== project.id));
-                             } else {
-                               setCandidateProjectFilter([...candidateProjectFilter, project.id]);
-                             }
-                           }}
-                         >
-                           <Checkbox
-                             checked={candidateProjectFilter.includes(project.id)}
-                             onChange={() => {}}
-                           />
-                           <span className="text-sm">{project.name}</span>
-                         </div>
-                       )) : (
-                         <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                           No projects available
-                         </div>
-                       )}
-                     </CommandGroup>
-                   </Command>
-                 </PopoverContent>
-               </Popover>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {candidateProjectFilter.length === 0
+                      ? "Project"
+                      : candidateProjectFilter.length === 1
+                        ? projects.find((project) => project.id === candidateProjectFilter[0])?.name
+                        : `${candidateProjectFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search projects..." />
+                    <CommandGroup>
+                      {Array.isArray(projects) && projects.length > 0 ? projects.map((project) => (
+                        <div
+                          key={project.id}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (candidateProjectFilter.includes(project.id)) {
+                              setCandidateProjectFilter(candidateProjectFilter.filter(id => id !== project.id));
+                            } else {
+                              setCandidateProjectFilter([...candidateProjectFilter, project.id]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={candidateProjectFilter.includes(project.id)}
+                            onChange={() => { }}
+                          />
+                          <span className="text-sm">{project.name}</span>
+                        </div>
+                      )) : (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          No projects available
+                        </div>
+                      )}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
 
-               <Popover>
-                 <PopoverTrigger asChild>
-                   <Button
-                     variant="outline"
-                     role="combobox"
-                     className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
-                   >
-                     {candidateWorkTypeFilter.length === 0
-                       ? "WorkType"
-                       : candidateWorkTypeFilter.length === 1
-                       ? candidateWorkTypeFilter[0]
-                       : `${candidateWorkTypeFilter.length} selected`}
-                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                   </Button>
-                 </PopoverTrigger>
-                 <PopoverContent className="w-[200px] p-0">
-                   <Command>
-                     <CommandInput placeholder="Search work types..." />
-                     <CommandGroup>
-                       {["Flexible", "OnSite", "Hybrid", "Remote"].map((workType) => (
-                         <div
-                           key={workType}
-                           className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
-                           onClick={() => {
-                             if (candidateWorkTypeFilter.includes(workType)) {
-                               setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(type => type !== workType));
-                             } else {
-                               setCandidateWorkTypeFilter([...candidateWorkTypeFilter, workType]);
-                             }
-                           }}
-                         >
-                           <Checkbox
-                             checked={candidateWorkTypeFilter.includes(workType)}
-                             onChange={() => {}}
-                           />
-                           <span className="text-sm">{workType}</span>
-                         </div>
-                       ))}
-                     </CommandGroup>
-                   </Command>
-                 </PopoverContent>
-               </Popover>
-             </>
-           )}
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    role="combobox"
+                    className="w-full sm:w-auto min-w-[120px] h-8 justify-between"
+                  >
+                    {candidateWorkTypeFilter.length === 0
+                      ? "WorkType"
+                      : candidateWorkTypeFilter.length === 1
+                        ? candidateWorkTypeFilter[0]
+                        : `${candidateWorkTypeFilter.length} selected`}
+                    <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[200px] p-0">
+                  <Command>
+                    <CommandInput placeholder="Search work types..." />
+                    <CommandGroup>
+                      {["Flexible", "OnSite", "Hybrid", "Remote"].map((workType) => (
+                        <div
+                          key={workType}
+                          className="flex items-center space-x-2 px-2 py-1.5 cursor-pointer hover:bg-accent"
+                          onClick={() => {
+                            if (candidateWorkTypeFilter.includes(workType)) {
+                              setCandidateWorkTypeFilter(candidateWorkTypeFilter.filter(type => type !== workType));
+                            } else {
+                              setCandidateWorkTypeFilter([...candidateWorkTypeFilter, workType]);
+                            }
+                          }}
+                        >
+                          <Checkbox
+                            checked={candidateWorkTypeFilter.includes(workType)}
+                            onChange={() => { }}
+                          />
+                          <span className="text-sm">{workType}</span>
+                        </div>
+                      ))}
+                    </CommandGroup>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </>
+          )}
 
           {reportType === 'candidate-score' && (
             <>
@@ -1454,8 +1462,8 @@ export default function ReportsPage() {
                     {scoreJobRoleFilter.length === 0
                       ? "Job Role"
                       : scoreJobRoleFilter.length === 1
-                      ? jobRoles.find((role) => role.id === scoreJobRoleFilter[0])?.name
-                      : `${scoreJobRoleFilter.length} selected`}
+                        ? jobRoles.find((role) => role.id === scoreJobRoleFilter[0])?.name
+                        : `${scoreJobRoleFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1477,7 +1485,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={scoreJobRoleFilter.includes(role.id)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{role.name}</span>
                         </div>
@@ -1501,8 +1509,8 @@ export default function ReportsPage() {
                     {scoreCustomerFilter.length === 0
                       ? "Customer"
                       : scoreCustomerFilter.length === 1
-                      ? customers.find((customer) => customer.id === scoreCustomerFilter[0])?.name
-                      : `${scoreCustomerFilter.length} selected`}
+                        ? customers.find((customer) => customer.id === scoreCustomerFilter[0])?.name
+                        : `${scoreCustomerFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1524,7 +1532,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={scoreCustomerFilter.includes(customer.id)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{customer.name}</span>
                         </div>
@@ -1548,8 +1556,8 @@ export default function ReportsPage() {
                     {scoreStatusFilter.length === 0
                       ? "Status"
                       : scoreStatusFilter.length === 1
-                      ? scoreStatusFilter[0]
-                      : `${scoreStatusFilter.length} selected`}
+                        ? scoreStatusFilter[0]
+                        : `${scoreStatusFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1571,7 +1579,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={scoreStatusFilter.includes(status)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{status}</span>
                         </div>
@@ -1591,8 +1599,8 @@ export default function ReportsPage() {
                     {scoreTestStatusFilter.length === 0
                       ? "Test Status"
                       : scoreTestStatusFilter.length === 1
-                      ? scoreTestStatusFilter[0]
-                      : `${scoreTestStatusFilter.length} selected`}
+                        ? scoreTestStatusFilter[0]
+                        : `${scoreTestStatusFilter.length} selected`}
                     <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
@@ -1614,7 +1622,7 @@ export default function ReportsPage() {
                         >
                           <Checkbox
                             checked={scoreTestStatusFilter.includes(testStatus)}
-                            onChange={() => {}}
+                            onChange={() => { }}
                           />
                           <span className="text-sm">{testStatus}</span>
                         </div>
@@ -1668,7 +1676,7 @@ export default function ReportsPage() {
   // Render Job Reports with new structure
   const renderJobReports = () => {
     const { isLoading, error, data, isError } = jobReportsQuery;
-    
+
     if (isLoading) {
       return (
         <div className="flex items-center justify-center py-8">
@@ -1697,77 +1705,75 @@ export default function ReportsPage() {
     }
 
     const results = data.data.results;
-    
-             return (
-           <>
-             <div className="rounded-lg border border-border bg-card shadow-sm">
-               <div className="overflow-hidden">
-                 <Table>
-                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                     <TableRow className="hover:bg-transparent">
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
+
+    return (
+      <>
+        <div className="rounded-lg border border-border bg-card shadow-sm">
+          <div className="overflow-hidden">
+            <Table>
+              <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Type</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
 
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Positions</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Total Candidate</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
-                     </TableRow>
-                   </TableHeader>
-                   <TableBody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {results.map((job: JobResult, index: number) => {
 
                   return (
-                       <TableRow 
-                      key={job.id} 
-                         className={cn(
-                           "hover:bg-muted/50 transition-colors",
-                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                         )}
-                       >
-                         <TableCell className="text-gray-600 px-4 py-2">
+                    <TableRow
+                      key={job.id}
+                      className={cn(
+                        "hover:bg-muted/50 transition-colors",
+                        index % 2 === 0 ? "bg-muted/20" : "bg-background"
+                      )}
+                    >
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {job.jobRole?.name || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {job.jobType?.name || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {job.customer?.name || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                        {job.customer?.projects && job.customer.projects.length > 0 
-                          ? job.customer.projects.map((project: any) => project.name).join(', ')
-                          : 'N/A'
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
+                        {job.project?.name || 'N/A'
                         }
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalPositions || 0}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {job.totalApplied || 0}
-                         </TableCell>
-                         <TableCell className="px-4 py-2">
-                           <Badge variant="outline" className="border-primary/20 text-primary">
+                      </TableCell>
+                      <TableCell className="px-4 py-2">
+                        <Badge variant="outline" className="border-primary/20 text-primary">
                           {formatStatus(job.currentStatus?.status)}
-                           </Badge>
-                         </TableCell>
-                       </TableRow>
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-                   </TableBody>
-                 </Table>
-               </div>
-             </div>
-             {renderPagination(data.data)}
-           </>
-         );
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+        {renderPagination(data.data)}
+      </>
+    );
   };
 
   // Render Candidate Reports with new structure
   const renderCandidateReports = () => {
     const { isLoading, error, data, isError } = candidateReportsQuery;
-    
+
     if (isLoading) {
       return (
         <div className="flex items-center justify-center py-8">
@@ -1796,75 +1802,72 @@ export default function ReportsPage() {
     }
 
     const results = data.data.results;
-    
-             return (
-           <>
-             <div className="rounded-lg border border-border bg-card shadow-sm">
-               <div className="overflow-hidden">
-                 <Table>
-                   <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                     <TableRow className="hover:bg-transparent">
+
+    return (
+      <>
+        <div className="rounded-lg border border-border bg-card shadow-sm">
+          <div className="overflow-hidden">
+            <Table>
+              <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
+                <TableRow className="hover:bg-transparent">
                   <TableHead className="font-semibold text-foreground px-4 py-3">Candidate Name</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
-                       <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Project</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">WorkType</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Test Status</TableHead>
-                     </TableRow>
-                   </TableHeader>
-                   <TableBody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
 
                 {results.map((candidate: any, index: number) => {
                   const firstApplication = candidate.applications?.[0];
-                  
+
                   return (
-                       <TableRow 
-                      key={candidate.id} 
-                         className={cn(
-                           "hover:bg-muted/50 transition-colors",
-                           index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                         )}
-                       >
-                         <TableCell className="text-gray-600 px-4 py-2">
+                    <TableRow
+                      key={candidate.id}
+                      className={cn(
+                        "hover:bg-muted/50 transition-colors",
+                        index % 2 === 0 ? "bg-muted/20" : "bg-background"
+                      )}
+                    >
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {`${candidate.firstName || ''} ${candidate.lastName || ''}`.trim() || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
                         {candidate.email || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
 
                         {firstApplication?.job?.customer?.name || 'N/A'}
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
-                        {firstApplication?.job?.customer?.projects && firstApplication.job.customer.projects.length > 0 
-                          ? firstApplication.job.customer.projects.map((project: any) => project.name).join(', ')
-                          : 'N/A'
-                        }
-                         </TableCell>
-                         <TableCell className="text-gray-600 px-4 py-2">
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
+                        {firstApplication?.job?.projects?.name || 'N/A'}
+                      </TableCell>
+                      <TableCell className="text-gray-600 px-4 py-2">
 
                         {firstApplication?.job?.jobType?.name || 'N/A'}
-                         </TableCell>
-                         <TableCell className="px-4 py-2">
-                           <Badge 
+                      </TableCell>
+                      <TableCell className="px-4 py-2">
+                        <Badge
 
-                             variant={getStatusBadgeStyle(firstApplication?.currentStatus?.status).variant}
-                             className={getStatusBadgeStyle(firstApplication?.currentStatus?.status).className}
-                           >
+                          variant={getStatusBadgeStyle(firstApplication?.currentStatus?.status).variant}
+                          className={getStatusBadgeStyle(firstApplication?.currentStatus?.status).className}
+                        >
 
                           {formatStatus(firstApplication?.currentStatus?.status)}
-                           </Badge>
-                         </TableCell>
-                       </TableRow>
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-                   </TableBody>
-                 </Table>
-               </div>
-             </div>
-             {renderPagination(data.data)}
-           </>
-         );
+              </TableBody>
+            </Table>
+          </div>
+        </div>
+        {renderPagination(data.data)}
+      </>
+    );
   };
 
 
@@ -1907,41 +1910,41 @@ export default function ReportsPage() {
 
     const reports = data.data.reports;
 
-     return (
-       <>
-         <div className="rounded-lg border border-border bg-card shadow-sm">
-           <div className="overflow-hidden">
-             <Table>
-               <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
-                 <TableRow className="hover:bg-transparent">
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
+    return (
+      <>
+        <div className="rounded-lg border border-border bg-card shadow-sm">
+          <div className="overflow-hidden">
+            <Table>
+              <TableHeader className="sticky top-0 bg-green-100 backdrop-blur-sm border-b border-border shadow-sm">
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Full Name</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Email</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Job Role</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Customer</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Test Taken</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Status</TableHead>
                   <TableHead className="font-semibold text-foreground px-4 py-3">Test Status</TableHead>
-                   <TableHead className="font-semibold text-foreground px-4 py-3">Test Reports</TableHead>
-                 </TableRow>
-               </TableHeader>
-               <TableBody>
+                  <TableHead className="font-semibold text-foreground px-4 py-3">Test Reports</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
 
                 {reports.map((report: CandidateTestReport, index: number) => (
-                   <TableRow 
+                  <TableRow
 
-                    key={report.candidateTestReportId} 
-                     className={cn(
-                       "hover:bg-muted/50 transition-colors",
-                       index % 2 === 0 ? "bg-muted/20" : "bg-background"
-                     )}
-                   >
+                    key={report.candidateTestReportId}
+                    className={cn(
+                      "hover:bg-muted/50 transition-colors",
+                      index % 2 === 0 ? "bg-muted/20" : "bg-background"
+                    )}
+                  >
 
                     <TableCell className="text-gray-600 px-4 py-2">{report.fullName}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.email}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.jobRole.name}</TableCell>
                     <TableCell className="text-gray-600 px-4 py-2">{report.customer.name}</TableCell>
-                     <TableCell className="px-4 py-2">
-                      <Badge 
+                    <TableCell className="px-4 py-2">
+                      <Badge
 
                         variant={report.testTaken ? "default" : "secondary"}
                         className={report.testTaken ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
@@ -1949,23 +1952,23 @@ export default function ReportsPage() {
 
                         {report.testTaken ? "Yes" : "No"}
                       </Badge>
-                     </TableCell>
-                     <TableCell className="px-4 py-2">
+                    </TableCell>
+                    <TableCell className="px-4 py-2">
 
                       {report.status && (report.status === "PASS" || report.status === "FAIL" || report.status === "N/A") ? (
-                        <Badge 
+                        <Badge
                           variant={report.status === "PASS" ? "default" : report.status === "FAIL" ? "destructive" : "secondary"}
                           className={report.status === "PASS" ? "bg-green-100 text-green-800" : report.status === "FAIL" ? "bg-red-100 text-red-800" : "bg-gray-100 text-gray-800"}
                         >
                           {report.status}
-                       </Badge>
+                        </Badge>
                       ) : (
 
                         <span className="text-gray-600">N/A</span>
                       )}
-                     </TableCell>
-                     <TableCell className="px-4 py-2">
-                      <Badge 
+                    </TableCell>
+                    <TableCell className="px-4 py-2">
+                      <Badge
 
                         variant={getStatusBadgeStyle(report.testStatus).variant}
                         className={getStatusBadgeStyle(report.testStatus).className}
@@ -1977,34 +1980,34 @@ export default function ReportsPage() {
                     <TableCell className="px-4 py-2">
 
                       {report.pdfReportUrl ? (
-                       <Button
-                         variant="outline"
-                         size="sm"
+                        <Button
+                          variant="outline"
+                          size="sm"
 
                           onClick={() => report.pdfReportUrl && window.open(report.pdfReportUrl, '_blank')}
-                         className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
-                       >
-                         View Report
-                       </Button>
+                          className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                        >
+                          View Report
+                        </Button>
                       ) : (
                         <span className="text-gray-600">N/A</span>
                       )}
-                     </TableCell>
-                   </TableRow>
-                 ))}
-               </TableBody>
-             </Table>
-           </div>
-         </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
 
         {renderPagination(data.data)}
-       </>
-     );
-   };
+      </>
+    );
+  };
 
 
-   // Render pagination component
-   const renderPagination = (data: any) => {
+  // Render pagination component
+  const renderPagination = (data: any) => {
 
     if (!data) return null;
 
@@ -2032,7 +2035,7 @@ export default function ReportsPage() {
               <SelectItem value="100">100</SelectItem>
             </SelectContent>
           </Select>
-          
+
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
@@ -2044,7 +2047,7 @@ export default function ReportsPage() {
               <ChevronLeft className="h-4 w-4" />
               Previous
             </Button>
-            
+
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
               const pageNum = i + 1;
               return (
@@ -2055,8 +2058,8 @@ export default function ReportsPage() {
                   onClick={() => handlePageChange(pageNum)}
                   className={cn(
                     "w-8 h-8 p-0",
-                    currentPage === pageNum 
-                      ? "bg-primary text-primary-foreground" 
+                    currentPage === pageNum
+                      ? "bg-primary text-primary-foreground"
                       : "hover:bg-primary hover:text-primary-foreground"
                   )}
                 >
@@ -2064,7 +2067,7 @@ export default function ReportsPage() {
                 </Button>
               );
             })}
-            
+
             <Button
               variant="outline"
               size="sm"
@@ -2084,143 +2087,143 @@ export default function ReportsPage() {
   // Render content based on report type
   const renderContent = () => {
     switch (reportType) {
-              case 'job-reports':
-          return (
-            <Card className="w-full border-border bg-card shadow-sm">
-              <CardHeader className="border-b border-border">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-foreground">
-                    <FileText className="h-5 w-5 text-primary" />
-                    Job Reports
-                  </CardTitle>
-                  <Button
-                    onClick={handleJobExportCSV}
-                    disabled={isJobExporting}
-                    className="bg-green-600 hover:bg-green-700 text-white border-0"
-                    size="sm"
-                  >
-                    {isJobExporting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4 mr-2" />
-                        Export CSV
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                {renderJobReports()}
-              </CardContent>
-            </Card>
-          );
+      case 'job-reports':
+        return (
+          <Card className="w-full border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-foreground">
+                  <FileText className="h-5 w-5 text-primary" />
+                  Job Reports
+                </CardTitle>
+                <Button
+                  onClick={handleJobExportCSV}
+                  disabled={isJobExporting}
+                  className="bg-green-600 hover:bg-green-700 text-white border-0"
+                  size="sm"
+                >
+                  {isJobExporting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export CSV
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              {renderJobReports()}
+            </CardContent>
+          </Card>
+        );
 
-              case 'candidate-reports':
-          return (
-            <Card className="w-full border-border bg-card shadow-sm">
-              <CardHeader className="border-b border-border">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2 text-foreground">
-                    <Users className="h-5 w-5 text-primary" />
-                    Candidate Reports
-                  </CardTitle>
-                  <Button
-                    onClick={handleExportCSV}
-                    disabled={isExporting}
-                    className="bg-green-600 hover:bg-green-700 text-white border-0"
-                    size="sm"
-                  >
-                    {isExporting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Exporting...
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-4 w-4 mr-2" />
-                        Export CSV
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent className="p-6">
-                {renderCandidateReports()}
-              </CardContent>
-            </Card>
-          );
+      case 'candidate-reports':
+        return (
+          <Card className="w-full border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-foreground">
+                  <Users className="h-5 w-5 text-primary" />
+                  Candidate Reports
+                </CardTitle>
+                <Button
+                  onClick={handleExportCSV}
+                  disabled={isExporting}
+                  className="bg-green-600 hover:bg-green-700 text-white border-0"
+                  size="sm"
+                >
+                  {isExporting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export CSV
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              {renderCandidateReports()}
+            </CardContent>
+          </Card>
+        );
 
-       case 'candidate-score':
-         return (
-           <Card className="w-full border-border bg-card shadow-sm">
-             <CardHeader className="border-b border-border">
-               <div className="flex items-center justify-between">
-                 <CardTitle className="flex items-center gap-2 text-foreground">
-                   <TrendingUp className="h-5 w-5 text-primary" />
-                   Candidate Score Reports
-                 </CardTitle>
-                 <Button
-                   onClick={handleEvaluationExportCSV}
-                   disabled={isEvaluationExporting}
-                   className="bg-green-600 hover:bg-green-700 text-white border-0"
-                   size="sm"
-                 >
-                   {isEvaluationExporting ? (
-                     <>
-                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                       Exporting...
-                     </>
-                   ) : (
-                     <>
-                       <Download className="h-4 w-4 mr-2" />
-                       Export CSV
-                     </>
-                   )}
-                 </Button>
-               </div>
-             </CardHeader>
-             <CardContent className="p-6">
+      case 'candidate-score':
+        return (
+          <Card className="w-full border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2 text-foreground">
+                  <TrendingUp className="h-5 w-5 text-primary" />
+                  Candidate Score Reports
+                </CardTitle>
+                <Button
+                  onClick={handleEvaluationExportCSV}
+                  disabled={isEvaluationExporting}
+                  className="bg-green-600 hover:bg-green-700 text-white border-0"
+                  size="sm"
+                >
+                  {isEvaluationExporting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Exporting...
+                    </>
+                  ) : (
+                    <>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export CSV
+                    </>
+                  )}
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
               {renderCandidateScoreReport()}
-             </CardContent>
-           </Card>
-         );
+            </CardContent>
+          </Card>
+        );
 
-             default:
-         return (
-           <Card className="w-full border-border bg-card shadow-sm">
-             <CardHeader className="border-b border-border">
-               <CardTitle className="text-foreground">Select a Report Type</CardTitle>
-             </CardHeader>
-             <CardContent className="p-6">
-               <p className="text-muted-foreground">Please select a report type from the sidebar to view reports.</p>
-             </CardContent>
-           </Card>
-         );
+      default:
+        return (
+          <Card className="w-full border-border bg-card shadow-sm">
+            <CardHeader className="border-b border-border">
+              <CardTitle className="text-foreground">Select a Report Type</CardTitle>
+            </CardHeader>
+            <CardContent className="p-6">
+              <p className="text-muted-foreground">Please select a report type from the sidebar to view reports.</p>
+            </CardContent>
+          </Card>
+        );
     }
   };
 
-           return (
-           <div className="container mx-auto p-6 space-y-6">
-             {/* Page Header */}
-             <div className="flex items-center justify-between">
-               <div>
-                 <h1 className="text-3xl font-bold text-foreground">Reports</h1>
-                 <p className="text-muted-foreground mt-2">
-                   {reportType === 'job-reports' && 'Job Reports'}
-                   {reportType === 'candidate-reports' && 'Candidate Reports'}
-                   {reportType === 'candidate-score' && 'Candidate Score Reports'}
-                   {!['job-reports', 'candidate-reports', 'candidate-score'].includes(reportType) && 'Generate and view comprehensive reports'}
-                 </p>
-               </div>
-             </div>
+  return (
+    <div className="container mx-auto p-6 space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-foreground">Reports</h1>
+          <p className="text-muted-foreground mt-2">
+            {reportType === 'job-reports' && 'Job Reports'}
+            {reportType === 'candidate-reports' && 'Candidate Reports'}
+            {reportType === 'candidate-score' && 'Candidate Score Reports'}
+            {!['job-reports', 'candidate-reports', 'candidate-score'].includes(reportType) && 'Generate and view comprehensive reports'}
+          </p>
+        </div>
+      </div>
 
-                   {/* Search and Filters */}
+      {/* Search and Filters */}
 
-             {renderFilters(reportType)}
+      {renderFilters(reportType)}
 
       {/* Reports Content */}
       {renderContent()}
