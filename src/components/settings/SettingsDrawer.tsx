@@ -70,6 +70,15 @@ import CountriesForm from "./CountriesForm";
 import SkillsForm from "./SkillsForm";
 import JobRolesForm from "./JobRolesForm";
 import BenefitsPerksForm from "./BenefitsPerksForm";
+import JobTypesForm from "./JobTypesForm";
+import EmploymentTypesForm from "./EmploymentTypesForm";
+import DepartmentsForm from "./DepartmentsForm";
+import DomainsForm from "./DomainsForm";
+import SkillLevelsForm from "./SkillLevelsForm";
+import QualificationsForm from "./QualificationsForm";
+import SeniorityLevelsForm from "./SeniorityLevelsForm";
+import CustomersForm from "./CustomersForm";
+import ProjectsForm from "./ProjectsForm";
 
 // Icon mapping for different sections
 const sectionIcons: Record<string, any> = {
@@ -471,6 +480,22 @@ export default function SettingsDrawer({
               onSave={handleSave}
               isLoading={createMutation.isPending || updateMutation.isPending}
             />
+          ) : section === 'customers' ? (
+            <CustomersForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedCustomer={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'projects' ? (
+            <ProjectsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedProject={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
           ) : section === 'skills' ? (
             <SkillsForm
               isCreating={isCreating}
@@ -495,7 +520,63 @@ export default function SettingsDrawer({
               onSave={handleSave}
               isLoading={createMutation.isPending || updateMutation.isPending}
             />
-          ) : (
+          ) : section === 'job-types' ? (
+            <JobTypesForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedJobType={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'employment-types' ? (
+            <EmploymentTypesForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedEmploymentType={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'departments' ? (
+            <DepartmentsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedDepartment={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'domains' ? (
+            <DomainsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedDomain={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'skill-levels' ? (
+            <SkillLevelsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedSkillLevel={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'qualifications' ? (
+            <QualificationsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedQualification={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+          ) : section === 'seniority-levels' ? (
+            <SeniorityLevelsForm
+              isCreating={isCreating}
+              isEditing={isEditing}
+              selectedSeniorityLevel={selectedItem}
+              onSave={handleSave}
+              isLoading={createMutation.isPending || updateMutation.isPending}
+            />
+                ) : (
                   // Other sections form (compact implementation)
                   <form id="settings-form" onSubmit={(e) => { 
                     e.preventDefault(); 
