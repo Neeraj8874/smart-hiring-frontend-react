@@ -39,25 +39,29 @@ const settingsTabs = [
     id: 'user-management',
     label: 'User Management',
     icon: SettingsIcon,
-    description: 'Manage users, roles, and permissions'
+    description: 'Manage users, roles, and permissions',
+    disabled: false
   },
   {
     id: 'meta-data',
     label: 'Meta Data Management',
     icon: Database,
-    description: 'Configure system metadata and references'
+    description: 'Configure system metadata and references',
+    disabled: false
   },
   {
     id: 'notifications',
     label: 'Notifications',
     icon: Bell,
-    description: 'Configure notification preferences'
+    description: 'Configure notification preferences',
+    disabled: true
   },
   {
     id: 'system',
     label: 'System',
     icon: SettingsIcon,
-    description: 'System settings and preferences'
+    description: 'System settings and preferences',
+    disabled: true
   }
 ];
 
@@ -400,6 +404,24 @@ export default function SettingsPage() {
   );
 
   const renderTabContent = () => {
+    // Check if the current tab is disabled
+    const currentTab = settingsTabs.find(tab => tab.id === activeTab);
+    if (currentTab?.disabled) {
+      return (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <div className="p-4 rounded-full bg-muted mb-4">
+            <SettingsIcon className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-semibold text-foreground mb-2">
+            {currentTab.label} Coming Soon
+          </h3>
+          <p className="text-muted-foreground max-w-md">
+            This feature is currently under development and will be available in a future update.
+          </p>
+        </div>
+      );
+    }
+
     switch (activeTab) {
       case 'user-management':
         return renderUserManagement();
@@ -453,11 +475,15 @@ export default function SettingsPage() {
             {settingsTabs.map((tab) => (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${activeTab === tab.id
-                  ? 'border-[#0d9488] text-[#0d9488]'
-                  : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-                  }`}
+                onClick={() => !tab.disabled && setActiveTab(tab.id)}
+                disabled={tab.disabled}
+                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
+                  tab.disabled 
+                    ? 'border-transparent text-muted-foreground/50 cursor-not-allowed opacity-50'
+                    : activeTab === tab.id
+                      ? 'border-[#0d9488] text-[#0d9488]'
+                      : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
+                }`}
               >
                 <tab.icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{tab.label}</span>
