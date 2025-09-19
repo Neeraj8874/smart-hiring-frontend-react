@@ -1042,7 +1042,7 @@ export default function JobsPage() {
                     </SheetTrigger>
                     <SheetContent
                       side="right"
-                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[45vw] p-0 job-details-drawer"
+                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] p-0 job-details-drawer"
                       style={{
                         maxWidth: '700px !important',
                         width: '65vw !important'
@@ -1813,7 +1813,7 @@ export default function JobsPage() {
       {/* Candidate Details Drawer */}
       {showCandidateDetails && selectedCandidate && (
         <Sheet open={showCandidateDetails} onOpenChange={setShowCandidateDetails}>
-          <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[45vw] overflow-y-auto">
+          <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] overflow-y-auto">
             <SheetTitle className="sr-only">Candidate Details</SheetTitle>
             {selectedCandidate && (
               <div className="p-6">
