@@ -89,6 +89,13 @@ export default function EditJobPage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
+  const [aiJobDescription, setAiJobDescription] = useState<{
+    jobSummary: string;
+    keyResponsibilities: string[];
+    primaryRequirements: string[];
+    secondaryRequirements: string[];
+    educationalRequirements: string[];
+  } | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
@@ -228,6 +235,11 @@ export default function EditJobPage() {
         setShowJDPanel(true);
         setGeneratedJD('Job description loaded successfully!');
       }
+
+      // Set AI job description if available
+      if (job.aiJobDescription) {
+        setAiJobDescription(job.aiJobDescription);
+      }
     }
   }, [existingJob]);
 
@@ -272,22 +284,28 @@ export default function EditJobPage() {
   };
 
   const getSkillLevelExperienceRange = (skillLevelId: string) => {
+    if (!skillLevels) return '';
+    
+    // Handle different data structures for skillLevels
+    let levelsArray: any[] = [];
     if (Array.isArray(skillLevels)) {
-      const skillLevel = skillLevels.find((level: any) => level.id === skillLevelId);
-      if (!skillLevel) return "Unknown level";
-
-      // Map skill level names to experience ranges
-      const levelMap: Record<string, string> = {
-        "Beginner": "0-1 years",
-        "Intermediate": "1-3 years",
-        "Advanced": "3-5 years",
-        "Expert": "5+ years",
-        "Senior": "5+ years"
-      };
-
-      return levelMap[skillLevel.name] || skillLevel.name;
+      levelsArray = skillLevels;
+    } else if ((skillLevels as any)?.data?.items && Array.isArray((skillLevels as any).data.items)) {
+      levelsArray = (skillLevels as any).data.items;
+    } else if ((skillLevels as any)?.data && Array.isArray((skillLevels as any).data)) {
+      levelsArray = (skillLevels as any).data;
     }
-    return "Unknown level";
+
+    if (levelsArray.length > 0) {
+      const level = levelsArray.find((l: any) => l.id === skillLevelId);
+      if (level && level.minExp !== undefined && level.maxExp !== undefined) {
+        if (level.maxExp === null) {
+          return `${level.minExp}+ years`;
+        }
+        return `${level.minExp} to ${level.maxExp} years`;
+      }
+    }
+    return '';
   };
 
   const getSalaryRange = (job: any) => {
@@ -396,7 +414,7 @@ export default function EditJobPage() {
           benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined
         },
         generateJD: true,
-        jdTemplate: "basic"
+        jdTemplate: "ai"
       };
 
       const response = await jobsAPI.updateWithJD(jobId, updateJobPayload);
@@ -413,6 +431,10 @@ export default function EditJobPage() {
         if (response.data.jdGenerated && response.data.jdUrl) {
           setGeneratedJD('Job description updated and regenerated successfully!');
           setJdUrl(response.data.jdUrl);
+          // Set AI job description if available
+          if (response.data.aiJobDescription) {
+            setAiJobDescription(response.data.aiJobDescription);
+          }
           setShowJDPanel(true);
         } else {
           setGeneratedJD('Job updated successfully but JD generation was skipped.');
@@ -584,7 +606,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             ) : (
               <>
                 <Copy className="h-4 w-4" />
-                Copy JD
+                Copy
               </>
             )}
           </Button>
@@ -596,8 +618,30 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               className="flex items-center gap-2"
               onClick={() => window.open(jdUrl, '_blank')}
             >
-              <ExternalLink className="h-4 w-4" />
-              View PDF
+              <Eye className="h-4 w-4" />
+              Preview JD
+            </Button>
+          )}
+          {jdUrl && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-2"
+              onClick={() => {
+                // Download JD directly
+                if (jdUrl) {
+                  const link = document.createElement('a');
+                  link.href = jdUrl;
+                  link.download = `job-description-${jobData.jobRole ? getJobRoleName(jobData.jobRole).replace(/\s+/g, '-').toLowerCase() : 'jd'}.pdf`;
+                  document.body.appendChild(link);
+                  link.click();
+                  document.body.removeChild(link);
+                }
+              }}
+              disabled={!jdUrl}
+            >
+              <Download className="h-4 w-4" />
+              Export PDF
             </Button>
           )}
           {/* Publish Job Button - Show when job is created and status allows publishing */}
@@ -624,14 +668,168 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
         </div>
 
         {/* Generated Content */}
-        <div className="prose prose-sm max-w-none">
-          <div className="bg-muted/50 rounded-lg p-4">
-            <h3 className="text-lg font-semibold text-foreground mb-3">Generated Job Description</h3>
-            <div className="text-sm text-muted-foreground whitespace-pre-wrap">
-              {generatedJD || 'Job description will appear here after generation...'}
+        <div className="bg-card border rounded-lg p-6">
+          <div className="space-y-4">
+            {/* Job Title */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Job Title:</strong>
+              <p className="text-sm mt-1">
+                {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Not specified'}
+                {jobData.employmentType && ` (${getEmploymentTypeName(jobData.employmentType)}, ${jobData.country ? getCountryName(jobData.country) : 'Remote'})`}
+              </p>
             </div>
+
+            {/* Company Overview */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Company Overview:</strong>
+              <p className="text-sm mt-1">
+                Join our team at a leading {jobData.customer ? getCustomerName(jobData.customer) : 'Healthcare IT'} company dedicated to revolutionizing {jobData.customer ? 'technology solutions' : 'healthcare technology'}. We are seeking a talented {jobData.jobRole ? getJobRoleName(jobData.jobRole) : 'Software Developer'} to contribute to our innovative solutions in the {jobData.customer ? getCustomerName(jobData.customer) : 'healthcare'} industry.
+              </p>
+            </div>
+
+            {/* Job Summary */}
+            <div>
+              <strong className="text-sm font-semibold text-foreground">Job Summary:</strong>
+              <p className="text-sm mt-1">
+                {jobData.jobSummary || 'We are looking for a skilled professional to join our dynamic team. This position offers the opportunity to make a meaningful impact while working in a collaborative environment.'}
+              </p>
+            </div>
+
+            {/* Key Responsibilities */}
+            {jobData.keyResponsibilities && jobData.keyResponsibilities.length > 0 && (
+              <div>
+                <strong className="text-sm font-semibold text-foreground">Key Responsibilities:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.keyResponsibilities.map((resp, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                      <span>{resp}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Primary Skills */}
+            {jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'primary').length > 0 && (
+              <div>
+                <strong className="text-sm font-semibold text-foreground">Primary Skills:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.skills
+                    .filter(skill => skill.skillType.toLowerCase() === 'primary')
+                    .map((skill, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                        <span>
+                          {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillName(skill.skillId)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Secondary Skills */}
+            {jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase() === 'secondary').length > 0 && (
+              <div>
+                <strong className="text-sm font-semibold text-foreground">Secondary Skills:</strong>
+                <ul className="text-sm mt-1 space-y-1">
+                  {jobData.skills
+                    .filter(skill => skill.skillType.toLowerCase() === 'secondary')
+                    .map((skill, index) => (
+                      <li key={index} className="flex items-start gap-2">
+                        <span className="w-1.5 h-1.5 bg-foreground rounded-full mt-2 flex-shrink-0"></span>
+                        <span>
+                          {getSkillLevelExperienceRange(skill.skillLevel)} experience in {getSkillName(skill.skillId)}
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
           </div>
         </div>
+
+        {/* AI Job Description */}
+        {aiJobDescription && (
+          <div className="mt-4">
+            <strong className="text-sm font-semibold text-foreground">AI Generated Job Description:</strong>
+            <div className="mt-2 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
+              <div className="flex items-center gap-2 mb-4">
+                <Sparkles className="h-4 w-4 text-purple-600" />
+                <span className="text-sm font-medium text-purple-800">AI Enhanced Content</span>
+              </div>
+              
+              <div className="space-y-4 text-sm text-gray-700">
+                {/* Job Summary */}
+                <div>
+                  <strong className="text-sm font-semibold text-foreground">Job Summary:</strong>
+                  <p className="mt-1 leading-relaxed">{aiJobDescription.jobSummary}</p>
+                </div>
+
+                {/* Key Responsibilities */}
+                {aiJobDescription.keyResponsibilities && aiJobDescription.keyResponsibilities.length > 0 && (
+                  <div>
+                    <strong className="text-sm font-semibold text-foreground">Key Responsibilities:</strong>
+                    <ul className="mt-1 space-y-1">
+                      {aiJobDescription.keyResponsibilities.map((resp, index) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                          <span>{resp}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Primary Requirements */}
+                {aiJobDescription.primaryRequirements && aiJobDescription.primaryRequirements.length > 0 && (
+                  <div>
+                    <strong className="text-sm font-semibold text-foreground">Primary Requirements:</strong>
+                    <ul className="mt-1 space-y-1">
+                      {aiJobDescription.primaryRequirements.map((req, index) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                          <span>{req}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Secondary Requirements */}
+                {aiJobDescription.secondaryRequirements && aiJobDescription.secondaryRequirements.length > 0 && (
+                  <div>
+                    <strong className="text-sm font-semibold text-foreground">Secondary Requirements:</strong>
+                    <ul className="mt-1 space-y-1">
+                      {aiJobDescription.secondaryRequirements.map((req, index) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                          <span>{req}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {/* Educational Requirements */}
+                {aiJobDescription.educationalRequirements && aiJobDescription.educationalRequirements.length > 0 && (
+                  <div>
+                    <strong className="text-sm font-semibold text-foreground">Educational Requirements:</strong>
+                    <ul className="mt-1 space-y-1">
+                      {aiJobDescription.educationalRequirements.map((req, index) => (
+                        <li key={index} className="flex items-start gap-2">
+                          <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                          <span>{req}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     );
   };

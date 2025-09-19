@@ -88,6 +88,13 @@ export default function CreateJobPage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
+  const [aiJobDescription, setAiJobDescription] = useState<{
+    jobSummary: string;
+    keyResponsibilities: string[];
+    primaryRequirements: string[];
+    secondaryRequirements: string[];
+    educationalRequirements: string[];
+  } | null>(null);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
@@ -350,7 +357,7 @@ export default function CreateJobPage() {
           benefitsPerksIds: jobData.benefitsPerks && jobData.benefitsPerks.length > 0 ? jobData.benefitsPerks : undefined
         },
         generateJD: true,
-        jdTemplate: "basic"
+        jdTemplate: "ai"
       };
 
       const response = await jobsAPI.createWithJD(createJobPayload);
@@ -371,6 +378,10 @@ export default function CreateJobPage() {
           notify(response.message, "success")
           setGeneratedJD('Job description generated successfully!');
           setJdUrl(response.data.jdUrl);
+          // Set AI job description if available
+          if (response.data.aiJobDescription) {
+            setAiJobDescription(response.data.aiJobDescription);
+          }
           setShowJDPanel(true);
         } else {
           // JD generation was skipped
@@ -639,14 +650,83 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               </div>
             )}
 
-            {jdUrl && (
+            {/* AI Job Description */}
+            {aiJobDescription && (
               <div>
-                <strong>JD Document:</strong>
-                <div className="mt-2">
-                  <Button variant="outline" size="sm" onClick={() => window.open(jdUrl, '_blank')}>
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    View JD Document
-                  </Button>
+                <strong className="text-sm font-semibold text-foreground">AI Generated Job Description:</strong>
+                <div className="mt-2 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Sparkles className="h-4 w-4 text-purple-600" />
+                    <span className="text-sm font-medium text-purple-800">AI Enhanced Content</span>
+                  </div>
+                  
+                  <div className="space-y-4 text-sm text-gray-700">
+                    {/* Job Summary */}
+                    <div>
+                      <strong className="text-sm font-semibold text-foreground">Job Summary:</strong>
+                      <p className="mt-1 leading-relaxed">{aiJobDescription.jobSummary}</p>
+                    </div>
+
+                    {/* Key Responsibilities */}
+                    {aiJobDescription.keyResponsibilities && aiJobDescription.keyResponsibilities.length > 0 && (
+                      <div>
+                        <strong className="text-sm font-semibold text-foreground">Key Responsibilities:</strong>
+                        <ul className="mt-1 space-y-1">
+                          {aiJobDescription.keyResponsibilities.map((resp, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                              <span>{resp}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Primary Requirements */}
+                    {aiJobDescription.primaryRequirements && aiJobDescription.primaryRequirements.length > 0 && (
+                      <div>
+                        <strong className="text-sm font-semibold text-foreground">Primary Requirements:</strong>
+                        <ul className="mt-1 space-y-1">
+                          {aiJobDescription.primaryRequirements.map((req, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                              <span>{req}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Secondary Requirements */}
+                    {aiJobDescription.secondaryRequirements && aiJobDescription.secondaryRequirements.length > 0 && (
+                      <div>
+                        <strong className="text-sm font-semibold text-foreground">Secondary Requirements:</strong>
+                        <ul className="mt-1 space-y-1">
+                          {aiJobDescription.secondaryRequirements.map((req, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                              <span>{req}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Educational Requirements */}
+                    {aiJobDescription.educationalRequirements && aiJobDescription.educationalRequirements.length > 0 && (
+                      <div>
+                        <strong className="text-sm font-semibold text-foreground">Educational Requirements:</strong>
+                        <ul className="mt-1 space-y-1">
+                          {aiJobDescription.educationalRequirements.map((req, index) => (
+                            <li key={index} className="flex items-start gap-2">
+                              <span className="w-1.5 h-1.5 bg-purple-500 rounded-full mt-2 flex-shrink-0"></span>
+                              <span>{req}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
