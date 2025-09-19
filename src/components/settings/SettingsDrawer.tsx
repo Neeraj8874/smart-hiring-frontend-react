@@ -255,7 +255,6 @@ export default function SettingsDrawer({
   const { notify } = useNotify();
 
 
- 
 
   // Reset states when drawer closes or props change
   useEffect(() => {
@@ -271,7 +270,7 @@ export default function SettingsDrawer({
       setIsEditing(propIsEditing);
       setIsCreating(propIsCreating);
       setSelectedItem(propSelectedItem);
-      
+
     }
   }, [isOpen, propIsEditing, propIsCreating, propSelectedItem, section]);
 
@@ -396,10 +395,10 @@ export default function SettingsDrawer({
   };
 
   const handleSave = (data: any) => {
-      if (isCreating) {
-        createMutation.mutate(data);
-      } else if (isEditing && selectedItem) {
-        updateMutation.mutate({ id: selectedItem.id, data });
+    if (isCreating) {
+      createMutation.mutate(data);
+    } else if (isEditing && selectedItem) {
+      updateMutation.mutate({ id: selectedItem.id, data });
     }
   };
 
@@ -414,7 +413,7 @@ export default function SettingsDrawer({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose} >
-      <SheetContent className="w-full sm:max-w-lg overflow-y-auto z-100">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto z-100">
         <SheetHeader>
           <SheetTitle className="flex items-center gap-2">
             <IconComponent className="h-5 w-5" />
@@ -578,8 +577,8 @@ export default function SettingsDrawer({
             />
                 ) : (
                   // Other sections form (compact implementation)
-                  <form id="settings-form" onSubmit={(e) => { 
-                    e.preventDefault(); 
+                  <form id="settings-form" onSubmit={(e) => {
+                    e.preventDefault();
                     // Collect form data for other sections
                     const formData = new FormData(e.currentTarget);
                     const data: any = {};
@@ -621,7 +620,7 @@ export default function SettingsDrawer({
                             required
                           />
                         </div>
-                        
+
                         <div className="space-y-2">
                           <Label htmlFor="resource" className="text-sm font-medium">
                             Resource *
@@ -650,7 +649,7 @@ export default function SettingsDrawer({
                             </SelectContent>
                           </Select>
                         </div>
-                        
+
                         <div className="space-y-2">
                           <Label htmlFor="description" className="text-sm font-medium">
                             Description
@@ -753,7 +752,7 @@ export default function SettingsDrawer({
                 )}
               </CardContent>
             </Card>
-            </>
+          </>
         </div>
 
         {/* Confirmation Dialog */}
