@@ -243,9 +243,8 @@ export default function SettingsPage() {
     setItemToDelete(null);
   }, []);
 
-  const handleDeleteClick = (item: any) => {
-    console.log("selected", selectedSection);
-
+  const handleDeleteClick = (item: any, section: string) => {
+    setSelectedSection(section);
     setItemToDelete(item);
     setShowConfirmation(true);
   };
@@ -267,8 +266,8 @@ export default function SettingsPage() {
         setIsCreating(false);
         setOpenDrawer(true);
       }}
-      onDeleteItem={(item) => {
-        handleDeleteClick(item)
+      onDeleteItem={(item, section) => {
+        handleDeleteClick(item, section)
       }}
       onCreateItem={(section) => {
         setSelectedItem(null);
@@ -292,9 +291,8 @@ export default function SettingsPage() {
         setIsCreating(false);
         setOpenDrawer(true);
       }}
-      onDeleteItem={(item) => {
-        handleDeleteClick(item)
-        console.log('Delete item:', item);
+      onDeleteItem={(item, section) => {
+        handleDeleteClick(item, section)
       }}
       onCreateItem={(section) => {
         setSelectedItem(null);

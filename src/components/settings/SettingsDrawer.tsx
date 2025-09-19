@@ -186,13 +186,31 @@ export const crudApiMapping: Record<string, {
     update: (id, data) => jobsMetaAPI.updateSkillLevel(id, data),
     delete: (id) => jobsMetaAPI.deleteSkillLevel(id),
   },
-  // Note: benefits-perks doesn't have CRUD operations in the API
+  'benefits-perks': {
+    create: (data) => jobsMetaAPI.createBenefitPerk(data),
+    update: (id, data) => jobsMetaAPI.updateBenefitPerk(id, data),
+    delete: (id) => jobsMetaAPI.deleteBenefitPerk(id),
+  },
   'qualifications': {
     create: (data) => jobsMetaAPI.createQualification(data),
     update: (id, data) => jobsMetaAPI.updateQualification(id, data),
     delete: (id) => jobsMetaAPI.deleteQualification(id),
   },
-  // Note: seniority-levels doesn't have CRUD operations in the API
+  'departments': {
+    create: (data) => jobsMetaAPI.createDepartment(data),
+    update: (id, data) => jobsMetaAPI.updateDepartment(id, data),
+    delete: (id) => jobsMetaAPI.deleteDepartment(id),
+  },
+  'domains': {
+    create: (data) => jobsMetaAPI.createDomain(data),
+    update: (id, data) => jobsMetaAPI.updateDomain(id, data),
+    delete: (id) => jobsMetaAPI.deleteDomain(id),
+  },
+  'seniority-levels': {
+    create: (data) => jobsMetaAPI.createSeniorityLevel(data),
+    update: (id, data) => jobsMetaAPI.updateSeniorityLevel(id, data),
+    delete: (id) => jobsMetaAPI.deleteSeniorityLevel(id),
+  },
 };
 
 interface SettingsDrawerProps {

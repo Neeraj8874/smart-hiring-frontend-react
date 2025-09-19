@@ -43,7 +43,7 @@ interface DataListProps {
   section: string;
   sectionTitle: string;
   onEditItem: (item: any, section: string) => void;
-  onDeleteItem: (item: any) => void;
+  onDeleteItem: (item: any, section: string) => void;
   onCreateItem: () => void;
   onViewAll: () => void;
 }
@@ -246,7 +246,7 @@ export default function DataList({
                       variant="outline"
                       size="sm"
                       className="h-7 px-2 text-xs text-red-600 hover:text-red-700 hover:bg-red-50"
-                      onClick={() => onDeleteItem(item)}
+                      onClick={() => onDeleteItem(item, section)}
                     >
                       <Trash2 className="h-3 w-3 mr-1" />
                       Delete

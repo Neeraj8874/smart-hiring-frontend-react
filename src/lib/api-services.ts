@@ -533,6 +533,42 @@ export interface Customer {
   status: string;
 }
 
+export interface BenefitPerk {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Department {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Domain {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SeniorityLevel {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface UserRole {
   id: string;
   userId: string;
@@ -903,23 +939,6 @@ export const jobsAPI = {
     return api.post(`/api/jobs/generate-jd/${id}`);
   },
 
-  generateAIJD: async (id: string) => {
-    return api.post<{
-      success: boolean;
-      data: {
-        jobId: string;
-        aiJobDescription: string;
-        jdUrl: string | null;
-        originalData: {
-          jobSummary: string;
-          keyResponsibilities: string;
-          description: string;
-        };
-        message: string;
-      };
-      message: string;
-    }>(`/api/jobs/generate-ai-jd/${id}`);
-  }
 };
 
 // Jobs Meta API - for dropdowns and metadata
@@ -1278,6 +1297,58 @@ export const jobsMetaAPI = {
 
   deleteProject: async (id: string) => {
     return api.delete(`/api/jobs/meta/projects/${id}`);
+  },
+
+  // Benefits & Perks
+  createBenefitPerk: async (data: { name: string; description?: string }) => {
+    return api.post<BenefitPerk>('/api/jobs/meta/benefits-perks', data);
+  },
+
+  updateBenefitPerk: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<BenefitPerk>(`/api/jobs/meta/benefits-perks/${id}`, data);
+  },
+
+  deleteBenefitPerk: async (id: string) => {
+    return api.delete(`/api/jobs/meta/benefits-perks/${id}`);
+  },
+
+  // Departments
+  createDepartment: async (data: { name: string; description?: string }) => {
+    return api.post<Department>('/api/jobs/meta/departments', data);
+  },
+
+  updateDepartment: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Department>(`/api/jobs/meta/departments/${id}`, data);
+  },
+
+  deleteDepartment: async (id: string) => {
+    return api.delete(`/api/jobs/meta/departments/${id}`);
+  },
+
+  // Domains
+  createDomain: async (data: { name: string; description?: string }) => {
+    return api.post<Domain>('/api/jobs/meta/domains', data);
+  },
+
+  updateDomain: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<Domain>(`/api/jobs/meta/domains/${id}`, data);
+  },
+
+  deleteDomain: async (id: string) => {
+    return api.delete(`/api/jobs/meta/domains/${id}`);
+  },
+
+  // Seniority Levels
+  createSeniorityLevel: async (data: { name: string; description?: string }) => {
+    return api.post<SeniorityLevel>('/api/jobs/meta/seniority-levels', data);
+  },
+
+  updateSeniorityLevel: async (id: string, data: { name: string; description?: string }) => {
+    return api.put<SeniorityLevel>(`/api/jobs/meta/seniority-levels/${id}`, data);
+  },
+
+  deleteSeniorityLevel: async (id: string) => {
+    return api.delete(`/api/jobs/meta/seniority-levels/${id}`);
   }
 };
 

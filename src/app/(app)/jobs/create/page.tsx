@@ -88,8 +88,6 @@ export default function CreateJobPage() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [generatedJD, setGeneratedJD] = useState<string>("");
   const [jdUrl, setJdUrl] = useState<string | null>(null);
-  const [aiJdUrl, setAiJdUrl] = useState<string | null>(null);
-  const [isGeneratingAIJD, setIsGeneratingAIJD] = useState(false);
   const [showJDPanel, setShowJDPanel] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
@@ -381,23 +379,6 @@ export default function CreateJobPage() {
           setShowJDPanel(true);
         }
 
-        // Generate AI JD separately if job was created successfully
-        if (response.data.job && response.data.job.id) {
-          try {
-            setIsGeneratingAIJD(true);
-            const aiJDResponse = await jobsAPI.generateAIJD(response.data.job.id);
-            
-            if (aiJDResponse && aiJDResponse.data) {
-              setAiJdUrl(aiJDResponse.data.jdUrl);
-              notify(aiJDResponse.message, "success");
-            }
-          } catch (aiError: any) {
-            console.error('Error generating AI JD:', aiError);
-            // Don't show error to user as this is a secondary feature
-          } finally {
-            setIsGeneratingAIJD(false);
-          }
-        }
       }
     } catch (error: any) {
       notify(error.message, "success")
@@ -528,25 +509,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             size="sm"
             className="flex items-center gap-2"
             onClick={() => {
-              // Open AI JD PDF in new tab
-              if (aiJdUrl) {
-                window.open(aiJdUrl, '_blank');
-              }
-            }}
-            disabled={!aiJdUrl || isGeneratingAIJD}
-          >
-            {isGeneratingAIJD ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Eye className="h-4 w-4" />
-            )}
-            {isGeneratingAIJD ? 'Generating...' : 'Preview AI JD'}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-2"
-            onClick={() => {
               // Download JD directly
               if (jdUrl) {
                 const link = document.createElement('a');
@@ -591,18 +553,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             <Eye className="h-3 w-3 mr-1" />
             Preview
           </Badge>
-          {isGeneratingAIJD && (
-            <Badge variant="secondary" className="bg-blue-100 text-blue-800 border-blue-200">
-              <Loader2 className="h-3 w-3 mr-1 animate-spin" />
-              Generating AI JD...
-            </Badge>
-          )}
-          {aiJdUrl && !isGeneratingAIJD && (
-            <Badge variant="secondary" className="bg-purple-100 text-purple-800 border-purple-200">
-              <Sparkles className="h-3 w-3 mr-1" />
-              AI JD Ready
-            </Badge>
-          )}
           <span className="text-xs text-muted-foreground">
             The Preview content will be similar to the PDF version
           </span>
@@ -701,18 +651,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               </div>
             )}
 
-            {aiJdUrl && (
-              <div>
-                <strong>AI JD Document:</strong>
-                <div className="mt-2">
-                  <Button variant="outline" size="sm" onClick={() => window.open(aiJdUrl, '_blank')}>
-                    <ExternalLink className="h-4 w-4 mr-2" />
-                    <Sparkles className="h-4 w-4 mr-2" />
-                    View AI JD Document
-                  </Button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>
