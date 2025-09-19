@@ -731,6 +731,13 @@ export const jobsAPI = {
         job: Job;
         jdGenerated: boolean;
         jdUrl: string | null;
+        aiJobDescription?: {
+          jobSummary: string;
+          keyResponsibilities: string[];
+          primaryRequirements: string[];
+          secondaryRequirements: string[];
+          educationalRequirements: string[];
+        };
         message: string;
       };
       message: string;
@@ -776,6 +783,13 @@ export const jobsAPI = {
         job: Job;
         jdGenerated: boolean;
         jdUrl: string | null;
+        aiJobDescription?: {
+          jobSummary: string;
+          keyResponsibilities: string[];
+          primaryRequirements: string[];
+          secondaryRequirements: string[];
+          educationalRequirements: string[];
+        };
         message: string;
       };
       message: string;
