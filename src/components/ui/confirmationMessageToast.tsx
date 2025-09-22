@@ -116,8 +116,8 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   const paperZIndex = baseZIndex + 2;
 
   // Use React.useEffect to prevent body scrolling when modal is open
-  React.useEffect(() => {
-    if (open) {
+  React.  useEffect(() => {
+    if (open && typeof document !== 'undefined') {
       // Save the current overflow style
       const originalOverflow = document.body.style.overflow;
       // Prevent scrolling on the body
@@ -160,7 +160,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
       keepMounted
       closeAfterTransition
       disablePortal={false}
-      container={container || document.body}
+      container={container || (typeof document !== 'undefined' ? document.body : undefined)}
       onKeyDown={handleKeyDown}
       PaperProps={{
         sx: {

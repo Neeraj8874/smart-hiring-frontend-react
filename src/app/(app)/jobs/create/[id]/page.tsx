@@ -66,7 +66,7 @@ export default function EditJobPage() {
   const [jobData, setJobData] = useState<JobFormData>({
     jobRole: "",
     customer: "",
-    project: "",
+    projectIds: [],
     country: "",
     jobType: "",
     isTestRequired: false,
@@ -200,7 +200,9 @@ export default function EditJobPage() {
         id: job.id || "",
         jobRole: job.jobRoleId || "",
         customer: job.customerId || "",
-        project: job.projectId || "", // Map project if available
+        projectIds: (job as any).jobProjects 
+          ? (job as any).jobProjects.map((jp: any) => jp.project?.id).filter((id: string) => id)
+          : job.projectIds || [], // Map projects from new jobProjects structure or fallback to old structure
         country: job.countryId || "",
         jobType: job.jobTypeId || "",
         isTestRequired: job.isTestRequired || false,
@@ -210,8 +212,8 @@ export default function EditJobPage() {
         keyResponsibilities: job.keyResp || [],
         skills: mappedSkills,
         employmentType: job.employmentTypeId || job.employmentType?.id || "",
-        department: job.department?.id || "",
-        benefitsPerks: job.jobDetails?.benefitsPerksIds || [],
+        department: job.departmentId || job.department?.id || "",
+        benefitsPerks: job.jobDetails?.jobDetailBenefitsPerks?.map((bp: any) => bp.benefitsPerksId) || [],
         totalPositions: job.totalPositions || 1,
         minQualifications: job.jobDetails?.jobDetailQualifications?.map((q: any) => q.qualificationId) || [],
         minSalary: job.jobDetails?.minSalary,
@@ -223,10 +225,6 @@ export default function EditJobPage() {
         descriptionUrl: job.descriptionUrl || "", // Map description URL
       };
 
-      console.log("Setting job data:", mappedJobData);
-      console.log("Customer ID:", mappedJobData.customer);
-      console.log("Project ID:", mappedJobData.project);
-      console.log("Description URL:", mappedJobData.descriptionUrl);
       setJobData(mappedJobData);
 
       // Set JD URL and show panel if description URL exists
@@ -346,6 +344,7 @@ export default function EditJobPage() {
         jobTypeId: jobData.jobType,
         customerId: jobData.customer,
         countryId: jobData.country,
+        projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription,
         descriptionUrl: jdUrl || undefined,
@@ -392,6 +391,7 @@ export default function EditJobPage() {
         jobTypeId: jobData.jobType,
         customerId: jobData.customer,
         countryId: jobData.country,
+        projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
         descriptionUrl: jdUrl || undefined,
@@ -863,16 +863,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                 </p>
               </div>
             </div>
-            {/* TODO: Add save as draft button */}
-            {/* <Button
-              variant="outline"
-              onClick={handleSaveAsDraft}
-              disabled={isSavingDraft || isSubmitting || !!jobData.id || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
-              className="flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              {isSavingDraft ? "Saving..." : jobData.id ? "Job Created" : "Save as Draft"}
-            </Button> */}
           </div>
         </div>
       </div>

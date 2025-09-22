@@ -83,8 +83,8 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
 
   const { data: projects } = useQuery({
     queryKey: ["projects", data.customer],
-    queryFn: () => data.customer ? jobsMetaAPI.getProjectsByCustomer(data.customer) : [],
-    enabled: !!data.customer,
+    queryFn: () => jobsMetaAPI.getProjectsByCustomer(data.customer),
+    enabled: !!data.customer && data.customer.trim() !== "",
   });
 
   const { data: domains } = useQuery({
@@ -182,9 +182,29 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
   };
 
   const getProjectDisplayName = (projectId: string) => {
-    const projectsData = (projects as any)?.data?.items || (projects as any)?.data || projects || [];
+    const projectsData = (projects as any)?.data?.items || [];
+    if (!Array.isArray(projectsData)) {
+      return 'Unknown';
+    }
     const result = getDisplayName(projectId, projectsData);
     return result;
+  };
+
+  const getProjectsDisplayNames = (projectIds: string[]) => {
+    if (!projectIds || projectIds.length === 0) return 'Not specified';
+    const projectsData = (projects as any)?.data?.items || [];
+    if (!Array.isArray(projectsData)) {
+      return 'Not specified';
+    }
+    const projectNames = projectIds.map(id => getDisplayName(id, projectsData)).filter(name => name !== 'Unknown');
+    return projectNames.length > 0 ? projectNames.join(', ') : 'Not specified';
+  };
+
+  // Helper function to get project names from jobProjects array (new API structure)
+  const getJobProjectsDisplayNames = (jobProjects: any[]) => {
+    if (!jobProjects || jobProjects.length === 0) return 'Not specified';
+    const projectNames = jobProjects.map(jp => jp.project?.name).filter(name => name);
+    return projectNames.length > 0 ? projectNames.join(', ') : 'Not specified';
   };
 
   // Get currency symbol from country data
@@ -246,9 +266,13 @@ export default function JobSummary({ data, onUpdate, onNext, onPrevious, onSubmi
               </p>
             </div>
             <div>
-              <Label className="text-sm font-medium text-muted-foreground">Project</Label>
+              <Label className="text-sm font-medium text-muted-foreground">Projects</Label>
               <p className="text-sm font-medium mt-1">
-                {data.project ? getProjectDisplayName(data.project) : 'Not specified'}
+                {/* Handle both old (projectIds) and new (jobProjects) structures */}
+                {(data as any).jobProjects 
+                  ? getJobProjectsDisplayNames((data as any).jobProjects)
+                  : getProjectsDisplayNames(data.projectIds || [])
+                }
               </p>
             </div>
             <div>

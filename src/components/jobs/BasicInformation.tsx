@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { MultiSelect, MultiSelectOption } from "@/components/ui/multi-select";
 import { jobsMetaAPI } from "@/lib/api-services";
 import { JobFormData } from "@/types/job";
 import { useTheme } from "@/lib/theme";
@@ -42,14 +43,10 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
 
   const { data: projectsResponse } = useQuery({
     queryKey: ["projects", data.customer],
-    queryFn: () => {
-      if (data.customer) {
-        return jobsMetaAPI.getProjectsByCustomer(data.customer);
-      }
-      // return jobsMetaAPI.getProjects();
-    },
-    // enabled: !!data.customer,
+    queryFn: () => jobsMetaAPI.getProjectsByCustomer(data.customer),
+    enabled: !!data.customer && data.customer.trim() !== "",
   });
+
 
   const { data: countries } = useQuery({
     queryKey: ["countries"],
@@ -129,7 +126,7 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
             <Label htmlFor="customer" className="text-sm font-medium">
               Customer <span className="text-red-500">*</span>
             </Label>
-            <Select value={data.customer} onValueChange={(value) => onUpdate({ customer: value, project: "" })}>
+            <Select value={data.customer} onValueChange={(value) => onUpdate({ customer: value, projectIds: [] })}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select customer" />
               </SelectTrigger>
@@ -144,25 +141,26 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="project" className="text-sm font-medium">
-              Project
+            <Label htmlFor="projects" className="text-sm font-medium">
+              Projects
             </Label>
-            <Select 
-              value={data.project} 
-              onValueChange={(value) => onUpdate({ project: value })}
+            <MultiSelect
+              options={(() => {
+                const projects = (projectsResponse as any)?.data?.items || [];
+                if (!Array.isArray(projects)) {
+                  return [];
+                }
+                return projects.map((project: any) => ({
+                  label: project.name || `Project ${project.id}`,
+                  value: project.id
+                }));
+              })()}
+              selected={data.projectIds || []}
+              onChange={(selected) => onUpdate({ projectIds: selected })}
+              placeholder={data.customer ? "Select projects" : "Select customer first"}
               disabled={!data.customer}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder={data.customer ? "Select project" : "Select customer first"} />
-              </SelectTrigger>
-              <SelectContent className="w-full min-w-[200px] max-h-[200px]">
-                {((projectsResponse as any)?.data?.items || (projectsResponse as any)?.data || projectsResponse || []).map((project: any) => (
-                  <SelectItem key={project.id} value={project.id}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              className="w-full"
+            />
           </div>
 
           <div className="space-y-1">

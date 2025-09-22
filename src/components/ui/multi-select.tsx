@@ -10,13 +10,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-} from "@/components/ui/command";
+// Removed Command imports since we're using a simpler approach
 
 export interface MultiSelectOption {
   label: string;
@@ -48,9 +42,7 @@ export function MultiSelect({
   const [open, setOpen] = React.useState(false);
   
 
-  const handleUnselect = (item: string) => {
-    onChange(selected.filter((i) => i !== item));
-  };
+  // Removed handleUnselect since we're not showing individual badges anymore
 
   const handleSelect = (currentValue: string) => {
     if (selected.includes(currentValue)) {
@@ -68,8 +60,9 @@ export function MultiSelect({
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "w-full justify-between h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50",
+            "w-full justify-between min-h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] hover:bg-gray-50",
             error && "border-red-500",
+            selected.length > 0 && "py-2", // Add padding when items are selected
             className
           )}
           disabled={disabled}
@@ -77,40 +70,9 @@ export function MultiSelect({
           {loading ? (
             "Loading..."
           ) : selected.length > 0 ? (
-            <div className="flex gap-1 flex-wrap">
-              {selected.slice(0, 2).map((item) => {
-                const option = options.find((opt) => opt.value === item);
-                return (
-                  <Badge
-                    variant="secondary"
-                    key={item}
-                    className="mr-1 mb-1 bg-[#0d9488] text-white text-xs px-2 py-0.5"
-                  >
-                    {option?.label || item}
-                    <button
-                      className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          handleUnselect(item);
-                        }
-                      }}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      onClick={() => handleUnselect(item)}
-                    >
-                      <X className="h-3 w-3 text-white hover:text-red-200" />
-                    </button>
-                  </Badge>
-                );
-              })}
-              {selected.length > 2 && (
-                <Badge variant="secondary" className="mr-1 mb-1 bg-gray-500 text-white text-xs px-2 py-0.5">
-                  +{selected.length - 2} more
-                </Badge>
-              )}
-            </div>
+            <span className="text-sm text-gray-700">
+              {selected.length} {selected.length === 1 ? 'selected' : 'selected'}
+            </span>
           ) : (
             placeholder
           )}
@@ -118,45 +80,45 @@ export function MultiSelect({
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-full p-0" align="start">
-        <Command>
-          <CommandInput placeholder="Search..." className="h-10" />
-          <CommandEmpty>No items found.</CommandEmpty>
-          <CommandGroup className="max-h-60 overflow-auto">
-            {loading ? (
-              <CommandItem disabled className="py-3">
-                <span className="text-sm text-gray-500">Loading options...</span>
-              </CommandItem>
-            ) : error ? (
-              <CommandItem disabled className="py-3">
-                <span className="text-sm text-red-500">Error loading options</span>
-              </CommandItem>
-            ) : options && options.length > 0 ? (
-              options.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={() => handleSelect(option.value)}
-                  className="py-3 cursor-pointer hover:bg-gray-50"
-                >
-                  <Check
-                    className={cn(
-                      "mr-3 h-4 w-4",
-                      selected.includes(option.value) ? "opacity-100 text-[#0d9488]" : "opacity-0"
-                    )}
-                  />
-                  <span className="text-sm font-medium">{option.label}</span>
-                  {option.key && (
-                    <span className="text-xs text-gray-400 ml-2">({option.key})</span>
+        <div className="max-h-60 overflow-auto">
+          {loading ? (
+            <div className="py-3 px-3">
+              <span className="text-sm text-gray-500">Loading options...</span>
+            </div>
+          ) : error ? (
+            <div className="py-3 px-3">
+              <span className="text-sm text-red-500">Error loading options</span>
+            </div>
+          ) : options && options.length > 0 ? (
+            options.map((option) => (
+              <div
+                key={option.value}
+                onClick={() => handleSelect(option.value)}
+                className={cn(
+                  "py-3 px-3 cursor-pointer hover:bg-gray-50 flex items-center transition-colors",
+                  selected.includes(option.value) && "bg-green-50"
+                )}
+              >
+                <Check
+                  className={cn(
+                    "mr-3 h-4 w-4 transition-opacity",
+                    selected.includes(option.value) ? "opacity-100 text-green-600" : "opacity-0"
                   )}
-                </CommandItem>
-              ))
-            ) : (
-              <CommandItem disabled className="py-3">
-                <span className="text-sm text-gray-500">No options available</span>
-              </CommandItem>
-            )}
-          </CommandGroup>
-        </Command>
+                />
+                <span className={cn(
+                  "text-sm font-medium",
+                  selected.includes(option.value) && "text-green-700 font-semibold"
+                )}>
+                  {option.label}
+                </span>
+              </div>
+            ))
+          ) : (
+            <div className="py-3 px-3">
+              <span className="text-sm text-gray-500">No options available</span>
+            </div>
+          )}
+        </div>
       </PopoverContent>
     </Popover>
   );

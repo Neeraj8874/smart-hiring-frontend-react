@@ -65,7 +65,7 @@ export default function CreateJobPage() {
   const [jobData, setJobData] = useState<JobFormData>({
     jobRole: "",
     customer: "",
-    project: "",
+    projectIds: [],
     country: "",
     jobType: "",
     isTestRequired: true,
@@ -284,6 +284,7 @@ export default function CreateJobPage() {
         jobTypeId: jobData.jobType,
         customerId: jobData.customer,
         countryId: jobData.country,
+        projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
         descriptionUrl: undefined, // Will be set later if needed
@@ -322,7 +323,7 @@ export default function CreateJobPage() {
 
 
   const handleGenerateWithAI = async () => {
-    if (!jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country) {
+    if (!jobData.jobRole || !jobData.customer || !jobData.jobType || !jobData.country) {
       alert('Please fill in all mandatory fields first.');
       return;
     }
@@ -335,6 +336,7 @@ export default function CreateJobPage() {
         jobTypeId: jobData.jobType,
         customerId: jobData.customer,
         countryId: jobData.country,
+        projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
         description: jobData.jobDescription || undefined,
         descriptionUrl: undefined,
@@ -804,16 +806,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                 </p>
               </div>
             </div>
-            {/* TODO: Add save as draft button */}
-            {/* <Button
-              variant="outline"
-              onClick={handleSaveAsDraft}
-              disabled={isSavingDraft || isSubmitting || !!jobData.id || !jobData.jobRole || !jobData.project || !jobData.jobType || !jobData.country}
-              className="flex items-center gap-2"
-            >
-              <Save className="h-4 w-4" />
-              {isSavingDraft ? "Saving..." : jobData.id ? "Job Created" : "Save as Draft"}
-            </Button> */}
           </div>
         </div>
       </div>
