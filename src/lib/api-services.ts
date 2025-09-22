@@ -266,6 +266,22 @@ export interface Job {
         updatedAt: string;
       };
     }>;
+    jobDetailBenefitsPerks?: Array<{
+      id: string;
+      jobDetailId: string;
+      benefitsPerksId: string;
+      isActive: boolean;
+      createdAt: string;
+      updatedAt: string;
+      benefitsPerks: {
+        id: string;
+        name: string;
+        description?: string;
+        isActive: boolean;
+        createdAt: string;
+        updatedAt: string;
+      };
+    }>;
   };
   jobSkills?: Array<{
     id: string;
@@ -489,7 +505,6 @@ export interface DashboardMetrics {
 export interface Country {
   id: string;
   name: string;
-  code: string;
   currency: string;
   currencySymbol: string;
   isActive: boolean;
@@ -1241,12 +1256,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Job Types
-  createJobType: async (data: { name: string; description?: string }) => {
-    return api.post<JobType>('/api/jobs/meta/job-types', data);
+  createJobType: async (data: { name: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: JobType; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/job-types', data);
   },
 
-  updateJobType: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<JobType>(`/api/jobs/meta/job-types/${id}`, data);
+  updateJobType: async (id: string, data: { name: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: JobType; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/job-types/${id}`, data);
   },
 
   deleteJobType: async (id: string) => {
@@ -1254,12 +1269,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Countries
-  createCountry: async (data: { name: string; code: string; currency?: string }) => {
-    return api.post<Country>('/api/jobs/meta/countries', data);
+  createCountry: async (data: { name: string; currency: string; currencySymbol: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: Country; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/countries', data);
   },
 
-  updateCountry: async (id: string, data: { name: string; code: string; currency?: string }) => {
-    return api.put<Country>(`/api/jobs/meta/countries/${id}`, data);
+  updateCountry: async (id: string, data: { name: string; currency: string; currencySymbol: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: Country; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/countries/${id}`, data);
   },
 
   deleteCountry: async (id: string) => {
@@ -1306,12 +1321,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Employment Types
-  createEmploymentType: async (data: { name: string; description?: string }) => {
-    return api.post<EmploymentType>('/api/jobs/meta/employment-types', data);
+  createEmploymentType: async (data: { name: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: EmploymentType; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/employment-types', data);
   },
 
-  updateEmploymentType: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<EmploymentType>(`/api/jobs/meta/employment-types/${id}`, data);
+  updateEmploymentType: async (id: string, data: { name: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: EmploymentType; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/employment-types/${id}`, data);
   },
 
   deleteEmploymentType: async (id: string) => {
@@ -1345,12 +1360,32 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Projects
-  createProject: async (data: { name: string; description?: string }) => {
-    return api.post<Project>('/api/jobs/meta/projects', data);
+  createProject: async (data: { 
+    name: string; 
+    description?: string; 
+    customerId: string; 
+    isActive?: boolean 
+  }) => {
+    return api.post<{
+      success: boolean;
+      data: Project;
+      message: string;
+      error: Record<string, unknown>;
+    }>('/api/jobs/meta/projects', data);
   },
 
-  updateProject: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Project>(`/api/jobs/meta/projects/${id}`, data);
+  updateProject: async (id: string, data: { 
+    name: string; 
+    description?: string; 
+    customerId: string; 
+    isActive?: boolean 
+  }) => {
+    return api.put<{
+      success: boolean;
+      data: Project;
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/meta/projects/${id}`, data);
   },
 
   deleteProject: async (id: string) => {
@@ -1371,12 +1406,12 @@ export const jobsMetaAPI = {
   },
 
   // Departments
-  createDepartment: async (data: { name: string; description?: string }) => {
-    return api.post<Department>('/api/jobs/meta/departments', data);
+  createDepartment: async (data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: Department; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/departments', data);
   },
 
-  updateDepartment: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Department>(`/api/jobs/meta/departments/${id}`, data);
+  updateDepartment: async (id: string, data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: Department; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/departments/${id}`, data);
   },
 
   deleteDepartment: async (id: string) => {
@@ -1384,12 +1419,12 @@ export const jobsMetaAPI = {
   },
 
   // Domains
-  createDomain: async (data: { name: string; description?: string }) => {
-    return api.post<Domain>('/api/jobs/meta/domains', data);
+  createDomain: async (data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: Domain; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/domains', data);
   },
 
-  updateDomain: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Domain>(`/api/jobs/meta/domains/${id}`, data);
+  updateDomain: async (id: string, data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: Domain; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/domains/${id}`, data);
   },
 
   deleteDomain: async (id: string) => {

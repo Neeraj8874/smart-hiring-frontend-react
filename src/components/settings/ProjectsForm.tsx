@@ -26,6 +26,7 @@ export default function ProjectsForm({
 }: ProjectsFormProps) {
   const [formData, setFormData] = useState({
     name: '',
+    description: '',
     customerId: '',
     isActive: true
   });
@@ -36,29 +37,21 @@ export default function ProjectsForm({
     queryFn: jobsMetaAPI.getCustomers,
   });
 
-  // Extract customers from API response - handle different response structures
-  const getCustomersFromResponse = (data: any) => {
-    if (!data?.data) return [];
-    
-    // Handle different response structures
-    if (data.data.items) return data.data.items;
-    if (data.data.data) return data.data.data;
-    if (Array.isArray(data.data)) return data.data;
-    
-    return [];
-  };
-  
-  const customers = getCustomersFromResponse(customersData);
-  
-  // Debug: Log customer data structure
-  console.log('ProjectsForm - customersData:', customersData);
-  console.log('ProjectsForm - customers:', customers);
+  // Get customers array with proper fallback (based on actual API response structure)
+  const customers = Array.isArray(customersData)
+    ? customersData
+    : Array.isArray(customersData?.data?.items)
+      ? customersData.data.items
+      : Array.isArray(customersData?.data)
+        ? customersData.data
+        : [];
 
   // Initialize form data when editing
   useEffect(() => {
     if (isEditing && selectedProject) {
       setFormData({
         name: selectedProject.name || '',
+        description: selectedProject.description || '',
         customerId: selectedProject.customerId || '',
         isActive: selectedProject.isActive ?? true
       });
@@ -66,6 +59,7 @@ export default function ProjectsForm({
       // Reset form for creating
       setFormData({
         name: '',
+        description: '',
         customerId: '',
         isActive: true
       });
@@ -101,29 +95,35 @@ export default function ProjectsForm({
       </div>
 
       <div className="space-y-2">
+        <Label htmlFor="project-description" className="text-sm font-medium">
+          Description
+        </Label>
+        <Input
+          id="project-description"
+          type="text"
+          value={formData.description}
+          onChange={(e) => handleInputChange('description', e.target.value)}
+          placeholder="Enter project description"
+        />
+      </div>
+
+      <div className="space-y-2">
         <Label htmlFor="project-customer" className="text-sm font-medium">
           Customer *
         </Label>
         <Select
           value={formData.customerId}
           onValueChange={(value) => handleInputChange('customerId', value)}
-          required
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full">
             <SelectValue placeholder="Select a customer" />
           </SelectTrigger>
-          <SelectContent>
-            {customers && customers.length > 0 ? (
-              customers.map((customer: any) => (
-                <SelectItem key={customer.id} value={customer.id}>
-                  {customer.name}
-                </SelectItem>
-              ))
-            ) : (
-              <SelectItem value="no-customers" disabled>
-                No customers available
+          <SelectContent className="max-h-[200px] z-[9999]" position="popper">
+            {customers.map((customer: any) => (
+              <SelectItem key={customer.id} value={customer.id}>
+                {customer.name}
               </SelectItem>
-            )}
+            ))}
           </SelectContent>
         </Select>
       </div>
