@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
 interface QualificationsFormProps {
@@ -24,7 +23,6 @@ export default function QualificationsForm({
 }: QualificationsFormProps) {
   const [formData, setFormData] = useState({
     name: '',
-    description: '',
     isActive: true
   });
 
@@ -33,14 +31,12 @@ export default function QualificationsForm({
     if (isEditing && selectedQualification) {
       setFormData({
         name: selectedQualification.name || '',
-        description: selectedQualification.description || '',
         isActive: selectedQualification.isActive ?? true
       });
     } else {
       // Reset form for creating
       setFormData({
         name: '',
-        description: '',
         isActive: true
       });
     }
@@ -74,18 +70,6 @@ export default function QualificationsForm({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="qualification-description" className="text-sm font-medium">
-          Description
-        </Label>
-        <Textarea
-          id="qualification-description"
-          value={formData.description}
-          onChange={(e) => handleInputChange('description', e.target.value)}
-          placeholder="Enter qualification description"
-          rows={3}
-        />
-      </div>
 
       <div className="flex items-center space-x-2">
         <Switch

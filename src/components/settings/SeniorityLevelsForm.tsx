@@ -25,6 +25,8 @@ export default function SeniorityLevelsForm({
   const [formData, setFormData] = useState({
     name: '',
     description: '',
+    minExp: '',
+    maxExp: '',
     isActive: true
   });
 
@@ -34,6 +36,8 @@ export default function SeniorityLevelsForm({
       setFormData({
         name: selectedSeniorityLevel.name || '',
         description: selectedSeniorityLevel.description || '',
+        minExp: selectedSeniorityLevel.minExp?.toString() || '',
+        maxExp: selectedSeniorityLevel.maxExp?.toString() || '',
         isActive: selectedSeniorityLevel.isActive ?? true
       });
     } else {
@@ -41,6 +45,8 @@ export default function SeniorityLevelsForm({
       setFormData({
         name: '',
         description: '',
+        minExp: '',
+        maxExp: '',
         isActive: true
       });
     }
@@ -48,7 +54,15 @@ export default function SeniorityLevelsForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    
+    // Convert minExp and maxExp to numbers
+    const dataToSave = {
+      ...formData,
+      minExp: formData.minExp ? parseFloat(formData.minExp) : null,
+      maxExp: formData.maxExp ? parseFloat(formData.maxExp) : null
+    };
+    
+    onSave(dataToSave);
   };
 
   const handleInputChange = (field: string, value: string | boolean) => {
@@ -85,6 +99,40 @@ export default function SeniorityLevelsForm({
           placeholder="Enter seniority level description"
           rows={3}
         />
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <Label htmlFor="seniority-level-min-exp" className="text-sm font-medium">
+            Minimum Experience (years)
+          </Label>
+          <Input
+            id="seniority-level-min-exp"
+            type="number"
+            min="0"
+            step="0.1"
+            value={formData.minExp}
+            onChange={(e) => handleInputChange('minExp', e.target.value)}
+            placeholder="0"
+            className="w-full"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="seniority-level-max-exp" className="text-sm font-medium">
+            Maximum Experience (years)
+          </Label>
+          <Input
+            id="seniority-level-max-exp"
+            type="number"
+            min="0"
+            step="0.1"
+            value={formData.maxExp}
+            onChange={(e) => handleInputChange('maxExp', e.target.value)}
+            placeholder="Optional - leave empty for open-ended"
+            className="w-full"
+          />
+        </div>
       </div>
 
       <div className="flex items-center space-x-2">

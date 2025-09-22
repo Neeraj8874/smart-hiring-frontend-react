@@ -521,7 +521,9 @@ export interface EmploymentType {
 export interface Qualification {
   id: string;
   name: string;
-  level: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Project {
@@ -539,13 +541,19 @@ export interface WorkingCondition {
 export interface SkillLevel {
   id: string;
   name: string;
-  level: number;
+  minExp: number;
+  maxExp: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Skill {
   id: string;
   name: string;
-  category?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface JobRole {
@@ -597,6 +605,8 @@ export interface Domain {
 export interface SeniorityLevel {
   id: string;
   name: string;
+  minExp: number;
+  maxExp: number;
   description?: string;
   isActive: boolean;
   createdAt: string;
@@ -1295,12 +1305,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Skills
-  createSkill: async (data: { name: string; type: 'primary' | 'secondary' }) => {
-    return api.post<Skill>('/api/jobs/meta/skills', data);
+  createSkill: async (data: { name: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: Skill; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/skills', data);
   },
 
-  updateSkill: async (id: string, data: { name: string; type: 'primary' | 'secondary' }) => {
-    return api.put<Skill>(`/api/jobs/meta/skills/${id}`, data);
+  updateSkill: async (id: string, data: { name: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: Skill; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/skills/${id}`, data);
   },
 
   deleteSkill: async (id: string) => {
@@ -1308,12 +1318,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Skill Levels
-  createSkillLevel: async (data: { name: string; description?: string }) => {
-    return api.post<SkillLevel>('/api/jobs/meta/skill-levels', data);
+  createSkillLevel: async (data: { name: string; minExp: number; maxExp: number; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: SkillLevel; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/skill-levels', data);
   },
 
-  updateSkillLevel: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<SkillLevel>(`/api/jobs/meta/skill-levels/${id}`, data);
+  updateSkillLevel: async (id: string, data: { name: string; minExp: number; maxExp: number; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: SkillLevel; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/skill-levels/${id}`, data);
   },
 
   deleteSkillLevel: async (id: string) => {
@@ -1347,12 +1357,12 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Qualifications
-  createQualification: async (data: { name: string; description?: string }) => {
-    return api.post<Qualification>('/api/jobs/meta/qualifications', data);
+  createQualification: async (data: { name: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: Qualification; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/qualifications', data);
   },
 
-  updateQualification: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<Qualification>(`/api/jobs/meta/qualifications/${id}`, data);
+  updateQualification: async (id: string, data: { name: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: Qualification; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/qualifications/${id}`, data);
   },
 
   deleteQualification: async (id: string) => {
@@ -1393,12 +1403,12 @@ export const jobsMetaAPI = {
   },
 
   // Benefits & Perks
-  createBenefitPerk: async (data: { name: string; description?: string }) => {
-    return api.post<BenefitPerk>('/api/jobs/meta/benefits-perks', data);
+  createBenefitPerk: async (data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: BenefitPerk; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/benefits-perks', data);
   },
 
-  updateBenefitPerk: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<BenefitPerk>(`/api/jobs/meta/benefits-perks/${id}`, data);
+  updateBenefitPerk: async (id: string, data: { name: string; description?: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: BenefitPerk; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/benefits-perks/${id}`, data);
   },
 
   deleteBenefitPerk: async (id: string) => {
@@ -1432,12 +1442,12 @@ export const jobsMetaAPI = {
   },
 
   // Seniority Levels
-  createSeniorityLevel: async (data: { name: string; description?: string }) => {
-    return api.post<SeniorityLevel>('/api/jobs/meta/seniority-levels', data);
+  createSeniorityLevel: async (data: { name: string; minExp: number; maxExp: number; description?: string; isActive?: boolean }) => {
+    return api.post<{ success: boolean; data: SeniorityLevel; message: string; error: Record<string, unknown>; }>('/api/jobs/meta/seniority-levels', data);
   },
 
-  updateSeniorityLevel: async (id: string, data: { name: string; description?: string }) => {
-    return api.put<SeniorityLevel>(`/api/jobs/meta/seniority-levels/${id}`, data);
+  updateSeniorityLevel: async (id: string, data: { name: string; minExp: number; maxExp: number; description?: string; isActive?: boolean }) => {
+    return api.put<{ success: boolean; data: SeniorityLevel; message: string; error: Record<string, unknown>; }>(`/api/jobs/meta/seniority-levels/${id}`, data);
   },
 
   deleteSeniorityLevel: async (id: string) => {
