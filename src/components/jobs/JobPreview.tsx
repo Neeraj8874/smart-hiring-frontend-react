@@ -153,6 +153,19 @@ export default function JobPreview({
     return projectId || 'Not selected';
   };
 
+  const getProjectsDisplayNames = (projectIds: string[]) => {
+    if (!projectIds || projectIds.length === 0) return 'Not specified';
+    // For now, return the project IDs as display names since we don't have projects API call here
+    return projectIds.length > 0 ? projectIds.join(', ') : 'Not specified';
+  };
+
+  // Helper function to get project names from jobProjects array (new API structure)
+  const getJobProjectsDisplayNames = (jobProjects: any[]) => {
+    if (!jobProjects || jobProjects.length === 0) return 'Not specified';
+    const projectNames = jobProjects.map(jp => jp.project?.name).filter(name => name);
+    return projectNames.length > 0 ? projectNames.join(', ') : 'Not specified';
+  };
+
   const handleGenerateJD = async () => {
     setSubmissionStep('generating');
     try {
@@ -302,12 +315,18 @@ export default function JobPreview({
               <span>{getCountryDisplayName(data.country)}</span>
               <span>•</span>
               <span>{getJobTypeDisplayName(data.jobType)}</span>
-              {data.project && (
+              {/* Handle both old (projectIds) and new (jobProjects) structures */}
+              {((data as any).jobProjects && (data as any).jobProjects.length > 0) || (data.projectIds && data.projectIds.length > 0) ? (
                 <>
                   <span>•</span>
-                  <span>{getProjectDisplayName(data.project)}</span>
+                  <span>
+                    {(data as any).jobProjects 
+                      ? getJobProjectsDisplayNames((data as any).jobProjects)
+                      : getProjectsDisplayNames(data.projectIds || [])
+                    }
+                  </span>
                 </>
-              )}
+              ) : null}
             </div>
           </div>
 

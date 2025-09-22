@@ -2,7 +2,7 @@ export interface JobFormData {
   // Basic Information
   jobRole: string;
   customer: string;
-  project: string;
+  projectIds: string[];
   country: string;
   jobType: string;
   isTestRequired: boolean;

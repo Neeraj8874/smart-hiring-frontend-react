@@ -139,7 +139,7 @@ export interface Job {
   countryId: string;
   jobTypeId: string;
   customerId: string;
-  projectId?: string;
+  projectIds?: string[]; // Keep for backward compatibility
   isActive: boolean;
   isTestRequired: boolean;
   totalPositions?: number;
@@ -150,6 +150,9 @@ export interface Job {
   createdAt: string;
   updatedAt: string;
   deletedAt?: string;
+  departmentId?: string;
+  domainId?: string;
+  seniorityLevelId?: string;
   // Nested objects from API response
   jobRole?: {
     id: string;
@@ -305,6 +308,22 @@ export interface Job {
     withdrawn: number;
     averageTestScore: number;
   };
+  // New fields from updated API response
+  jobProjects?: Array<{
+    project: {
+      id: string;
+      name: string;
+    };
+  }>;
+  jobStatuses?: Array<{
+    id: string;
+    status: string;
+    createdAt: string;
+    createdBy: {
+      id: string;
+      name: string;
+    };
+  }>;
 }
 
 export interface JobSkill {
@@ -711,7 +730,7 @@ export const jobsAPI = {
     benefitsPerksId?: string;
     totalPositions?: number;
     keyResp?: string[];
-    projectId?: string;
+    projectIds?: string[];
     skills?: Array<{
       skillId: string;
       skillLevelId: string;
@@ -763,7 +782,7 @@ export const jobsAPI = {
     benefitsPerksId?: string;
     totalPositions?: number;
     keyResp?: string[];
-    projectId?: string;
+    projectIds?: string[];
     skills?: Array<{
       skillId: string;
       skillLevelId: string;
@@ -942,11 +961,21 @@ export const jobsAPI = {
   },
 
   getById: async (id: string) => {
-    return api.get<Job>(`/api/jobs/${id}`);
+    return api.get<{
+      success: boolean;
+      data: Job;
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/${id}`);
   },
 
   getPreviewById: async (id: string) => {
-    return api.get<Job>(`/api/jobs/preview/${id}`);
+    return api.get<{
+      success: boolean;
+      data: Job;
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/preview/${id}`);
   },
 
   generateJD: async (id: string) => {
@@ -1078,7 +1107,22 @@ export const jobsMetaAPI = {
   },
 
   getProjectsByCustomer: async (customerId: string) => {
-    return api.get<Project[]>(`/api/jobs/meta/projects?customerId=${customerId}`);
+    return api.get<{
+      success: boolean;
+      data: {
+        items: Project[];
+        pagination: {
+          page: number;
+          limit: number;
+          total: number;
+          totalPages: number;
+          hasNext: boolean;
+          hasPrev: boolean;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/meta/projects?customerId=${customerId}`);
   },
 
   getJobStatuses: async () => {
