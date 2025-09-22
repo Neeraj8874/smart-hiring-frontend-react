@@ -77,6 +77,7 @@ import {
   Star,
   Check,
   Globe,
+  Code,
   Minus,
   X
 } from "lucide-react";
@@ -1278,14 +1279,36 @@ export default function JobsPage() {
                                         Benefits & Perks
                                       </h4>
                                       <div className="space-y-3">
-                                        {selectedJob.benefitsPerks ? (
+                                        {selectedJob.jobDetails?.jobDetailBenefitsPerks && selectedJob.jobDetails.jobDetailBenefitsPerks.length > 0 ? (
                                           <div className="flex flex-wrap gap-2">
-                                            <Badge variant="outline" className="px-3 py-1 bg-muted/50 border-border text-foreground">
-                                              {selectedJob.benefitsPerks.name}
-                                            </Badge>
+                                            {selectedJob.jobDetails.jobDetailBenefitsPerks.map((benefit: any, index: number) => (
+                                              <Badge key={index} variant="outline" className="px-3 py-1 bg-muted/50 border-border text-foreground">
+                                                {benefit.benefitsPerks?.name || 'Unknown Benefit'}
+                                              </Badge>
+                                            ))}
                                           </div>
                                         ) : (
                                           <span className="text-sm text-muted-foreground">No benefits specified</span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div className="bg-muted/30 rounded-lg p-3">
+                                      <h4 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                                        <Code className="h-4 w-4 text-primary" />
+                                        Projects
+                                      </h4>
+                                      <div className="space-y-3">
+                                        {selectedJob.jobProjects && selectedJob.jobProjects.length > 0 ? (
+                                          <div className="flex flex-wrap gap-2">
+                                            {selectedJob.jobProjects.map((jobProject: any, index: number) => (
+                                              <Badge key={index} variant="outline" className="px-3 py-1 bg-muted/50 border-border text-foreground">
+                                                {jobProject.project?.name || 'Unknown Project'}
+                                              </Badge>
+                                            ))}
+                                          </div>
+                                        ) : (
+                                          <span className="text-sm text-muted-foreground">No projects assigned</span>
                                         )}
                                       </div>
                                     </div>

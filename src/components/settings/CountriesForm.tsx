@@ -17,8 +17,8 @@ interface CountriesFormProps {
 
 interface CountryFormData {
   name: string;
-  code: string;
   currency: string;
+  currencySymbol: string;
   isActive: boolean;
 }
 
@@ -31,8 +31,8 @@ export default function CountriesForm({
 }: CountriesFormProps) {
   const [countryForm, setCountryForm] = useState<CountryFormData>({
     name: '',
-    code: '',
     currency: '',
+    currencySymbol: '',
     isActive: true
   });
 
@@ -42,24 +42,24 @@ export default function CountriesForm({
       // Initialize form for editing with existing country data
       setCountryForm({
         name: selectedCountry.name || '',
-        code: selectedCountry.code || '',
         currency: selectedCountry.currency || '',
+        currencySymbol: selectedCountry.currencySymbol || '',
         isActive: selectedCountry.isActive ?? true
       });
     } else if (isCreating) {
       // Initialize form for creating new country
       setCountryForm({ 
         name: '', 
-        code: '', 
-        currency: '',
+        currency: '', 
+        currencySymbol: '',
         isActive: true 
       });
     } else {
       // Reset form when neither creating nor editing
       setCountryForm({ 
         name: '', 
-        code: '', 
-        currency: '',
+        currency: '', 
+        currencySymbol: '',
         isActive: true 
       });
     }
@@ -84,12 +84,12 @@ export default function CountriesForm({
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="country-code" className="text-sm font-medium text-gray-700">Country Code *</Label>
+        <Label htmlFor="country-currency-symbol" className="text-sm font-medium text-gray-700">Currency Symbol *</Label>
         <Input
-          id="country-code"
-          value={countryForm.code}
-          onChange={(e) => setCountryForm({ ...countryForm, code: e.target.value })}
-          placeholder="Enter country code (e.g., US, UK, IN)"
+          id="country-currency-symbol"
+          value={countryForm.currencySymbol}
+          onChange={(e) => setCountryForm({ ...countryForm, currencySymbol: e.target.value })}
+          placeholder="Enter currency symbol (e.g., $, €, ₹)"
           className="h-10 px-3 text-sm border-gray-200 focus:border-[#0d9488] focus:ring-[#0d9488] w-full"
           required
         />
@@ -125,7 +125,7 @@ export default function CountriesForm({
         <Button
           className="bg-[#0d9488] hover:bg-[#0d9488]/90 h-10 px-6 text-sm font-medium"
           onClick={handleSave}
-          disabled={isLoading || !countryForm.name || !countryForm.code || !countryForm.currency}
+          disabled={isLoading || !countryForm.name || !countryForm.currency || !countryForm.currencySymbol}
         >
           {isLoading ? (
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
