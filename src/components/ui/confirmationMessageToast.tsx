@@ -42,7 +42,7 @@ interface Props {
   container?: Element;
 }
 
-const TEAL_COLOR = "#14b8a6"; // Teal-500
+const TEAL_COLOR = "#22c55e"; // Teal-500
 const TEAL_HOVER_COLOR = "#0f766e"; // Teal-700
 const DELETE_COLOR = "#ef4444"; // Red-500 for delete actions
 const DELETE_HOVER_COLOR = "#dc2626"; // Red-600 for delete hover
@@ -116,7 +116,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   const paperZIndex = baseZIndex + 2;
 
   // Use React.useEffect to prevent body scrolling when modal is open
-  React.  useEffect(() => {
+  React.useEffect(() => {
     if (open && typeof document !== 'undefined') {
       // Save the current overflow style
       const originalOverflow = document.body.style.overflow;
@@ -167,14 +167,14 @@ const ConfirmationMessageToast: React.FC<Props> = ({
           borderRadius: "12px",
           padding: getPadding(),
           position: "absolute",
-          top: 
-          // 0,
-          isSmallScreen ? "5px" : "5px",
+          top:
+            // 0,
+            isSmallScreen ? "5px" : "5px",
           margin: "0 auto",
           width: getDialogWidth(),
-          maxWidth: "600px",
+          maxWidth: "420px",
           backgroundColor: "#ffffff",
-          border: `2px solid ${TEAL_COLOR}`,
+          // border: `2px solid ${TEAL_COLOR}`,
           boxShadow: `0 8px 32px rgba(20, 184, 166, 0.15)`,
           pointerEvents: "auto",
           zIndex: paperZIndex,
@@ -195,7 +195,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
         right: 0,
         backgroundColor: TEAL_COLOR,
         boxShadow: 'none',
-        height: isSmallScreen ? '40px' : '56px',
+        height: isSmallScreen ? '30px' : '50px',
         borderRadius: '0 0 0 0',
       }}>
         <Toolbar sx={{ minHeight: isSmallScreen ? '40px' : '56px' }}>
