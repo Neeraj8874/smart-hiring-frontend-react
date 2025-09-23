@@ -72,6 +72,7 @@ interface CandidateData {
   candidateName?: string;
   email?: string;
   status?: string;
+  phone?: string;
 }
 
 export default function DashboardPage() {
@@ -764,14 +765,28 @@ export default function DashboardPage() {
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex space-x-1">
-                      <Button variant="ghost" size="sm">
-                        <Mail className="h-4 w-4" />
+                    <div className="flex space-x-2">
+                      <Button asChild variant="ghost" size="sm" className="group">
+                        <a
+                          href={`mailto:${candidate.email}`}
+                          className="flex items-center space-x-1"
+                        >
+                         <Mail className="h-4 w-4" />
+                        </a>
                       </Button>
-                      <Button variant="ghost" size="sm">
-                        <Phone className="h-4 w-4" />
+
+                      <Button asChild variant="ghost" size="sm" className="group">
+                        <a
+                          href={`tel:${candidate.phone}`}
+                          className="flex items-center space-x-1"
+                        >
+                          <Phone className="h-4 w-4" />
+                          <span className="hidden group-hover:inline">{candidate.phone}</span>
+                        </a>
                       </Button>
                     </div>
+
+
                   </div>
                 ))}
               </div>

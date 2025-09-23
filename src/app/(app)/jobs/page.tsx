@@ -1789,16 +1789,12 @@ export default function JobsPage() {
           jobTitle={selectedJob.jobRole?.name || getJobRoleName(selectedJob.jobRoleId)}
           onClose={() => setShowResumeUploader(false)}
           onSuccess={async (data) => {
-            console.log('Resume upload successful, refetching jobs...', data);
-
             // Close the uploader
             setShowResumeUploader(false);
 
             try {
               // Direct refetch approach
               await refetch();
-
-              console.log('Jobs refetched successfully');
               notify("Resume uploaded and job data refreshed!", "success");
             } catch (error) {
               console.error('Error refetching jobs:', error);
