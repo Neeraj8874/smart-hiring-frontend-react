@@ -294,7 +294,7 @@ export default function JobsPage() {
   const getCandidateJobId = (candidate: any) => {
     if (!candidate) return '';
     const candidateData = candidate.job || candidate;
-    return candidateData?.candidateId || '';
+    return candidateData?.id || '';
   };
 
 
