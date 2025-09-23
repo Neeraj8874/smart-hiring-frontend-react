@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send, ChevronDown } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,6 +28,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
+import { useSmoothScroll } from "@/lib/utils";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -100,6 +101,8 @@ export default function EditJobPage() {
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
+  const { scrollToTop } = useSmoothScroll();
+  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   // Fetch existing job data
   const { data: existingJob, isLoading: isLoadingJob } = useQuery({
@@ -200,7 +203,7 @@ export default function EditJobPage() {
         id: job.id || "",
         jobRole: job.jobRoleId || "",
         customer: job.customerId || "",
-        projectIds: (job as any).jobProjects 
+        projectIds: (job as any).jobProjects
           ? (job as any).jobProjects.map((jp: any) => jp.project?.id).filter((id: string) => id)
           : job.projectIds || [], // Map projects from new jobProjects structure or fallback to old structure
         country: job.countryId || "",
@@ -283,7 +286,7 @@ export default function EditJobPage() {
 
   const getSkillLevelExperienceRange = (skillLevelId: string) => {
     if (!skillLevels) return '';
-    
+
     // Handle different data structures for skillLevels
     let levelsArray: any[] = [];
     if (Array.isArray(skillLevels)) {
@@ -385,6 +388,8 @@ export default function EditJobPage() {
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    scrollToTop('.h-\\[calc\\(100vh-180px\\)\\]');
+
     try {
       const updateJobPayload = {
         jobRoleId: jobData.jobRole,
@@ -434,6 +439,7 @@ export default function EditJobPage() {
           // Set AI job description if available
           if (response.data.aiJobDescription) {
             setAiJobDescription(response.data.aiJobDescription);
+            setShowScrollIndicator(true);
           }
           setShowJDPanel(true);
         } else {
@@ -759,7 +765,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                 <Sparkles className="h-4 w-4 text-purple-600" />
                 <span className="text-sm font-medium text-purple-800">AI Enhanced Content</span>
               </div>
-              
+
               <div className="space-y-4 text-sm text-gray-700">
                 {/* Job Summary */}
                 <div>
@@ -922,11 +928,30 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
-            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4 relative">
               <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
               <p className="text-xs sm:text-sm text-muted-foreground">
                 AI-generated professional job description
               </p>
+
+              {/* Small circular button */}
+              {showScrollIndicator && (
+                <div className="absolute top-1/2 right-9 -translate-y-1/2">
+                  <div className="relative group">
+                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce">
+                      <ChevronDown className="h-5 w-5" />
+                    </button>
+
+                    {/* Tooltip text on hover */}
+                    <span className="absolute right-full mr-3 top-1/4 -translate-y-1/2 whitespace-nowrap 
+                       bg-primary text-primary-foreground text-xs font-medium 
+                       px-3 py-1 rounded-md shadow opacity-0 group-hover:opacity-100 
+                       transition-opacity duration-200">
+                      Scroll down to see AI generated JD
+                    </span>
+                  </div>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}

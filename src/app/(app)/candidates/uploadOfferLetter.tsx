@@ -225,7 +225,7 @@ export default function OfferLetterUploader({
 
   return (
     <Sheet open={internalIsOpen} onOpenChange={handleSheetOpenChange}>
-      <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+      <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] overflow-y-auto">
         <SheetHeader className="px-6 pt-6 flex flex-row items-center justify-between">
           <div>
             <SheetTitle className="flex items-center gap-2 text-lg">

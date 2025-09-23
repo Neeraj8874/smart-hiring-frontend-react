@@ -271,8 +271,8 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
                   e.preventDefault();
                   const input = e.target as HTMLInputElement;
                   if (input.value.trim()) {
-                    onUpdate({ 
-                      keyResponsibilities: [...data.keyResponsibilities, input.value.trim()] 
+                    onUpdate({
+                      keyResponsibilities: [...data.keyResponsibilities, input.value.trim()]
                     });
                     input.value = '';
                   }
@@ -284,8 +284,8 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
               onClick={() => {
                 const input = document.querySelector('input[placeholder="Enter key responsibility..."]') as HTMLInputElement;
                 if (input && input.value.trim()) {
-                  onUpdate({ 
-                    keyResponsibilities: [...data.keyResponsibilities, input.value.trim()] 
+                  onUpdate({
+                    keyResponsibilities: [...data.keyResponsibilities, input.value.trim()]
                   });
                   input.value = '';
                 }
@@ -344,7 +344,8 @@ export default function BasicInformation({ data, onUpdate, onNext }: BasicInform
       <div className="flex justify-end">
         <Button
           onClick={handleNext}
-          disabled={!isValid}
+          // disabled={!isValid}
+          disabled={!isValid || (data.jobSummary || '').length < 10}
           className="px-8"
         >
           Next

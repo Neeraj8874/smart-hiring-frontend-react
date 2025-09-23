@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle, Sparkles, Eye, Copy, Download, Zap, ExternalLink, Loader2, Send, ChevronDown } from "lucide-react";
 import { jobCreationSteps } from "@/config/tabs";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
+import { useSmoothScroll } from "@/lib/utils";
 
 // Helper interfaces for API responses
 interface CreateJobResponse {
@@ -99,7 +100,8 @@ export default function CreateJobPage() {
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
-
+  const { scrollToTop } = useSmoothScroll();
+  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   // Fetch metadata for data mapping
   const { data: jobRoles } = useQuery({
@@ -323,6 +325,8 @@ export default function CreateJobPage() {
 
 
   const handleGenerateWithAI = async () => {
+    scrollToTop('.h-\\[calc\\(100vh-180px\\)\\]');
+
     if (!jobData.jobRole || !jobData.customer || !jobData.jobType || !jobData.country) {
       alert('Please fill in all mandatory fields first.');
       return;
@@ -383,6 +387,7 @@ export default function CreateJobPage() {
           // Set AI job description if available
           if (response.data.aiJobDescription) {
             setAiJobDescription(response.data.aiJobDescription);
+            setShowScrollIndicator(true);
           }
           setShowJDPanel(true);
         } else {
@@ -661,7 +666,6 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
                     <Sparkles className="h-4 w-4 text-purple-600" />
                     <span className="text-sm font-medium text-purple-800">AI Enhanced Content</span>
                   </div>
-                  
                   <div className="space-y-4 text-sm text-gray-700">
                     {/* Job Summary */}
                     <div>
@@ -857,6 +861,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               <p className="text-xs sm:text-sm text-muted-foreground">
                 Provide comprehensive information to generate a professional job description
               </p>
+
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderStepContent()}
@@ -865,40 +870,38 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
-            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4 relative">
               <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
               <p className="text-xs sm:text-sm text-muted-foreground">
                 AI-generated professional job description
               </p>
+              {/* Small circular button */}
+              {showScrollIndicator && (
+                <div className="absolute top-1/2 right-9 -translate-y-1/2">
+                  <div className="relative group">
+                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce">
+                      <ChevronDown className="h-5 w-5" />
+                    </button>
+
+                    {/* Tooltip text on hover */}
+                    <span className="absolute right-full mr-3 top-1/4 -translate-y-1/2 whitespace-nowrap 
+                       bg-primary text-primary-foreground text-xs font-medium 
+                       px-3 py-1 rounded-md shadow opacity-0 group-hover:opacity-100 
+                       transition-opacity duration-200">
+                      Scroll down to see AI generated JD
+                    </span>
+                  </div>
+                </div>
+              )}
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto p-4 sm:p-6 min-h-0">
               {renderGeneratedJD()}
-
             </CardContent>
           </Card>
         </div>
       </div>
 
       {/* Publish Confirmation Dialog */}
-      {/* <AlertDialog open={showPublishConfirmation} onOpenChange={setShowPublishConfirmation}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Publish Job</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to publish this job? This will change the job status to Open.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleConfirmPublish}
-              className="bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {isPublishing ? 'Publishing...' : 'Publish Job'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog> */}
       <ConfirmationMessageToast
         open={showPublishConfirmation}
         onClose={handleConfirmationClose}
