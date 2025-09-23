@@ -301,6 +301,7 @@ export default function SettingsDrawer({
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsCreating(false);
       setSelectedItem(null);
+      onClose(); // Close the drawer after successful creation
     },
     onError: (error: any) => {
       console.error('Create error:', error);
@@ -319,6 +320,7 @@ export default function SettingsDrawer({
       queryClient.invalidateQueries({ queryKey: [section] });
       setIsEditing(false);
       setSelectedItem(null);
+      onClose(); // Close the drawer after successful update
     },
     onError: (error: any) => {
       console.error('Update error:', error);
