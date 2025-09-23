@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
 interface SkillLevelsFormProps {
@@ -24,7 +23,6 @@ export default function SkillLevelsForm({
 }: SkillLevelsFormProps) {
   const [formData, setFormData] = useState({
     name: '',
-    description: '',
     minExp: '',
     maxExp: '',
     isActive: true
@@ -35,7 +33,6 @@ export default function SkillLevelsForm({
     if (isEditing && selectedSkillLevel) {
       setFormData({
         name: selectedSkillLevel.name || '',
-        description: selectedSkillLevel.description || '',
         minExp: selectedSkillLevel.minExp?.toString() || '',
         maxExp: selectedSkillLevel.maxExp?.toString() || '',
         isActive: selectedSkillLevel.isActive ?? true
@@ -44,7 +41,6 @@ export default function SkillLevelsForm({
       // Reset form for creating
       setFormData({
         name: '',
-        description: '',
         minExp: '',
         maxExp: '',
         isActive: true
@@ -58,8 +54,8 @@ export default function SkillLevelsForm({
     // Convert minExp and maxExp to numbers
     const dataToSave = {
       ...formData,
-      minExp: formData.minExp ? parseInt(formData.minExp) : null,
-      maxExp: formData.maxExp ? parseInt(formData.maxExp) : null
+      minExp: formData.minExp ? parseFloat(formData.minExp) : null,
+      maxExp: formData.maxExp ? parseFloat(formData.maxExp) : null
     };
     
     onSave(dataToSave);
@@ -88,20 +84,8 @@ export default function SkillLevelsForm({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="skill-level-description" className="text-sm font-medium">
-          Description
-        </Label>
-        <Textarea
-          id="skill-level-description"
-          value={formData.description}
-          onChange={(e) => handleInputChange('description', e.target.value)}
-          placeholder="Enter skill level description"
-          rows={3}
-        />
-      </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="skill-level-min-exp" className="text-sm font-medium">
             Minimum Experience (years)
@@ -110,9 +94,11 @@ export default function SkillLevelsForm({
             id="skill-level-min-exp"
             type="number"
             min="0"
+            step="0.1"
             value={formData.minExp}
             onChange={(e) => handleInputChange('minExp', e.target.value)}
             placeholder="0"
+            className="w-full"
           />
         </div>
 
@@ -124,9 +110,11 @@ export default function SkillLevelsForm({
             id="skill-level-max-exp"
             type="number"
             min="0"
+            step="0.1"
             value={formData.maxExp}
             onChange={(e) => handleInputChange('maxExp', e.target.value)}
-            placeholder="Leave empty for open-ended"
+            placeholder="Optional - leave empty for open-ended"
+            className="w-full"
           />
         </div>
       </div>

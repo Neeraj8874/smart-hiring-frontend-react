@@ -93,7 +93,8 @@ export default function DataList({
       (item.title && item.title.toLowerCase().includes(searchLower)) ||
       (item.email && item.email.toLowerCase().includes(searchLower)) ||
       (item.description && item.description.toLowerCase().includes(searchLower)) ||
-      (item.key && item.key.toLowerCase().includes(searchLower))
+      (item.key && item.key.toLowerCase().includes(searchLower)) ||
+      (section === 'projects' && item.customer?.name && item.customer.name.toLowerCase().includes(searchLower))
     );
   });
   
@@ -188,9 +189,12 @@ export default function DataList({
                           <div className="font-semibold text-sm truncate">
                             {item.name || item.title || 'Unnamed'}
                           </div>
-                          {(item.email || item.description) && (
+                          {(item.email || item.description || (section === 'projects' && item.customer?.name)) && (
                             <div className="text-xs text-muted-foreground truncate">
-                              {item.email || item.description}
+                              {section === 'projects' && item.customer?.name 
+                                ? `Customer: ${item.customer.name}`
+                                : item.email || item.description
+                              }
                             </div>
                           )}
                         </div>
