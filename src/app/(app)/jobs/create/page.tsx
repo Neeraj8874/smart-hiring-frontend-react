@@ -870,11 +870,12 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
-            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4">
+            <CardHeader className="flex-shrink-0 pb-3 sm:pb-4 relative">
               <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
               <p className="text-xs sm:text-sm text-muted-foreground">
                 AI-generated professional job description
               </p>
+              {/* Small circular button */}
               {showScrollIndicator && (
                 <div className="absolute top-1/2 right-9 -translate-y-1/2">
                   <div className="relative group">
