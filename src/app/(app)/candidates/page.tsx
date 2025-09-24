@@ -459,7 +459,7 @@ export default function CandidatesPage() {
       candidatesAPI.getCandidateHistory({
         candidateId: candidateId!
       }),
-    // enabled: candidateId,
+    enabled: !!candidateId,
   });
 
   const testResult = (testResultResponse as any)?.data?.result || [];
