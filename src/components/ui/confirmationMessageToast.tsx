@@ -205,41 +205,38 @@ const ConfirmationMessageToast: React.FC<Props> = ({
               disabled={isLoading}
               variant="contained"
               sx={{
-                width: isSmallScreen ? "40px" : "40px",
-                height: isSmallScreen ? "40px" : "40px",
+                width: "40px",
+                height: "40px",
                 borderRadius: "50%",
                 minWidth: "auto",
-                backgroundColor: "#ffffff",
+                backgroundColor: "#ffffff", // white circle
                 "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
                 "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
-                color: TOAST_COLOR, // red icon
+                color: "#e7000b", // red X
               }}
             >
-              <CancelIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
+              <CloseIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
             </Button>
-
+            
             <Button
               onClick={handleSubmit}
               disabled={isLoading}
               variant="contained"
-              ref={submitButtonRef}
               sx={{
-                width: isSmallScreen ? "40px" : "40px",
-                height: isSmallScreen ? "40px" : "40px",
+                width: "40px",
+                height: "40px",
                 borderRadius: "50%",
-                minWidth: 'auto',
-                backgroundColor: '#ffffff',
-                "&:hover": { backgroundColor: 'rgba(255, 255, 255, 0.9)' },
-                "&:disabled": { backgroundColor: '#ffffff', opacity: 0.7 },
-                color: TOAST_COLOR,
+                minWidth: "auto",
+                backgroundColor: "#ffffff", // white circle
+                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
+                "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
+                color: TOAST_COLOR, // green check
               }}
             >
-              {isLoading ? (
-                <CircularProgress size={isSmallScreen ? 18 : 20} sx={{ color: TOAST_COLOR }} />
-              ) : (
-                <CheckIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
-              )}
+              <CheckIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
             </Button>
+
+
           </Box>
         </Box>
 
