@@ -321,7 +321,7 @@ export default function JobsPage() {
       candidatesAPI.getCandidateHistory({
         candidateId: candidateId!
       }),
-    // enabled: candidateId,
+    enabled: !!candidateId,
   });
 
   const testResult = (testResultResponse as any)?.data?.result || [];

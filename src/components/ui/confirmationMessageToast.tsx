@@ -2,22 +2,20 @@
 import React from "react";
 import {
   Dialog,
-  DialogTitle,
-  DialogActions,
   Button,
   Typography,
   CircularProgress,
-  DialogContent,
   Box,
   Slide,
-  AppBar,
-  Toolbar,
   IconButton,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
 import { TransitionProps } from "@mui/material/transitions";
 import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import CheckIcon from "@mui/icons-material/Check";
+import CancelIcon from "@mui/icons-material/Cancel";
 import { styled } from "@mui/material/styles";
 
 interface Props {
@@ -42,10 +40,7 @@ interface Props {
   container?: Element;
 }
 
-const TEAL_COLOR = "#22c55e"; // Teal-500
-const TEAL_HOVER_COLOR = "#0f766e"; // Teal-700
-const DELETE_COLOR = "#ef4444"; // Red-500 for delete actions
-const DELETE_HOVER_COLOR = "#dc2626"; // Red-600 for delete hover
+const TOAST_COLOR = "#4ade80"; // Red-500 for delete actions
 
 // Create a styled Dialog component with higher z-index
 const StyledDialog = styled(Dialog)(({ theme }) => ({
@@ -84,7 +79,6 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   const submitButtonRef = React.useRef<HTMLButtonElement>(null);
   const theme = useTheme();
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
-  const isMediumScreen = useMediaQuery(theme.breakpoints.between('sm', 'md'));
 
   const handleCancel = () => {
     onClose();
@@ -93,22 +87,6 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   const handleSubmit = () => {
     onSubmit();
   };
-
-  // Calculate responsive width
-  const getDialogWidth = () => {
-    if (isSmallScreen) return '95%';
-    if (isMediumScreen) return '80%';
-    return '70%';
-  };
-
-  // Calculate responsive padding
-  const getPadding = () => {
-    if (isSmallScreen) return '12px';
-    return '16px';
-  };
-
-  // Determine if this is a delete action
-  const isDeleteAction = submitButtonLabel.toLowerCase().includes('delete');
 
   // Calculate z-index values
   const baseZIndex = customZIndex || theme.zIndex.modal;
@@ -124,7 +102,6 @@ const ConfirmationMessageToast: React.FC<Props> = ({
       document.body.style.overflow = 'hidden';
 
       // Set focus to the submit button when the dialog opens
-      // Small timeout to ensure the dialog is fully rendered
       const timeoutId = setTimeout(() => {
         if (submitButtonRef.current) {
           submitButtonRef.current.focus();
@@ -154,7 +131,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
       aria-labelledby="dialog-title"
       aria-describedby="dialog-description"
       fullWidth
-      maxWidth="sm"
+      maxWidth={false}
       disableEnforceFocus
       disableScrollLock
       keepMounted
@@ -164,147 +141,106 @@ const ConfirmationMessageToast: React.FC<Props> = ({
       onKeyDown={handleKeyDown}
       PaperProps={{
         sx: {
-          borderRadius: "12px",
-          padding: getPadding(),
-          position: "absolute",
-          top:
-            // 0,
-            isSmallScreen ? "5px" : "5px",
-          margin: "0 auto",
-          width: getDialogWidth(),
-          maxWidth: "420px",
-          backgroundColor: "#ffffff",
-          // border: `2px solid ${TEAL_COLOR}`,
-          boxShadow: `0 8px 32px rgba(20, 184, 166, 0.15)`,
+          borderRadius: 0,
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          margin: 0,
+          width: "100%",
+          maxWidth: "100%",
+          backgroundColor: TOAST_COLOR,
+          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
           pointerEvents: "auto",
           zIndex: paperZIndex,
+          overflow: "hidden",
         },
       }}
       BackdropProps={{
         sx: {
           zIndex: backdropZIndex,
-          // Ensure backdrop is clickable
-          pointerEvents: "auto",
+          backgroundColor: 'transparent',
+          pointerEvents: "none",
         },
       }}
     >
-      <AppBar sx={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: TEAL_COLOR,
-        boxShadow: 'none',
-        height: isSmallScreen ? '30px' : '50px',
-        borderRadius: '0 0 0 0',
+      {/* Main content container */}
+      <Box sx={{
+        display: 'flex',
+        alignItems: 'center',
+        padding: isSmallScreen ? '16px' : '16px',
+        position: 'relative',
       }}>
-        <Toolbar sx={{ minHeight: isSmallScreen ? '40px' : '56px' }}>
-          <Box sx={{ flexGrow: 1 }} />
-          <IconButton
-            edge="end"
-            color="inherit"
-            onClick={onClose}
-            aria-label="close"
-            sx={{
-              color: 'white',
-              padding: isSmallScreen ? '4px' : '8px',
-              '&:hover': {
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              }
-            }}
-          >
-            <CloseIcon fontSize={isSmallScreen ? "small" : "medium"} />
-          </IconButton>
-        </Toolbar>
-      </AppBar>
 
-      {heading && (
-        <DialogTitle
-          id="dialog-title"
-          sx={{
-            padding: isSmallScreen ? "32px 0 12px 0" : "40px 0 16px 0",
-            fontSize: isSmallScreen ? "1.1rem" : "1.25rem",
-            color: TEAL_HOVER_COLOR,
-            fontWeight: 600,
-          }}
-        >
-          {heading}
-        </DialogTitle>
-      )}
-      <DialogContent sx={{
-        padding: "0 0 20px 0",
-        '& .MuiTypography-root': {
-          fontSize: isSmallScreen ? "0.9rem" : "1rem",
-        }
-      }}>
-        <Typography id="dialog-description" sx={{ color: '#374151' }}>
-          {confirmationMessage || "Do you really want to proceed with this action?"}
-        </Typography>
-      </DialogContent>
-      <DialogActions sx={{
-        padding: 0,
-        flexDirection: isSmallScreen ? 'column' : 'row',
-        gap: isSmallScreen ? '8px' : '10px',
-      }}>
+        {/* Center - Confirmation message + Action buttons */}
         <Box
           sx={{
-            display: "flex",
-            justifyContent: "flex-end",
-            width: "100%",
-            gap: isSmallScreen ? '8px' : '10px',
-            flexDirection: isSmallScreen ? 'column-reverse' : 'row',
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '16px',
+            textAlign: 'center',
           }}
         >
-          <Button
-            onClick={handleCancel}
-            variant="outlined"
-            disabled={isLoading}
-            sx={{
-              minWidth: isSmallScreen ? "100%" : "100px",
-              height: isSmallScreen ? "40px" : "36px",
-              borderColor: TEAL_COLOR,
-              color: TEAL_COLOR,
-              '&:hover': {
-                borderColor: TEAL_HOVER_COLOR,
-                color: TEAL_HOVER_COLOR,
-                backgroundColor: 'rgba(20, 184, 166, 0.04)',
-              }
-            }}
-          >
-            {cancelButtonLabel}
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={isLoading}
-            variant="contained"
-            ref={submitButtonRef}
-            sx={{
-              backgroundColor: isDeleteAction ? DELETE_COLOR : TEAL_COLOR,
-              "&:hover": {
-                backgroundColor: isDeleteAction ? DELETE_HOVER_COLOR : TEAL_HOVER_COLOR,
-              },
-              "&:disabled": {
-                backgroundColor: isDeleteAction ? DELETE_COLOR : TEAL_COLOR,
-                opacity: 0.6,
-              },
-              minWidth: isSmallScreen ? "100%" : "100px",
-              height: isSmallScreen ? "40px" : "36px",
-            }}
-            startIcon={
-              isLoading && (
-                <CircularProgress
-                  size={isSmallScreen ? 16 : 20}
-                  sx={{
-                    color: loaderColor || "#ffffff",
-                  }}
-                />
-              )
-            }
-          >
-            {submitButtonLabel}
-          </Button>
+          <Box>
+            {confirmationMessage && (
+              <Typography
+                id="dialog-description"
+                sx={{
+                  color: 'rgba(255, 255, 255, 0.9)',
+                  fontSize: isSmallScreen ? '0.875rem' : '0.95rem',
+                  fontWeight: 400,
+                  lineHeight: 1.4,
+                }}
+              >
+                {confirmationMessage}
+              </Typography>
+            )}
+          </Box>
+          {/* Buttons cancel and confirm */}
+          <Box sx={{ display: 'flex', gap: '12px' }}>
+            <Button
+              onClick={handleCancel}
+              disabled={isLoading}
+              variant="contained"
+              sx={{
+                width: "40px",
+                height: "40px",
+                borderRadius: "50%",
+                minWidth: "auto",
+                backgroundColor: "#ffffff", // white circle
+                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
+                "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
+                color: "#e7000b", // red X
+              }}
+            >
+              <CloseIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
+            </Button>
+            
+            <Button
+              onClick={handleSubmit}
+              disabled={isLoading}
+              variant="contained"
+              sx={{
+                width: "40px",
+                height: "40px",
+                borderRadius: "50%",
+                minWidth: "auto",
+                backgroundColor: "#ffffff", // white circle
+                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
+                "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
+                color: TOAST_COLOR, // green check
+              }}
+            >
+              <CheckIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
+            </Button>
+
+
+          </Box>
         </Box>
-      </DialogActions>
+
+      </Box>
     </StyledDialog>
   );
 };

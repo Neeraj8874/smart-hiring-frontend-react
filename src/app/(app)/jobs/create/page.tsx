@@ -764,8 +764,9 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
 
     try {
       await jobsAPI.updateStatus(jobData.id, 'OPEN', 'Job published from create flow');
-      notify("Job published successfully!", "success");
-      router.push('/jobs');
+      notify("Job published successfully!", "success", () => {
+        router.push("/jobs");
+      });
     } catch (error: any) {
       console.error("Error publishing job:", error);
       notify(error.message || "Failed to publish job. Please try again.", "error");

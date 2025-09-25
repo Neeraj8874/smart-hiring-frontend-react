@@ -334,15 +334,16 @@ const getStatusBadgeStyle = (status: string | undefined) => {
 
   const formattedStatus = formatStatus(status).toLowerCase();
 
-  if (formattedStatus.includes('test completed') || formattedStatus.includes('offer accepted')) {
+  if (formattedStatus.includes('test completed') || formattedStatus.includes('offer accepted')
+    || formattedStatus.includes('open')) {
     return { variant: "default" as const, className: "bg-green-100 text-green-800 border-green-200" };
   } else if (formattedStatus.includes('test sent')) {
     return { variant: "default" as const, className: "bg-blue-100 text-blue-800 border-blue-200" };
-  } else if (formattedStatus.includes('applied')) {
+  } else if (formattedStatus.includes('applied') || formattedStatus.includes('draft')) {
     return { variant: "default" as const, className: "bg-yellow-100 text-yellow-800 border-yellow-200" };
   } else if (formattedStatus.includes('on hold')) {
     return { variant: "default" as const, className: "bg-orange-100 text-orange-800 border-orange-200" };
-  } else if (formattedStatus.includes('rejected')) {
+  } else if (formattedStatus.includes('rejected') || formattedStatus.includes('closed')) {
     return { variant: "destructive" as const, className: "bg-red-100 text-red-800 border-red-200" };
   } else {
     return { variant: "outline" as const, className: "bg-gray-100 text-gray-800 border-gray-200" };
@@ -1754,8 +1755,11 @@ export default function ReportsPage() {
                         {job.totalApplied || 0}
                       </TableCell>
                       <TableCell className="px-4 py-2">
-                        <Badge variant="outline" className="border-primary/20 text-primary">
-                          {formatStatus(job.currentStatus?.status)}
+                        <Badge 
+                          variant={getStatusBadgeStyle(job?.currentStatus?.status).variant}
+                          className={getStatusBadgeStyle(job?.currentStatus?.status).className}
+                        >
+                          {formatStatus(job?.currentStatus?.status)}
                         </Badge>
                       </TableCell>
                     </TableRow>
@@ -1987,7 +1991,7 @@ export default function ReportsPage() {
                           onClick={() => report.pdfReportUrl && window.open(report.pdfReportUrl, '_blank')}
                           className="text-blue-600 hover:text-blue-800 hover:bg-blue-50"
                         >
-                          View Report
+                          Download Report
                         </Button>
                       ) : (
                         <span className="text-gray-600">N/A</span>

@@ -477,13 +477,12 @@ export default function SettingsPage() {
                 key={tab.id}
                 onClick={() => !tab.disabled && setActiveTab(tab.id)}
                 disabled={tab.disabled}
-                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${
-                  tab.disabled 
+                className={`flex items-center space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm transition-colors whitespace-nowrap ${tab.disabled
                     ? 'border-transparent text-muted-foreground/50 cursor-not-allowed opacity-50'
                     : activeTab === tab.id
                       ? 'border-[#0d9488] text-[#0d9488]'
                       : 'border-transparent text-muted-foreground hover:text-foreground hover:border-gray-300'
-                }`}
+                  }`}
               >
                 <tab.icon className="h-4 w-4" />
                 <span className="hidden sm:inline">{tab.label}</span>
@@ -525,7 +524,7 @@ export default function SettingsPage() {
         }}
         cancelButtonLabel="Cancel"
         submitButtonLabel="Delete"
-        confirmationMessage={`Are you sure you want to delete this ${sectionInfo[selectedSection]?.title || 'Settings'} item?`}
+        confirmationMessage={`Are you sure you want to delete this ${sectionInfo[selectedSection]?.title?.replace(/s$/, "") || 'Settings'} item?`}
         heading="Delete Item"
       />
     </div>
