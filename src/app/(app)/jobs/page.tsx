@@ -1793,12 +1793,16 @@ export default function JobsPage() {
             setShowResumeUploader(false);
 
             try {
-              // Direct refetch approach
-              await refetch();
-              notify("Resume uploaded and job data refreshed!", "success");
+              // Invalidate and refetch both jobs and candidates queries
+              await Promise.all([
+                refetch(), // Refetch jobs list
+                refetchCandidates(), // Refetch candidates for the current job
+                queryClient.invalidateQueries({ queryKey: ["candidates", selectedJob.id] }) // Invalidate candidates cache
+              ]);
+              notify("Resume uploaded and data refreshed!", "success");
             } catch (error) {
-              console.error('Error refetching jobs:', error);
-              notify("Resume uploaded but failed to refresh job data", "warning");
+              console.error('Error refetching data:', error);
+              notify("Resume uploaded but failed to refresh data", "warning");
             }
           }}
         />
