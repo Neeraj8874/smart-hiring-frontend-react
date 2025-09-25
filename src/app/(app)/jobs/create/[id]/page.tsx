@@ -477,9 +477,9 @@ export default function EditJobPage() {
 
     try {
       await jobsAPI.updateStatus(jobId, 'OPEN', 'Job published from edit flow');
-      notify("Job published successfully!", "success");
-      // Redirect to jobs section after successful publish
-      router.push('/jobs');
+      notify("Job published successfully!", "success", () => {
+        router.push("/jobs");
+      });
     } catch (error: any) {
       console.error("Error publishing job:", error);
       notify(error.message || "Failed to publish job. Please try again.", "error");
