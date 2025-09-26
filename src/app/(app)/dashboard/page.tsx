@@ -77,10 +77,22 @@ interface CandidateData {
 
 export default function DashboardPage() {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const { user, isLoading: userLoading } = useUser();
 
   // Set page title
   usePageTitle("Dashboard - Vrize Smart Hiring");
+
+  // Detect mobile screen size
+  useEffect(() => {
+    const checkMobile = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+
+    checkMobile();
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
+  }, []);
 
   // Get user name from user context
   const userName = userLoading ? "User" : user?.name || "User";
@@ -570,13 +582,13 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Job Openings Distribution</CardTitle>
-            <CardDescription>
+            <CardTitle className="text-sm md:text-base">Job Openings Distribution</CardTitle>
+            <CardDescription className="text-xs md:text-sm">
               Current job openings by work location
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <div className="h-[300px] md:h-[350px]">
+          <CardContent className="p-2 md:p-6">
+            <div className="h-[250px] md:h-[350px]">
               {analyticsLoading ? (
                 <div className="h-full flex items-center justify-center">
                   <div className="text-center">
@@ -592,19 +604,23 @@ export default function DashboardPage() {
                     <Pie
                       data={chartData.jobOpenings}
                       cx="50%"
-                      cy="45%"
-                      outerRadius={90}
+                      cy="50%"
+                      outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
-                      label={({ name, percent }: { name?: string; percent?: number }) =>
-                        `${name}: ${((percent ?? 0) * 100).toFixed(1)}%`
-                      }
+                      label={({ name, percent }: { name?: string; percent?: number }) => {
+                        const percentage = ((percent ?? 0) * 100).toFixed(1);
+                        // Show shorter labels on mobile or hide labels if too small
+                        if (isMobile) {
+                          return parseFloat(percentage) > 5 ? `${percentage}%` : '';
+                        }
+                        return `${name}: ${percentage}%`;
+                      }}
                       labelLine={false}
                     >
                       {chartData.jobOpenings.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={entry.fill} />
                       ))}
                     </Pie>
-
 
                     <Tooltip
                       formatter={(value) => [`${value} positions`, "Count"]}
@@ -613,15 +629,24 @@ export default function DashboardPage() {
                         border: "1px solid #ccc",
                         borderRadius: "8px",
                         boxShadow: "0 4px 6px rgba(0, 0, 0, 0.1)",
+                        fontSize: "12px",
                       }}
                     />
                     <Legend
                       verticalAlign="bottom"
-                      height={36}
-                      formatter={(value, entry) =>
-                        `${value}: ${entry?.payload?.value || 0} positions`
-                      }
-                      wrapperStyle={{ paddingTop: "20px", fontSize: "12px" }}
+                      height={isMobile ? 60 : 36}
+                      formatter={(value, entry) => {
+                        const count = entry?.payload?.value || 0;
+                        // Show shorter format on mobile
+                        return isMobile
+                          ? `${value}: ${count}`
+                          : `${value}: ${count} positions`;
+                      }}
+                      wrapperStyle={{
+                        paddingTop: "10px",
+                        fontSize: isMobile ? "10px" : "12px",
+                        textAlign: "center"
+                      }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -771,7 +796,7 @@ export default function DashboardPage() {
                           href={`mailto:${candidate.email}`}
                           className="flex items-center space-x-1"
                         >
-                         <Mail className="h-4 w-4" />
+                          <Mail className="h-4 w-4" />
                         </a>
                       </Button>
 
