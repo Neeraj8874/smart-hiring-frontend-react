@@ -42,7 +42,8 @@ import {
   HelpCircle,
   ChevronRight,
   Bell,
-  Sliders
+  Sliders,
+  X
 } from "lucide-react";
 import { clearAccessToken } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -166,6 +167,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
   const [isMac, setIsMac] = useState(false);
   const [reportType, setReportType] = useState<string>('');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Auto-expand Reports section when on a reports page
   useEffect(() => {
@@ -482,36 +484,46 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Mobile sidebar */}
-      <Sheet>
+      <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
         <SheetTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
-            className="md:hidden fixed top-4 left-4 z-50"
+            className={`md:hidden fixed top-4 left-4 z-40 bg-background/95 backdrop-blur-sm border border-border/50 transition-opacity ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           >
             <Menu className="h-5 w-5" />
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="w-72 p-0 bg-background">
+        <SheetContent side="left" className="w-72 p-0 bg-background z-50">
           <div className="flex flex-col h-full">
             {/* Logo and Branding */}
-            <div className="flex items-center px-4 py-4 border-b">
-              <div className="relative">
-                <div className="w-10 h-10 flex items-center justify-center">
-                  {/* <Brain className="h-6 w-6 text-white" /> */}
-                  <Image
-                    src="/logo.svg"
-                    alt="Vrize Logo"
-                    width={40}
-                    height={40}
-                  />
+            <div className="flex items-center justify-between px-4 py-4 border-b">
+              <div className="flex items-center">
+                <div className="relative">
+                  <div className="w-10 h-10 flex items-center justify-center">
+                    {/* <Brain className="h-6 w-6 text-white" /> */}
+                    <Image
+                      src="/logo.svg"
+                      alt="Vrize Logo"
+                      width={40}
+                      height={40}
+                    />
+                  </div>
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary/60 rounded-full"></div>
                 </div>
-                <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary/60 rounded-full"></div>
+                <div className="ml-3">
+                  <h1 className="text-xl font-bold text-foreground">Vrize</h1>
+                  <p className="text-sm text-muted-foreground">Smart Hiring Platform</p>
+                </div>
               </div>
-              <div className="ml-3">
-                <h1 className="text-xl font-bold text-foreground">Vrize</h1>
-                <p className="text-sm text-muted-foreground">Smart Hiring Platform</p>
-              </div>
+              {/* <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-4 w-4" />
+              </Button> */}
             </div>
 
             <div className="flex-grow overflow-y-auto">
@@ -733,9 +745,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col md:ml-0">
         {/* Top Header - Desktop & Mobile */}
-        <div className="bg-background border-b border-border px-3 sm:px-4 md:px-6 py-3 md:py-4">
+        <div className="bg-background border-b border-border px-3 sm:px-4 md:px-6 py-3 md:py-4 relative">
           <div className="flex justify-between items-center">
-            <div className="flex items-center space-x-2 md:space-x-4">
+            <div className="flex items-center space-x-2 md:space-x-4 pl-12 md:pl-0">
               <div>
                 {/* Breadcrumb Navigation */}
                 <div className="flex items-center space-x-1 md:space-x-2 text-xs md:text-sm">

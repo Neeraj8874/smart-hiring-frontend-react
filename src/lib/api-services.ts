@@ -556,6 +556,11 @@ export interface Skill {
   updatedAt: string;
 }
 
+export interface mettleRole {
+  id: string;
+  name: string;
+}
+
 export interface JobRole {
   id: string;
   name: string;
@@ -872,10 +877,10 @@ export const jobsAPI = {
     // Pagination
     page?: number;
     limit?: number;
-    
+
     // Search
     search?: string | string[];
-    
+
     // Multi-select filters (arrays of IDs)
     jobRoleIds?: string[];
     jobTypeIds?: string[];
@@ -890,7 +895,7 @@ export const jobsAPI = {
     domainIds?: string[];
     benefitsPerksIds?: string[];
     statuses?: string[];
-    
+
     // Range filters
     minSalary?: number;
     maxSalary?: number;
@@ -898,27 +903,27 @@ export const jobsAPI = {
     maxSkillExp?: number;
     minTotalPositions?: number;
     maxTotalPositions?: number;
-    
+
     // Boolean filters
     isActive?: boolean;
     isTestRequired?: boolean;
     hasJobDetails?: boolean;
     hasSkills?: boolean;
     hasQualifications?: boolean;
-    
+
     // Date range filters (ISO date strings)
     createdAfter?: string;
     createdBefore?: string;
     updatedAfter?: string;
     updatedBefore?: string;
-    
+
     // Skill type filter
     skillTypes?: string[];
-    
+
     // Sorting
     sortBy?: string;
     order?: 'asc' | 'desc';
-    
+
     // Additional options
     includeInactive?: boolean;
     fields?: string[];
@@ -1063,6 +1068,10 @@ export const jobsMetaAPI = {
 
   getSkills: async () => {
     return api.get<Skill[]>('/api/jobs/meta/skills');
+  },
+
+  getAssesments: async () => {
+    return api.get<mettleRole[]>('/api/mettle/assessements');
   },
 
   getJobRoles: async () => {
@@ -1370,11 +1379,11 @@ export const jobsMetaAPI = {
   },
 
   // CRUD operations for Projects
-  createProject: async (data: { 
-    name: string; 
-    description?: string; 
-    customerId: string; 
-    isActive?: boolean 
+  createProject: async (data: {
+    name: string;
+    description?: string;
+    customerId: string;
+    isActive?: boolean
   }) => {
     return api.post<{
       success: boolean;
@@ -1384,11 +1393,11 @@ export const jobsMetaAPI = {
     }>('/api/jobs/meta/projects', data);
   },
 
-  updateProject: async (id: string, data: { 
-    name: string; 
-    description?: string; 
-    customerId: string; 
-    isActive?: boolean 
+  updateProject: async (id: string, data: {
+    name: string;
+    description?: string;
+    customerId: string;
+    isActive?: boolean;
   }) => {
     return api.put<{
       success: boolean;
@@ -1550,9 +1559,8 @@ export const candidatesAPI = {
       candidate_id: data.candidateId,
     });
   },
-  
-  getCandidateHistory: async(data: {candidateId: string}) =>{
-    return api.post('/api/candidates/candidate-job-history',{
+  getCandidateHistory: async (data: { candidateId: string }) => {
+    return api.post('/api/candidates/candidate-job-history', {
       candidate_id: data.candidateId,
     })
   }
@@ -1746,7 +1754,6 @@ export const reportsAPI = {
       page: number;
       pageSize: number;
     }>(`/api/reports/jobs?${queryParams.toString()}`);
-    
     return {
       success: true,
       data: response,
@@ -1789,7 +1796,7 @@ export const reportsAPI = {
       page: number;
       pageSize: number;
     }>(`/api/reports/candidates?${queryParams.toString()}`);
-    
+
     return {
       success: true,
       data: response,
@@ -1862,7 +1869,7 @@ export const reportsAPI = {
         message: string;
         error: Record<string, unknown>;
       }>('/api/reports/candidate-test', requestBody);
-      
+
       return response;
     } catch (error) {
       console.error('Error fetching candidate test reports:', error);
