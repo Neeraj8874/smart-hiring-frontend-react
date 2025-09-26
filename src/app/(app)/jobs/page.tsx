@@ -199,9 +199,7 @@ export default function JobsPage() {
     searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
     employmentTypeFilter, testRequiredFilter,
     createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder,
-
   ]);
-
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
@@ -225,6 +223,40 @@ export default function JobsPage() {
       order: sortOrder,
     }),
   });
+
+  // Add this effect to fetch job details when jobId changes
+  // Add this new effect for handling jobId parameter
+  useEffect(() => {
+    const fetchJobDetails = async () => {
+      if (jobId) {
+        try {
+          // If jobs array is loaded, check if job exists in current list
+          const currentJobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
+          if (currentJobs && currentJobs.length > 0) {
+            const existingJob = currentJobs.find((j: Job) => j.id === jobId);
+
+            if (existingJob) {
+              setSelectedJob(existingJob);
+              return; // Early return to avoid API call
+            }
+          }
+
+          // If not found in current list or jobs not loaded yet, fetch from API immediately
+          const jobDetails = await jobsAPI.getById(jobId);
+          setSelectedJob(jobDetails.data);
+        } catch (error) {
+          console.error("Jobs page - Error fetching job details:", error);
+          notify("Failed to load job details", "error");
+          // Clear jobId from URL on error to prevent blank drawer
+          router.replace('/jobs');
+        }
+      } else {
+        setSelectedJob(null);
+      }
+    };
+
+    fetchJobDetails();
+  }, [jobId, jobsResponse, router]);
 
   // Fetch metadata for filters
   const { data: jobRolesResponse } = useQuery({
@@ -255,11 +287,14 @@ export default function JobsPage() {
 
 
 
-  // Fetch candidates for the selected job
+  // Fetch candidates for the selected job (non-blocking)
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
     queryKey: ["candidates", selectedJob?.id],
     queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
     enabled: !!selectedJob,
+    // Make this non-blocking so drawer opens immediately
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   const getCandidateName = (candidate: any) => {
@@ -947,7 +982,19 @@ export default function JobsPage() {
                 const statusConfig = JOB_STATUSES.find(s => s.value === (job.currentStatus?.status || 'DRAFT'));
 
                 return (
-                  <Sheet key={job.id}>
+                  <Sheet
+                    key={`sheet-${job.id}`}
+                    open={!!selectedJob}
+                    onOpenChange={(open) => {
+                      if (!open) {
+                        setSelectedJob(null);
+                        // Clear the jobId from URL when closing
+                        if (jobId) {
+                          router.replace('/jobs');
+                        }
+                      }
+                    }}
+                  >
                     <SheetTrigger asChild>
                       <Card
                         className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
@@ -1043,7 +1090,7 @@ export default function JobsPage() {
                     </SheetTrigger>
                     <SheetContent
                       side="right"
-                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] p-0 job-details-drawer"
+                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] p-0 job-details-drawer transition-all duration-300 ease-in-out"
                       style={{
                         maxWidth: '700px !important',
                         width: '65vw !important'
@@ -1052,7 +1099,14 @@ export default function JobsPage() {
                       <SheetTitle className="sr-only">
                         Job Details - {selectedJob?.jobRole?.name || 'Untitled Job'}
                       </SheetTitle>
-                      {selectedJob && (
+                      {!selectedJob ? (
+                        <div className="flex items-center justify-center h-full p-6">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0d9488] mx-auto mb-4"></div>
+                            <p className="text-muted-foreground">Loading job details...</p>
+                          </div>
+                        </div>
+                      ) : selectedJob && (
                         <div className="flex flex-col h-full">
                           {/* Header */}
                           <div className="p-3 sm:p-4 border-b flex-shrink-0">

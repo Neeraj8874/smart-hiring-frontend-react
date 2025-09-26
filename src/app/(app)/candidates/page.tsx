@@ -1175,8 +1175,26 @@ export default function CandidatesPage() {
                             Applied on {formatDate(selectedCandidate.appliedAt)}
                           </p>
                           <button
-                            className="text-xs text-blue-600 mt-1"
-                            onClick={() => router.push(`/jobs`)}
+                            className="text-xs text-blue-600 hover:text-blue-800 transition-colors duration-200 mt-1"
+                            onClick={async () => {
+                              const jobId = selectedCandidate.job?.id;
+                              if (jobId) {
+                                try {
+                                  // Close the candidate details drawer first for smoother transition
+                                  setOpenDialog(false);
+                                  // Small delay to allow drawer to close smoothly
+                                  await new Promise(resolve => setTimeout(resolve, 150));
+                                  router.push(`/jobs?jobId=${jobId}`);
+                                } catch (error) {
+                                  console.error('Error navigating to job details:', error);
+                                  // Reopen drawer if navigation fails
+                                  setOpenDialog(true);
+                                }
+                              } else {
+                                // If no job ID, just close the candidate drawer
+                                setOpenDialog(false);
+                              }
+                            }}
                           >
                             Click to view job details
                           </button>
