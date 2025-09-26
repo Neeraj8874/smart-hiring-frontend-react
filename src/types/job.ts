@@ -19,6 +19,7 @@ export interface JobFormData {
   }>;
   employmentType: string;
   department: string;
+  assessment:string;
   benefitsPerks: string[];
   totalPositions: number;
   minQualifications: string[];

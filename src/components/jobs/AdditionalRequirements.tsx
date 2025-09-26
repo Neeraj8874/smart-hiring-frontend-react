@@ -64,6 +64,11 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
     queryFn: () => jobsMetaAPI.getDepartments(),
   });
 
+  const { data: assessments } = useQuery({
+    queryKey: ["assessments"],
+    queryFn: () => jobsMetaAPI.getAssesments(),
+  });
+
   const { data: benefitsPerks } = useQuery({
     queryKey: ["benefits-perks"],
     queryFn: () => jobsMetaAPI.getBenefitsPerks(),
@@ -266,7 +271,10 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           <Label htmlFor="testRequired" className="text-sm font-medium">
             Test Required
           </Label>
-          <Select value={data.isTestRequired ? "true" : "false"} onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}>
+          <Select
+            value={data.isTestRequired ? "true" : "false"}
+            onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}
+          >
             <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
               <SelectValue />
             </SelectTrigger>
@@ -276,6 +284,29 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             </SelectContent>
           </Select>
         </div>
+
+        {data.isTestRequired && (
+          <div className="flex-1 min-w-0">
+            <Label htmlFor="assessment" className="text-sm font-medium">
+              Assessment Name
+            </Label>
+            <Select
+              value={data.assessment}
+              onValueChange={(value) => onUpdate({ assessment: value })}
+            >
+              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+                <SelectValue placeholder="Select assesment" />
+              </SelectTrigger>
+              <SelectContent className="max-h-[200px]">
+                {((assessments as any)?.data?.items || (assessments as any)?.data || assessments || []).map((item: any) => (
+                  <SelectItem key={item.id} value={item.id}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <div className="flex-1 min-w-0">
           <Label htmlFor="totalPositions" className="text-sm font-medium">
