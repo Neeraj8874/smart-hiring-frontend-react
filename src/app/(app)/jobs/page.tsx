@@ -162,6 +162,7 @@ export default function JobsPage() {
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [showJobDetails, setShowJobDetails] = useState(false);
   const [showResumeUploader, setShowResumeUploader] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   // Pagination state
@@ -237,6 +238,7 @@ export default function JobsPage() {
 
             if (existingJob) {
               setSelectedJob(existingJob);
+              setShowJobDetails(true);
               return; // Early return to avoid API call
             }
           }
@@ -244,6 +246,7 @@ export default function JobsPage() {
           // If not found in current list or jobs not loaded yet, fetch from API immediately
           const jobDetails = await jobsAPI.getById(jobId);
           setSelectedJob(jobDetails.data);
+          setShowJobDetails(true);
         } catch (error) {
           console.error("Jobs page - Error fetching job details:", error);
           notify("Failed to load job details", "error");
@@ -984,9 +987,10 @@ export default function JobsPage() {
                 return (
                   <Sheet
                     key={`sheet-${job.id}`}
-                    open={!!selectedJob}
+                    open={showJobDetails && selectedJob?.id === job.id}
                     onOpenChange={(open) => {
                       if (!open) {
+                        setShowJobDetails(false);
                         setSelectedJob(null);
                         // Clear the jobId from URL when closing
                         if (jobId) {
@@ -998,7 +1002,10 @@ export default function JobsPage() {
                     <SheetTrigger asChild>
                       <Card
                         className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
-                        onClick={() => setSelectedJob(job)}
+                        onClick={() => {
+                          setSelectedJob(job);
+                          setShowJobDetails(true);
+                        }}
                       >
                         <CardContent className="p-3 sm:p-4">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1051,6 +1058,7 @@ export default function JobsPage() {
                                 onClick={() => {
                                   setSelectedJob(job);
                                   setShowResumeUploader(true);
+                                  // Don't set showJobDetails to prevent job details drawer from opening
                                 }}
                                 className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                               >
@@ -1062,6 +1070,7 @@ export default function JobsPage() {
                                 size="sm"
                                 onClick={() => {
                                   setSelectedJob(job);
+                                  // Don't set showJobDetails to prevent job details drawer from opening
                                   if (job?.descriptionUrl) {
                                     window.open(job.descriptionUrl, '_blank', 'noopener,noreferrer');
                                   } else {

@@ -94,7 +94,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetOverlay,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { redirect } from "next/dist/server/api-utils";
@@ -1061,7 +1060,6 @@ export default function CandidatesPage() {
 
       {/* Candidate Details Drawer */}
       <Sheet open={openDialog} onOpenChange={setOpenDialog}>
-        <SheetOverlay className="bg-black/50" />
         <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] overflow-y-auto">
           <SheetTitle className="sr-only">Candidate Details</SheetTitle>
           {selectedCandidate && (
