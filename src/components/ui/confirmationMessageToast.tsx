@@ -71,7 +71,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
 
   return (
     <>
-
+    
       {/* Toast */}
       <div
         className={cn(
@@ -109,8 +109,9 @@ const ConfirmationMessageToast: React.FC<Props> = ({
               className={cn(
                 "w-10 h-10 rounded-full bg-white",
                 "flex items-center justify-center",
-                "hover:bg-white/90 transition-colors",
-                "disabled:opacity-70 disabled:cursor-not-allowed"
+                "transition-all duration-200 ease-in-out transform hover:scale-105",
+                "hover:bg-white/90 active:bg-white/80",
+                "disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
               )}
               aria-label="Cancel"
             >
@@ -124,8 +125,9 @@ const ConfirmationMessageToast: React.FC<Props> = ({
               className={cn(
                 "w-10 h-10 rounded-full bg-white",
                 "flex items-center justify-center",
-                "hover:bg-white/90 transition-colors",
-                "disabled:opacity-70 disabled:cursor-not-allowed"
+                "transition-all duration-200 ease-in-out transform hover:scale-105",
+                "hover:bg-white/90 active:bg-white/80",
+                "disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
               )}
               aria-label="Confirm"
             >
@@ -158,8 +160,9 @@ const ConfirmationMessageToast: React.FC<Props> = ({
               className={cn(
                 "w-10 h-10 rounded-full bg-white",
                 "flex items-center justify-center",
-                "hover:bg-white/90 transition-colors",
-                "disabled:opacity-70 disabled:cursor-not-allowed"
+                "transition-all duration-200 ease-in-out transform hover:scale-105",
+                "hover:bg-white/90 active:bg-white/80",
+                "disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
               )}
               aria-label="Cancel"
             >
@@ -173,8 +176,9 @@ const ConfirmationMessageToast: React.FC<Props> = ({
               className={cn(
                 "w-10 h-10 rounded-full bg-white",
                 "flex items-center justify-center",
-                "hover:bg-white/90 transition-colors",
-                "disabled:opacity-70 disabled:cursor-not-allowed"
+                "transition-all duration-200 ease-in-out transform hover:scale-105",
+                "hover:bg-white/90 active:bg-white/80",
+                "disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
               )}
               aria-label="Confirm"
             >
