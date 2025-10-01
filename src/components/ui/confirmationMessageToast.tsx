@@ -1,73 +1,31 @@
 "use client";
 import React from "react";
-import {
-  Dialog,
-  Button,
-  Typography,
-  CircularProgress,
-  Box,
-  Slide,
-  IconButton,
-  useTheme,
-  useMediaQuery,
-} from "@mui/material";
-import { TransitionProps } from "@mui/material/transitions";
-import CloseIcon from "@mui/icons-material/Close";
-import DeleteIcon from "@mui/icons-material/Delete";
-import CheckIcon from "@mui/icons-material/Check";
-import CancelIcon from "@mui/icons-material/Cancel";
-import { styled } from "@mui/material/styles";
+import { X, Check, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Props {
   onClose: () => void;
   open: boolean;
-  cancelButtonLabel: string;
-  submitButtonLabel: string;
+  cancelButtonLabel?: string;
+  submitButtonLabel?: string;
   onSubmit: () => void;
   confirmationMessage?: string;
   heading?: string;
   isLoading?: boolean;
   loaderColor?: string;
-  /**
-   * Optional custom z-index for the modal
-   * Use this when nesting modals or when the modal needs to appear above other elements
-   */
   customZIndex?: number;
-  /**
-   * Optional container element to render the modal into
-   * Defaults to document.body
-   */
   container?: Element;
 }
 
-const TOAST_COLOR = "#4ade80"; // Red-500 for delete actions
-
-// Create a styled Dialog component with higher z-index
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-  '& .MuiBackdrop-root': {
-    zIndex: theme.zIndex.modal + 1,
-  },
-  '& .MuiDialog-paper': {
-    zIndex: theme.zIndex.modal + 2,
-  },
-}));
-
-// Create a transition component for the slide animation
-const Transition = React.forwardRef(function Transition(
-  props: TransitionProps & {
-    children: React.ReactElement<any, any>;
-  },
-  ref: React.Ref<unknown>,
-) {
-  return <Slide direction="down" ref={ref} {...props} />;
-});
+const TOAST_COLOR = "#4ade80"; // Green color
+const CANCEL_COLOR = "#ef4444"; // Red color
 
 const ConfirmationMessageToast: React.FC<Props> = ({
   open,
   onClose,
   onSubmit,
   cancelButtonLabel = "Cancel",
-  submitButtonLabel = "Delete",
+  submitButtonLabel = "Confirm",
   confirmationMessage,
   heading = "Confirm",
   isLoading = false,
@@ -75,10 +33,7 @@ const ConfirmationMessageToast: React.FC<Props> = ({
   customZIndex,
   container,
 }) => {
-  // Create a ref for the submit button to manage focus
   const submitButtonRef = React.useRef<HTMLButtonElement>(null);
-  const theme = useTheme();
-  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
 
   const handleCancel = () => {
     onClose();
@@ -88,27 +43,17 @@ const ConfirmationMessageToast: React.FC<Props> = ({
     onSubmit();
   };
 
-  // Calculate z-index values
-  const baseZIndex = customZIndex || theme.zIndex.modal;
-  const backdropZIndex = baseZIndex + 1;
-  const paperZIndex = baseZIndex + 2;
-
-  // Use React.useEffect to prevent body scrolling when modal is open
   React.useEffect(() => {
     if (open && typeof document !== 'undefined') {
-      // Save the current overflow style
       const originalOverflow = document.body.style.overflow;
-      // Prevent scrolling on the body
       document.body.style.overflow = 'hidden';
 
-      // Set focus to the submit button when the dialog opens
       const timeoutId = setTimeout(() => {
         if (submitButtonRef.current) {
           submitButtonRef.current.focus();
         }
       }, 100);
 
-      // Restore original overflow when component unmounts or dialog closes
       return () => {
         document.body.style.overflow = originalOverflow;
         clearTimeout(timeoutId);
@@ -116,132 +61,133 @@ const ConfirmationMessageToast: React.FC<Props> = ({
     }
   }, [open]);
 
-  // Handle keyboard events for accessibility
   const handleKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape') {
       onClose();
     }
   };
 
-  return (
-    <StyledDialog
-      open={open}
-      onClose={onClose}
-      TransitionComponent={Transition}
-      aria-labelledby="dialog-title"
-      aria-describedby="dialog-description"
-      fullWidth
-      maxWidth={false}
-      disableEnforceFocus
-      disableScrollLock
-      keepMounted
-      closeAfterTransition
-      disablePortal={false}
-      container={container || (typeof document !== 'undefined' ? document.body : undefined)}
-      onKeyDown={handleKeyDown}
-      PaperProps={{
-        sx: {
-          borderRadius: 0,
-          position: "fixed",
-          top: 0,
-          left: 0,
-          right: 0,
-          margin: 0,
-          width: "100%",
-          maxWidth: "100%",
-          backgroundColor: TOAST_COLOR,
-          boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
-          pointerEvents: "auto",
-          zIndex: paperZIndex,
-          overflow: "hidden",
-        },
-      }}
-      BackdropProps={{
-        sx: {
-          zIndex: backdropZIndex,
-          backgroundColor: 'transparent',
-          pointerEvents: "none",
-        },
-      }}
-    >
-      {/* Main content container */}
-      <Box sx={{
-        display: 'flex',
-        alignItems: 'center',
-        padding: isSmallScreen ? '16px' : '16px',
-        position: 'relative',
-      }}>
+  if (!open) return null;
 
-        {/* Center - Confirmation message + Action buttons */}
-        <Box
-          sx={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '16px',
-            textAlign: 'center',
-          }}
-        >
-          <Box>
-            {confirmationMessage && (
-              <Typography
-                id="dialog-description"
-                sx={{
-                  color: 'rgba(255, 255, 255, 0.9)',
-                  fontSize: isSmallScreen ? '0.875rem' : '0.95rem',
-                  fontWeight: 400,
-                  lineHeight: 1.4,
-                }}
-              >
-                {confirmationMessage}
-              </Typography>
-            )}
-          </Box>
-          {/* Buttons cancel and confirm */}
-          <Box sx={{ display: 'flex', gap: '12px' }}>
-            <Button
+  return (
+    <>
+
+      {/* Toast */}
+      <div
+        className={cn(
+          "fixed top-0 left-0 right-0 z-[9999]",
+          "bg-gradient-to-r from-green-400 to-green-600",
+          "shadow-lg",
+          "animate-in slide-in-from-top duration-300"
+        )}
+        style={{
+          zIndex: customZIndex || 9999,
+          backgroundColor: TOAST_COLOR
+        }}
+        onKeyDown={handleKeyDown}
+        role="dialog"
+        aria-labelledby="confirmation-title"
+        aria-describedby="confirmation-description"
+      >
+        {/* Desktop Layout: Message and buttons in a row */}
+        <div className="hidden sm:flex items-center justify-center px-6 py-4 gap-4">
+          {/* Message */}
+          {confirmationMessage && (
+            <p
+              id="confirmation-description"
+              className="text-white text-sm md:text-base font-normal leading-relaxed"
+            >
+              {confirmationMessage}
+            </p>
+          )}
+
+          {/* Buttons */}
+          <div className="flex gap-3">
+            <button
               onClick={handleCancel}
               disabled={isLoading}
-              variant="contained"
-              sx={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "50%",
-                minWidth: "auto",
-                backgroundColor: "#ffffff", // white circle
-                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
-                "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
-                color: "#e7000b", // red X
-              }}
+              className={cn(
+                "w-10 h-10 rounded-full bg-white",
+                "flex items-center justify-center",
+                "hover:bg-white/90 transition-colors",
+                "disabled:opacity-70 disabled:cursor-not-allowed"
+              )}
+              aria-label="Cancel"
             >
-              <CloseIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
-            </Button>
-            
-            <Button
+              <X className="w-5 h-5 md:w-6 md:h-6 text-red-500" />
+            </button>
+
+            <button
+              ref={submitButtonRef}
               onClick={handleSubmit}
               disabled={isLoading}
-              variant="contained"
-              sx={{
-                width: "40px",
-                height: "40px",
-                borderRadius: "50%",
-                minWidth: "auto",
-                backgroundColor: "#ffffff", // white circle
-                "&:hover": { backgroundColor: "rgba(255, 255, 255, 0.9)" },
-                "&:disabled": { backgroundColor: "#ffffff", opacity: 0.7 },
-                color: TOAST_COLOR, // green check
-              }}
+              className={cn(
+                "w-10 h-10 rounded-full bg-white",
+                "flex items-center justify-center",
+                "hover:bg-white/90 transition-colors",
+                "disabled:opacity-70 disabled:cursor-not-allowed"
+              )}
+              aria-label="Confirm"
             >
-              <CheckIcon sx={{ fontSize: isSmallScreen ? 20 : 24 }} />
-            </Button>
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 md:w-6 md:h-6 animate-spin" style={{ color: TOAST_COLOR }} />
+              ) : (
+                <Check className="w-5 h-5 md:w-6 md:h-6" style={{ color: TOAST_COLOR }} />
+              )}
+            </button>
+          </div>
+        </div>
 
+        {/* Mobile Layout: Message on top, buttons below */}
+        <div className="sm:hidden flex flex-col items-center justify-center px-4 py-4 gap-3">
+          {/* Message */}
+          {confirmationMessage && (
+            <p
+              id="confirmation-description-mobile"
+              className="text-white text-sm font-normal leading-relaxed text-center w-full"
+            >
+              {confirmationMessage}
+            </p>
+          )}
 
-          </Box>
-        </Box>
+          {/* Buttons */}
+          <div className="flex gap-3">
+            <button
+              onClick={handleCancel}
+              disabled={isLoading}
+              className={cn(
+                "w-10 h-10 rounded-full bg-white",
+                "flex items-center justify-center",
+                "hover:bg-white/90 transition-colors",
+                "disabled:opacity-70 disabled:cursor-not-allowed"
+              )}
+              aria-label="Cancel"
+            >
+              <X className="w-5 h-5 text-red-500" />
+            </button>
 
-      </Box>
-    </StyledDialog>
+            <button
+              ref={submitButtonRef}
+              onClick={handleSubmit}
+              disabled={isLoading}
+              className={cn(
+                "w-10 h-10 rounded-full bg-white",
+                "flex items-center justify-center",
+                "hover:bg-white/90 transition-colors",
+                "disabled:opacity-70 disabled:cursor-not-allowed"
+              )}
+              aria-label="Confirm"
+            >
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin" style={{ color: TOAST_COLOR }} />
+              ) : (
+                <Check className="w-5 h-5" style={{ color: TOAST_COLOR }} />
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
 };
 
