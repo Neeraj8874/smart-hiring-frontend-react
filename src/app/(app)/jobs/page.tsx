@@ -104,6 +104,7 @@ import { success } from "zod";
 import { useNotify } from "@/components/ui/NotificationProvider";
 import { useUser } from "@/lib/user-context";
 import React from "react";
+import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
 
 
 const JOB_STATUSES = [
@@ -162,6 +163,7 @@ export default function JobsPage() {
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
+  const [showJobDetails, setShowJobDetails] = useState(false);
   const [showResumeUploader, setShowResumeUploader] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   // Pagination state
@@ -181,6 +183,10 @@ export default function JobsPage() {
   const [selectedCandidateForOffer, setSelectedCandidateForOffer] = useState<any>(null);
   const [showCloseJobConfirmation, setShowCloseJobConfirmation] = useState(false);
   const [isClosingJob, setIsClosingJob] = useState(false);
+  const [showIndividualTestConfirmation, setShowIndividualTestConfirmation] = useState(false);
+  const [selectedCandidateForTest, setSelectedCandidateForTest] = useState<any>(null);
+  const [selectedJobForTest, setSelectedJobForTest] = useState<Job | null>(null);
+  const [isSendingIndividualTest, setIsSendingIndividualTest] = useState(false);
   const queryClient = useQueryClient();
 
   // Debounce search input
@@ -199,9 +205,7 @@ export default function JobsPage() {
     searchTerm, statusFilter, jobRoleFilter, countryFilter, customerFilter, jobTypeFilter,
     employmentTypeFilter, testRequiredFilter,
     createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder,
-
   ]);
-
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
@@ -225,6 +229,42 @@ export default function JobsPage() {
       order: sortOrder,
     }),
   });
+
+  // Add this effect to fetch job details when jobId changes
+  // Add this new effect for handling jobId parameter
+  useEffect(() => {
+    const fetchJobDetails = async () => {
+      if (jobId) {
+        try {
+          // If jobs array is loaded, check if job exists in current list
+          const currentJobs = jobsResponse?.data?.jobs || (jobsResponse?.data as any)?.data || [];
+          if (currentJobs && currentJobs.length > 0) {
+            const existingJob = currentJobs.find((j: Job) => j.id === jobId);
+
+            if (existingJob) {
+              setSelectedJob(existingJob);
+              setShowJobDetails(true);
+              return; // Early return to avoid API call
+            }
+          }
+
+          // If not found in current list or jobs not loaded yet, fetch from API immediately
+          const jobDetails = await jobsAPI.getById(jobId);
+          setSelectedJob(jobDetails.data);
+          setShowJobDetails(true);
+        } catch (error) {
+          console.error("Jobs page - Error fetching job details:", error);
+          notify("Failed to load job details", "error");
+          // Clear jobId from URL on error to prevent blank drawer
+          router.replace('/jobs');
+        }
+      } else {
+        setSelectedJob(null);
+      }
+    };
+
+    fetchJobDetails();
+  }, [jobId, jobsResponse, router]);
 
   // Fetch metadata for filters
   const { data: jobRolesResponse } = useQuery({
@@ -255,11 +295,14 @@ export default function JobsPage() {
 
 
 
-  // Fetch candidates for the selected job
+  // Fetch candidates for the selected job (non-blocking)
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
     queryKey: ["candidates", selectedJob?.id],
     queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
     enabled: !!selectedJob,
+    // Make this non-blocking so drawer opens immediately
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   const getCandidateName = (candidate: any) => {
@@ -487,6 +530,46 @@ export default function JobsPage() {
       notify(error.message || "Failed to close job", "error");
     } finally {
       setIsClosingJob(false);
+    }
+  };
+
+
+  const handleSendIndividualTest = async () => {
+
+    setShowIndividualTestConfirmation(false);
+    if (!selectedCandidateForTest || !selectedJobForTest) {
+      console.log("Missing required data - selectedCandidateForTest:", !!selectedCandidateForTest, "selectedJobForTest:", !!selectedJobForTest);
+      return;
+    }
+
+    if (!user) {
+      notify("User not found", "error");
+      return;
+    }
+
+    setIsSendingIndividualTest(true);
+    try {
+      const candidateId = selectedCandidateForTest.candidateId || selectedCandidateForTest.id;
+
+      const payload = [{
+        jobId: selectedJobForTest.id,
+        userId: user.id || "3e4316cf-859d-4930-8459-47bd6c553650", // Fallback user ID
+        candidateIds: [candidateId]
+      }];
+
+      await candidatesAPI.sendTestLinks(payload);
+
+      setShowIndividualTestConfirmation(false);
+      setSelectedCandidateForTest(null);
+      setSelectedJobForTest(null);
+
+      // Show success notification
+      notify(`Test link has been sent to ${selectedCandidateForTest.firstName} ${selectedCandidateForTest.lastName}`, "success");
+    } catch (error: any) {
+      console.error("Error sending test link:", error);
+      notify(error.message || "Failed to send test link", "error");
+    } finally {
+      setIsSendingIndividualTest(false);
     }
   };
 
@@ -947,11 +1030,27 @@ export default function JobsPage() {
                 const statusConfig = JOB_STATUSES.find(s => s.value === (job.currentStatus?.status || 'DRAFT'));
 
                 return (
-                  <Sheet key={job.id}>
+                  <Sheet
+                    key={`sheet-${job.id}`}
+                    open={showJobDetails && selectedJob?.id === job.id}
+                    onOpenChange={(open) => {
+                      if (!open) {
+                        setShowJobDetails(false);
+                        setSelectedJob(null);
+                        // Clear the jobId from URL when closing
+                        if (jobId) {
+                          router.replace('/jobs');
+                        }
+                      }
+                    }}
+                  >
                     <SheetTrigger asChild>
                       <Card
                         className="group hover:bg-accent/50 transition-colors duration-200 border border-border rounded-lg !py-0 cursor-pointer"
-                        onClick={() => setSelectedJob(job)}
+                        onClick={() => {
+                          setSelectedJob(job);
+                          setShowJobDetails(true);
+                        }}
                       >
                         <CardContent className="p-3 sm:p-4">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -1004,6 +1103,7 @@ export default function JobsPage() {
                                 onClick={() => {
                                   setSelectedJob(job);
                                   setShowResumeUploader(true);
+                                  // Don't set showJobDetails to prevent job details drawer from opening
                                 }}
                                 className="h-8 px-3 text-xs flex-1 sm:flex-none justify-center"
                               >
@@ -1015,6 +1115,7 @@ export default function JobsPage() {
                                 size="sm"
                                 onClick={() => {
                                   setSelectedJob(job);
+                                  // Don't set showJobDetails to prevent job details drawer from opening
                                   if (job?.descriptionUrl) {
                                     window.open(job.descriptionUrl, '_blank', 'noopener,noreferrer');
                                   } else {
@@ -1043,7 +1144,7 @@ export default function JobsPage() {
                     </SheetTrigger>
                     <SheetContent
                       side="right"
-                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] p-0 job-details-drawer"
+                      className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[40vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[40vw] p-0 job-details-drawer transition-all duration-300 ease-in-out"
                       style={{
                         maxWidth: '700px !important',
                         width: '65vw !important'
@@ -1052,7 +1153,14 @@ export default function JobsPage() {
                       <SheetTitle className="sr-only">
                         Job Details - {selectedJob?.jobRole?.name || 'Untitled Job'}
                       </SheetTitle>
-                      {selectedJob && (
+                      {!selectedJob ? (
+                        <div className="flex items-center justify-center h-full p-6">
+                          <div className="text-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#0d9488] mx-auto mb-4"></div>
+                            <p className="text-muted-foreground">Loading job details...</p>
+                          </div>
+                        </div>
+                      ) : selectedJob && (
                         <div className="flex flex-col h-full">
                           {/* Header */}
                           <div className="p-3 sm:p-4 border-b flex-shrink-0">
@@ -1472,11 +1580,7 @@ export default function JobsPage() {
                                         {isSendingTests ? 'Sending...' : `Send (${selectedCandidates.size})`}
                                       </span>
                                     </Button>
-                                    {/* <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
-                                      <Upload className="h-4 w-4 mr-2" />
-                                      <span className="hidden sm:inline">Upload Resume</span>
-                                      <span className="sm:hidden">Upload</span>
-                                    </Button> */}
+
                                   </div>
                                 </div>
 
@@ -1585,11 +1689,12 @@ export default function JobsPage() {
                                                   size="sm"
                                                   className="h-8 w-8 p-0"
                                                   onClick={() => {
-                                                    // Handle send individual test
-                                                    const newSelected = new Set(selectedCandidates);
-                                                    newSelected.add(candidate.candidateId);
-                                                    setSelectedCandidates(newSelected);
+                                                    setSelectedCandidateForTest(candidate);
+                                                    setSelectedJobForTest(selectedJob);
+                                                    setShowIndividualTestConfirmation(true);
+                                                    console.log("Confirmation dialog should open");
                                                   }}
+                                                  title="Send test to this candidate"
                                                 >
                                                   <Send className="h-4 w-4" />
                                                 </Button>
@@ -2160,6 +2265,26 @@ export default function JobsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+
+      {/* Individual Send Test Confirmation Dialog */}
+      <ConfirmationMessageToast
+        open={showIndividualTestConfirmation}
+        onClose={() => {
+          setShowIndividualTestConfirmation(false);
+          setSelectedCandidateForTest(null);
+          setSelectedJobForTest(null);
+        }}
+        onSubmit={() => {
+          console.log("ConfirmationMessageToast onSubmit triggered");
+          handleSendIndividualTest();
+        }}
+        cancelButtonLabel="Cancel"
+        submitButtonLabel="Send Test"
+        confirmationMessage={`Are you sure you want to send a test link to ${selectedCandidateForTest?.firstName} ${selectedCandidateForTest?.lastName}?`}
+        heading="Send Test Link"
+        isLoading={isSendingIndividualTest}
+      />
     </div>
   );
 }

@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Custom styles for smooth drawer transitions */
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
