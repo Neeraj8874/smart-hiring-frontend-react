@@ -104,6 +104,7 @@ import { success } from "zod";
 import { useNotify } from "@/components/ui/NotificationProvider";
 import { useUser } from "@/lib/user-context";
 import React from "react";
+import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
 
 
 const JOB_STATUSES = [
@@ -182,6 +183,10 @@ export default function JobsPage() {
   const [selectedCandidateForOffer, setSelectedCandidateForOffer] = useState<any>(null);
   const [showCloseJobConfirmation, setShowCloseJobConfirmation] = useState(false);
   const [isClosingJob, setIsClosingJob] = useState(false);
+  const [showIndividualTestConfirmation, setShowIndividualTestConfirmation] = useState(false);
+  const [selectedCandidateForTest, setSelectedCandidateForTest] = useState<any>(null);
+  const [selectedJobForTest, setSelectedJobForTest] = useState<Job | null>(null);
+  const [isSendingIndividualTest, setIsSendingIndividualTest] = useState(false);
   const queryClient = useQueryClient();
 
   // Debounce search input
@@ -525,6 +530,46 @@ export default function JobsPage() {
       notify(error.message || "Failed to close job", "error");
     } finally {
       setIsClosingJob(false);
+    }
+  };
+
+
+  const handleSendIndividualTest = async () => {
+
+    setShowIndividualTestConfirmation(false);
+    if (!selectedCandidateForTest || !selectedJobForTest) {
+      console.log("Missing required data - selectedCandidateForTest:", !!selectedCandidateForTest, "selectedJobForTest:", !!selectedJobForTest);
+      return;
+    }
+
+    if (!user) {
+      notify("User not found", "error");
+      return;
+    }
+
+    setIsSendingIndividualTest(true);
+    try {
+      const candidateId = selectedCandidateForTest.candidateId || selectedCandidateForTest.id;
+
+      const payload = [{
+        jobId: selectedJobForTest.id,
+        userId: user.id || "3e4316cf-859d-4930-8459-47bd6c553650", // Fallback user ID
+        candidateIds: [candidateId]
+      }];
+
+      await candidatesAPI.sendTestLinks(payload);
+
+      setShowIndividualTestConfirmation(false);
+      setSelectedCandidateForTest(null);
+      setSelectedJobForTest(null);
+
+      // Show success notification
+      notify(`Test link has been sent to ${selectedCandidateForTest.firstName} ${selectedCandidateForTest.lastName}`, "success");
+    } catch (error: any) {
+      console.error("Error sending test link:", error);
+      notify(error.message || "Failed to send test link", "error");
+    } finally {
+      setIsSendingIndividualTest(false);
     }
   };
 
@@ -1535,11 +1580,7 @@ export default function JobsPage() {
                                         {isSendingTests ? 'Sending...' : `Send (${selectedCandidates.size})`}
                                       </span>
                                     </Button>
-                                    {/* <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90">
-                                      <Upload className="h-4 w-4 mr-2" />
-                                      <span className="hidden sm:inline">Upload Resume</span>
-                                      <span className="sm:hidden">Upload</span>
-                                    </Button> */}
+
                                   </div>
                                 </div>
 
@@ -1648,11 +1689,12 @@ export default function JobsPage() {
                                                   size="sm"
                                                   className="h-8 w-8 p-0"
                                                   onClick={() => {
-                                                    // Handle send individual test
-                                                    const newSelected = new Set(selectedCandidates);
-                                                    newSelected.add(candidate.candidateId);
-                                                    setSelectedCandidates(newSelected);
+                                                    setSelectedCandidateForTest(candidate);
+                                                    setSelectedJobForTest(selectedJob);
+                                                    setShowIndividualTestConfirmation(true);
+                                                    console.log("Confirmation dialog should open");
                                                   }}
+                                                  title="Send test to this candidate"
                                                 >
                                                   <Send className="h-4 w-4" />
                                                 </Button>
@@ -2223,6 +2265,26 @@ export default function JobsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+
+      {/* Individual Send Test Confirmation Dialog */}
+      <ConfirmationMessageToast
+        open={showIndividualTestConfirmation}
+        onClose={() => {
+          setShowIndividualTestConfirmation(false);
+          setSelectedCandidateForTest(null);
+          setSelectedJobForTest(null);
+        }}
+        onSubmit={() => {
+          console.log("ConfirmationMessageToast onSubmit triggered");
+          handleSendIndividualTest();
+        }}
+        cancelButtonLabel="Cancel"
+        submitButtonLabel="Send Test"
+        confirmationMessage={`Are you sure you want to send a test link to ${selectedCandidateForTest?.firstName} ${selectedCandidateForTest?.lastName}?`}
+        heading="Send Test Link"
+        isLoading={isSendingIndividualTest}
+      />
     </div>
   );
 }
