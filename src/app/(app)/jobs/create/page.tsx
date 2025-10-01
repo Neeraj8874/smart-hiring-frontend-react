@@ -77,6 +77,7 @@ export default function CreateJobPage() {
     skills: [],
     employmentType: "",
     department: "",
+    assessment: "",
     benefitsPerks: [],
     totalPositions: 1,
     minQualifications: [],
