@@ -489,7 +489,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className={`md:hidden fixed top-4 left-4 z-40 bg-background/95 backdrop-blur-sm border border-border/50 transition-opacity ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+            className={`md:hidden fixed top-3 left-2 z-40 bg-background/95 backdrop-blur-sm border border-border/50 transition-opacity ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           >
             <Menu className="h-5 w-5" />
           </Button>
@@ -800,6 +800,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <FileSearch className="h-4 w-4" />
               </Button>
 
+
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
                 <Bell className="h-4 w-4 md:h-5 md:w-5" />
@@ -822,7 +823,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               )}
 
               {/* Settings */}
-              <Button variant="ghost" size="sm" asChild className="hidden sm:flex">
+              <Button variant="ghost" size="sm" asChild>
                 <Link href="/settings">
                   <Settings className="h-4 w-4 md:h-5 md:w-5" />
                 </Link>
