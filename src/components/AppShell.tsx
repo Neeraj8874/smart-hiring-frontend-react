@@ -489,7 +489,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Button
             variant="ghost"
             size="sm"
-            className={`md:hidden fixed top-4 left-4 z-40 bg-background/95 backdrop-blur-sm border border-border/50 transition-opacity ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
+            className={`md:hidden fixed top-3 left-2 z-40 bg-background/95 backdrop-blur-sm border border-border/50 transition-opacity ${isMobileMenuOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
           >
             <Menu className="h-5 w-5" />
           </Button>
