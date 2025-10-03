@@ -800,6 +800,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 <FileSearch className="h-4 w-4" />
               </Button>
 
+              {/* Mobile Settings */}
+              <Button variant="ghost" size="sm" asChild className="md:hidden">
+                <Link href="/settings">
+                  <Settings className="h-4 w-4" />
+                </Link>
+              </Button>
+
               {/* Notifications */}
               <Button variant="ghost" size="sm" className="relative">
                 <Bell className="h-4 w-4 md:h-5 md:w-5" />
