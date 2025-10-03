@@ -148,8 +148,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           <span className="text-xs text-muted-foreground">(One primary and one secondary skill required)</span>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 items-end">
-          <div className="flex-1 min-w-0">
+        <div className="grid grid-cols-1 sm:[grid-template-columns:1fr_1fr_1fr_auto] gap-3 items-end">
+          <div className="min-w-0 sm:col-span-1">
             <Select
               value={skillInputs.skillId}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillId: value }))}
@@ -167,7 +167,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             </Select>
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 sm:col-span-1">
             <Select
               value={skillInputs.skillLevel}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillLevel: value }))}
@@ -185,7 +185,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             </Select>
           </div>
 
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0 sm:col-span-1">
             <Select
               value={skillInputs.skillType}
               onValueChange={(value) => setSkillInputs(prev => ({ ...prev, skillType: value as 'primary' | 'secondary' }))}
@@ -205,7 +205,7 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
             size="sm"
             onClick={addSkill}
             disabled={!skillInputs.skillId || !skillInputs.skillLevel || !skillInputs.skillType}
-            className="px-3 h-10 flex-shrink-0"
+            className="px-3 h-10 w-full sm:w-auto sm:col-span-1"
           >
             <Plus className="h-4 w-4" />
           </Button>
