@@ -6,11 +6,11 @@ export interface JobFormData {
   country: string;
   jobType: string;
   isTestRequired: boolean;
+  assessment: string;
   jobDescription: string;
   companyIndustry: string;
   seniorityLevel: string;
   keyResponsibilities: string[];
-  
   // Additional Requirements
   skills: Array<{
     skillId: string;
@@ -19,16 +19,15 @@ export interface JobFormData {
   }>;
   employmentType: string;
   department: string;
-  assessment:string;
   benefitsPerks: string[];
   totalPositions: number;
   minQualifications: string[];
   minSalary?: number;
   maxSalary?: number;
-  
+
   // Job Summary
   jobSummary: string;
-  
+
   // Metadata
   id?: string;
   status?: string;

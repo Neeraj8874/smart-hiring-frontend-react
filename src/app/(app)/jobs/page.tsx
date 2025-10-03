@@ -1992,7 +1992,7 @@ export default function JobsPage() {
                     >
                       Test Results
                       <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
-                        0
+                        {testResult ? 1 : 0}
                       </Badge>
                     </button>
                     <button

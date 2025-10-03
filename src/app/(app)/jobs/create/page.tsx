@@ -343,6 +343,7 @@ export default function CreateJobPage() {
         countryId: jobData.country,
         projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
+        assessmentId: jobData.assessment,
         description: jobData.jobDescription || undefined,
         descriptionUrl: undefined,
         jobSummary: jobData.jobSummary,

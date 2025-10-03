@@ -751,6 +751,7 @@ export const jobsAPI = {
     customerId: string;
     countryId: string;
     isTestRequired: boolean;
+    assessmentId: string;
     description?: string;
     jobSummary?: string;
     employmentTypeId?: string;
@@ -803,6 +804,7 @@ export const jobsAPI = {
     customerId: string;
     countryId: string;
     isTestRequired: boolean;
+    assessmentId: string;
     description?: string;
     jobSummary?: string;
     employmentTypeId?: string;
@@ -1071,7 +1073,7 @@ export const jobsMetaAPI = {
   },
 
   getAssesments: async () => {
-    return api.get<mettleRole[]>('/api/mettle/assessements');
+    return api.get<mettleRole[]>('/api/mettl/assessements');
   },
 
   getJobRoles: async () => {

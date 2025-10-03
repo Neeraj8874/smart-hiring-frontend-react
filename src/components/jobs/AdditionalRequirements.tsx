@@ -248,9 +248,9 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         )}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-3">
+      <div className="flex flex-col sm:flex-row gap-3 ">
         <div className="flex-1 min-w-0">
-          <Label htmlFor="department" className="text-sm font-medium">
+          <Label htmlFor="department" className="text-sm font-medium mb-2">
             Department
           </Label>
           <Select value={data.department} onValueChange={(value) => onUpdate({ department: value })}>
@@ -267,10 +267,13 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           </Select>
         </div>
 
-        <div className="flex-1 min-w-0">
-          <Label htmlFor="testRequired" className="text-sm font-medium">
-            Test Required
-          </Label>
+        <div className="flex-1 min-w-0 ">
+          <div className="flex items-center gap-1 mb-2">
+            <Label htmlFor="testRequired" className="text-sm font-medium">
+              Test Required
+            </Label>
+            <span className="text-red-500 text-sm">*</span>
+          </div>
           <Select
             value={data.isTestRequired ? "true" : "false"}
             onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}
@@ -286,32 +289,56 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
         </div>
 
         {data.isTestRequired && (
-          <div className="flex-1 min-w-0">
-            <Label htmlFor="assessment" className="text-sm font-medium">
-              Assessment Name
-            </Label>
-            <Select
-              value={data.assessment}
-              onValueChange={(value) => onUpdate({ assessment: value })}
-            >
-              <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
-                <SelectValue placeholder="Select assesment" />
-              </SelectTrigger>
-              <SelectContent className="max-h-[200px]">
-                {((assessments as any)?.data?.items || (assessments as any)?.data || assessments || []).map((item: any) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="flex-1 min-w-0 mb-2">
+            <div className="flex items-center gap-1 mb-2">
+              <Label htmlFor="assessment" className="text-sm font-medium">
+                Assessment Name
+              </Label>
+              <span className="text-red-500 text-sm">*</span>
+            </div>
+            {(() => {
+              const assessmentList = Array.isArray((assessments as any)?.data)
+                ? (assessments as any).data
+                : Array.isArray((assessments as any)?.data)
+                  ? (assessments as any).data
+                  : Array.isArray(assessments)
+                    ? assessments
+                    : [];
+              const uniqueAssessments = Array.isArray(assessmentList)
+                ? assessmentList.filter((a: any, index: number, self: any[]) =>
+                  a && (a.assessmentId || a.id) && index === self.findIndex((x: any) => (x.assessmentId || x.id) === (a.assessmentId || a.id))
+                )
+                : [];
+              return (
+                <Select
+                  value={data.assessment || ""}
+                  onValueChange={(value) => onUpdate({ assessment: value })}
+                >
+                  <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
+                    <SelectValue placeholder="Select assesment" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[200px]">
+                    {uniqueAssessments.map((item: any) => {
+                      const value = String(item.assessmentId ?? item.id);
+                      return (
+                        <SelectItem key={value} value={value}>
+                          {item.name}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              );
+            })()}
           </div>
         )}
 
-        <div className="flex-1 min-w-0">
-          <Label htmlFor="totalPositions" className="text-sm font-medium">
-            Total Positions
-          </Label>
+        <div className="flex-1 min-w-0 mb-2">
+          <div className="flex items-center gap-2 mb-2">
+            <Label htmlFor="totalPositions" className="text-sm font-medium">
+              Total Positions
+            </Label>
+          </div>
           <Input
             id="totalPositions"
             type="number"
