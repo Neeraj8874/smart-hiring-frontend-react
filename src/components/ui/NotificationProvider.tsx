@@ -75,14 +75,19 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
     background: getBackgroundGradient(),
     borderRadius: 0,
     boxShadow: '0 4px 24px rgba(0, 0, 0, 0.15), 0 2px 12px rgba(0, 0, 0, 0.1)',
-    padding: '18px 24px',
-    width: '100vw',
+    padding: isSmallScreen ? '14px 16px' : '18px 24px',
+    width: '100%',
+    maxWidth: '100%',
+    boxSizing: 'border-box',
     backdropFilter: 'blur(10px)',
     border: 'none',
     borderBottom: '1px solid rgba(255, 255, 255, 0.2)',
     position: 'fixed',
     overflow: 'hidden',
     margin: 0,
+    left: 0,
+    right: 0,
+    top: isSmallScreen ? 'calc(env(safe-area-inset-top, 0px))' : 0,
     '&::before': {
       content: '""',
       position: 'absolute',
@@ -106,7 +111,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
         TransitionComponent={SlideDownTransition}
         sx={{
           position: 'fixed',
-          top: 0,
+          top: isSmallScreen ? 'calc(env(safe-area-inset-top, 0px))' : 0,
           left: 0,
           right: 0,
           width: '100%',
@@ -114,6 +119,16 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
           margin: 0,
           padding: 0,
           zIndex: theme.zIndex.snackbar,
+          '&.MuiSnackbar-root': {
+            top: isSmallScreen ? 'calc(env(safe-area-inset-top, 0px))' : 0,
+            margin: 0,
+            padding: 0,
+          },
+          '& .MuiSnackbar-anchorOriginTopCenter': {
+            top: isSmallScreen ? 'calc(env(safe-area-inset-top, 0px))' : 0,
+            margin: 0,
+            padding: 0,
+          },
           '& .MuiSnackbarContent-root': {
             padding: 0,
             margin: 0,
@@ -122,7 +137,7 @@ export const NotificationProvider = ({ children }: { children: ReactNode }) => {
           },
           '& .MuiSnackbar-root': {
             position: 'fixed',
-            top: 0,
+            top: isSmallScreen ? 'calc(env(safe-area-inset-top, 0px))' : 0,
             margin: 0,
             padding: 0,
           }
