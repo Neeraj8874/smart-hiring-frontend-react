@@ -102,7 +102,7 @@ export default function EditJobPage() {
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
-  const { scrollToTop } = useSmoothScroll();
+  const { scrollToTop, scrollToElement } = useSmoothScroll();
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   // Fetch existing job data
@@ -400,6 +400,7 @@ export default function EditJobPage() {
         countryId: jobData.country,
         projectIds: jobData.projectIds && jobData.projectIds.length > 0 ? jobData.projectIds : undefined,
         isTestRequired: jobData.isTestRequired,
+        assessmentId: jobData.assessment,
         description: jobData.jobDescription || undefined,
         descriptionUrl: jdUrl || undefined,
         jobSummary: jobData.jobSummary,
@@ -563,6 +564,21 @@ export default function EditJobPage() {
   }
 
   const renderGeneratedJD = () => {
+    // Show loader when submitting
+    if (isSubmitting) {
+      return (
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">Generating Job Description...</h3>
+          <p className="text-muted-foreground">
+            Please wait while we update and generate a comprehensive JD
+          </p>
+        </div>
+      );
+    }
+
     if (!showJDPanel) {
       return (
         <div className="text-center py-12">
@@ -761,7 +777,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
         {/* AI Job Description */}
         {aiJobDescription && (
           <div className="mt-4">
-            <strong className="text-sm font-semibold text-foreground">AI Generated Job Description:</strong>
+            <strong className="text-sm font-semibold text-foreground" data-ai-jd-section>AI Generated Job Description:</strong>
             <div className="mt-2 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
               <div className="flex items-center gap-2 mb-4">
                 <Sparkles className="h-4 w-4 text-purple-600" />
@@ -931,16 +947,22 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
             <CardHeader className="flex-shrink-0 pb-3 sm:pb-4 relative">
-              <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                AI-generated professional job description
-              </p>
+              {!isSubmitting && (
+                <>
+                  <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    AI-generated professional job description
+                  </p>
+                </>
+              )}
 
               {/* Small circular button */}
-              {showScrollIndicator && (
+              {showScrollIndicator && !isSubmitting && (
                 <div className="absolute top-1/2 right-9 -translate-y-1/2">
                   <div className="relative group">
-                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce">
+                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce"
+                      onClick={() => scrollToElement('.h-\\[calc\\(100vh-180px\\)\\]', '[data-ai-jd-section]')}
+                    >
                       <ChevronDown className="h-5 w-5" />
                     </button>
 
