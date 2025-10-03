@@ -89,13 +89,13 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
   // Validation
   useEffect(() => {
     const isValidQualifications = data.minQualifications && data.minQualifications.length > 0;
-
+    const isValidAssessment = !data.isTestRequired || (!!data.assessment);
     // Check for required skills: at least one primary and one secondary
     const hasPrimarySkill = data.skills.some(skill => skill.skillType === 'primary');
     const hasSecondarySkill = data.skills.some(skill => skill.skillType === 'secondary');
     const isValidSkills = hasPrimarySkill && hasSecondarySkill;
-
-    setIsValid(isValidQualifications && isValidSkills);
+    if (!data.isTestRequired) data.assessment = "";
+    setIsValid(isValidQualifications && isValidSkills && isValidAssessment);
   }, [data]);
 
   const addSkill = () => {
@@ -276,7 +276,8 @@ export default function AdditionalRequirements({ data, onUpdate, onNext, onPrevi
           </div>
           <Select
             value={data.isTestRequired ? "true" : "false"}
-            onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })}
+            onValueChange={(value) => onUpdate({ isTestRequired: value === "true" })
+            }
           >
             <SelectTrigger className="shadow-[0px_2px_4px_rgba(0,0,0,0.08)] w-full">
               <SelectValue />
