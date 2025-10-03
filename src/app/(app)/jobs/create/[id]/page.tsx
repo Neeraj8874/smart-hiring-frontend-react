@@ -564,6 +564,21 @@ export default function EditJobPage() {
   }
 
   const renderGeneratedJD = () => {
+    // Show loader when submitting
+    if (isSubmitting) {
+      return (
+        <div className="text-center py-12">
+          <div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mx-auto mb-4">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">Generating Job Description...</h3>
+          <p className="text-muted-foreground">
+            Please wait while we update and generate a comprehensive JD
+          </p>
+        </div>
+      );
+    }
+
     if (!showJDPanel) {
       return (
         <div className="text-center py-12">
@@ -932,10 +947,14 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
           {/* Right Panel - Generated Job Description */}
           <Card className="flex flex-col min-h-0 overflow-hidden">
             <CardHeader className="flex-shrink-0 pb-3 sm:pb-4 relative">
-              <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
-              <p className="text-xs sm:text-sm text-muted-foreground">
-                AI-generated professional job description
-              </p>
+              {!isSubmitting && (
+                <>
+                  <CardTitle className="text-lg sm:text-xl">Generated Job Description</CardTitle>
+                  <p className="text-xs sm:text-sm text-muted-foreground">
+                    AI-generated professional job description
+                  </p>
+                </>
+              )}
 
               {/* Small circular button */}
               {showScrollIndicator && (
