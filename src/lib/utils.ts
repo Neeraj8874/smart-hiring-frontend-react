@@ -67,5 +67,73 @@ export const useSmoothScroll = () => {
     requestAnimationFrame(animate);
   }, []);
 
-  return { scrollToTop };
+  const scrollToElement = useCallback((containerSelector: string | undefined, elementSelector: string, offset: number = 0, onComplete?: () => void) => {
+    const container = containerSelector
+      ? document.querySelector(containerSelector) as HTMLElement
+      : null;
+
+    const target = document.querySelector(elementSelector) as HTMLElement | null;
+    if (!target) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const isWindow = !container;
+
+    const startScroll = isWindow
+      ? window.pageYOffset || document.documentElement.scrollTop
+      : container!.scrollTop;
+
+    const computeTargetTop = () => {
+      if (isWindow) {
+        const rect = target.getBoundingClientRect();
+        return (window.pageYOffset || document.documentElement.scrollTop) + rect.top - offset;
+      } else {
+        const containerRect = container!.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const deltaTop = targetRect.top - containerRect.top;
+        return container!.scrollTop + deltaTop - offset;
+      }
+    };
+
+    const rawTarget = computeTargetTop();
+
+    const maxScrollable = isWindow
+      ? (document.documentElement.scrollHeight - window.innerHeight)
+      : (container!.scrollHeight - container!.clientHeight);
+
+    const targetScroll = Math.max(0, Math.min(maxScrollable, rawTarget));
+
+    if (Math.abs(startScroll - targetScroll) < 1) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const distance = targetScroll - startScroll;
+    const startTime = performance.now();
+    const duration = 600;
+
+    const animate = (currentTime: number) => {
+      const elapsed = currentTime - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeOutCubic = 1 - Math.pow(1 - progress, 3);
+      const currentScroll = startScroll + distance * easeOutCubic;
+
+      if (isWindow) {
+        window.scrollTo(0, currentScroll);
+      } else {
+        container!.scrollTop = currentScroll;
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        if (onComplete) onComplete();
+      }
+    };
+
+    requestAnimationFrame(animate);
+  }, []);
+
+  return { scrollToTop, scrollToElement };
 };

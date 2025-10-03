@@ -101,7 +101,7 @@ export default function CreateJobPage() {
   const [isCopied, setIsCopied] = useState(false);
   const [showPublishConfirmation, setShowPublishConfirmation] = useState(false);
   const { notify } = useNotify();
-  const { scrollToTop } = useSmoothScroll();
+  const { scrollToTop, scrollToElement } = useSmoothScroll();
   const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   // Fetch metadata for data mapping
@@ -677,7 +677,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
             {/* AI Job Description */}
             {aiJobDescription && (
               <div>
-                <strong className="text-sm font-semibold text-foreground">AI Generated Job Description:</strong>
+                <strong className="text-sm font-semibold text-foreground" data-ai-jd-section>AI Generated Job Description:</strong>
                 <div className="mt-2 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border border-purple-200 rounded-lg">
                   <div className="flex items-center gap-2 mb-4">
                     <Sparkles className="h-4 w-4 text-purple-600" />
@@ -901,7 +901,7 @@ ${jobData.skills && jobData.skills.filter(skill => skill.skillType.toLowerCase()
               {showScrollIndicator && (
                 <div className="absolute top-1/2 right-9 -translate-y-1/2">
                   <div className="relative group">
-                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce">
+                    <button className="bg-primary text-primary-foreground h-10 w-10 flex items-center justify-center rounded-full shadow-lg border animate-bounce" onClick={() => scrollToElement('.h-\\[calc\\(100vh-180px\\)\\]', '[data-ai-jd-section]')}>
                       <ChevronDown className="h-5 w-5" />
                     </button>
 
