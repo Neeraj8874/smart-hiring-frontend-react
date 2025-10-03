@@ -606,6 +606,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                             ? "bg-sidebar-primary text-sidebar-primary-foreground"
                             : "text-sidebar-foreground hover:bg-accent/50"
                         )}
+                        onClick={() => setIsMobileMenuOpen(false)}
                       >
                         <div className={cn(
                           "mr-3 flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center",
@@ -666,6 +667,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                               ? "bg-sidebar-primary text-sidebar-primary-foreground"
                               : "text-sidebar-foreground hover:bg-accent/50"
                           )}
+                          onClick={() => setIsMobileMenuOpen(false)}
                         >
                           <div className={cn(
                             "mr-2 flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center",
