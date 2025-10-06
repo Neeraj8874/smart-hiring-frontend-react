@@ -1,5 +1,6 @@
 "use client";
 import React from "react";
+import ReactDOM from "react-dom";
 import { X, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,12 @@ const ConfirmationMessageToast: React.FC<Props> = ({
 }) => {
   const submitButtonRef = React.useRef<HTMLButtonElement>(null);
 
+  // Calculate z-index values similar to MUI modal/backdrop layering
+  // Use a higher default to ensure we are above MUI Drawer(1200)/Modal(1300)
+  const baseZIndex = customZIndex || 2000;
+  const backdropZIndex = baseZIndex + 1;
+  const paperZIndex = baseZIndex + 2;
+
   const handleCancel = () => {
     onClose();
   };
@@ -69,20 +76,30 @@ const ConfirmationMessageToast: React.FC<Props> = ({
 
   if (!open) return null;
 
-  return (
+  // Render into body to escape parent stacking contexts (e.g., Drawer)
+  const portalContainer = container || (typeof document !== 'undefined' ? document.body : null);
+  if (!portalContainer) return null;
+
+  return ReactDOM.createPortal(
     <>
-    
+      {/* Non-interactive transparent backdrop to establish stacking above drawers */}
+      <div
+        className={cn("fixed inset-0")}
+        style={{ zIndex: backdropZIndex, backgroundColor: "transparent", pointerEvents: "none" }}
+        aria-hidden="true"
+      />
       {/* Toast */}
       <div
         className={cn(
-          "fixed top-0 left-0 right-0 z-[9999]",
+          "fixed top-0 left-0 right-0",
           "bg-gradient-to-r from-green-400 to-green-600",
           "shadow-lg",
           "animate-in slide-in-from-top duration-300"
         )}
         style={{
-          zIndex: customZIndex || 9999,
-          backgroundColor: TOAST_COLOR
+          zIndex: paperZIndex,
+          backgroundColor: TOAST_COLOR,
+          pointerEvents: "auto",
         }}
         onKeyDown={handleKeyDown}
         role="dialog"
@@ -191,7 +208,8 @@ const ConfirmationMessageToast: React.FC<Props> = ({
           </div>
         </div>
       </div>
-    </>
+    </>,
+    portalContainer
   );
 };
 
