@@ -62,9 +62,15 @@ const COLORS = [
 // Define proper types for job and candidate data
 interface JobData {
   jobId: string;
-  jobRole?: string;
-  customerName?: string;
-  hasTestRequired?: boolean;
+  jobTitle: string;
+  customerName: string;
+  location: string;
+  jobType: string;
+  status: string;
+  totalApplications: number;
+  postedAt: string;
+  lastUpdated: string;
+  isTestRequired?: boolean;
 }
 
 interface CandidateData {
@@ -116,17 +122,10 @@ export default function DashboardPage() {
     queryFn: () => dashboardAPI.getMetrics(),
   });
 
-  // Recent jobs data from analytics
+  // Recent jobs data from analytics - using recentJobPostings from API response
   const recentJobs =
-    (analytics as any)?.data?.jobsDistribution?.customerJobs ||
-    (analytics as any)?.jobsDistribution?.customerJobs
-      ?.flatMap((project: any) =>
-        project.jobs.map((job: any) => ({
-          ...job,
-          customerName: project.customerName,
-        }))
-      )
-      .slice(0, 5) || [];
+    (analytics as any)?.data?.recentJobPostings?.jobs ||
+    (analytics as any)?.recentJobPostings?.jobs || [];
 
   // Recent candidates data from analytics
   const recentCandidates =
@@ -706,20 +705,30 @@ export default function DashboardPage() {
                   >
                     <div className="flex-1 min-w-0">
                       <h4 className="font-medium text-foreground truncate">
-                        {job.jobRole || "Unknown Role"}
+                        {job.jobTitle || "Unknown Role"}
                       </h4>
                       <p className="text-sm text-muted-foreground truncate">
-                        {job.customerName || "Unknown Customer"}
-                      </p>
-                      <div className="flex items-center space-x-2 mt-2 min-h-[24px]">
-                        {job.hasTestRequired && (
-                          <Badge variant="outline">Test Required</Badge>
+                        {job.customerName || "Unknown Customer"} • {job.location || "Location Not Specified"} •  {(
+                          <span className="text-xs text-muted-foreground">
+                            {job.totalApplications} {job.totalApplications > 1 ? 'applications' : 'application'}
+                          </span>
                         )}
+                      </p>
+                      <div className="flex items-center gap-2 mt-2 flex-wrap">
+                        <Badge 
+                          variant='default' 
+                          className="text-xs"
+                        >
+                          {job.status || "Unknown"}
+                        </Badge>
+                        <Badge 
+                          variant='outline' 
+                          className="text-xs"
+                        >
+                          {job.isTestRequired && 'Test Required'}
+                        </Badge>
                       </div>
                     </div>
-                    {/* <Button variant="ghost" size="sm">
-                      <Eye className="h-4 w-4" />
-                    </Button> */}
                   </div>
                 ))}
               </div>
