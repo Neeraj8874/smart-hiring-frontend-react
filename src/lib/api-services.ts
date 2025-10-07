@@ -21,6 +21,20 @@ export interface DashboardAnalytics {
       }>;
     }>;
   };
+  recentJobPostings: {
+    jobs: Array<{
+      jobId: string;
+      jobTitle: string;
+      customerName: string;
+      location: string;
+      jobType: string;
+      status: string;
+      totalApplications: number;
+      postedAt: string;
+      lastUpdated: string;
+      isTestRequired?: boolean;
+    }>;
+  };
   recentCandidates: {
     candidates: Array<{
       candidateId: string;
