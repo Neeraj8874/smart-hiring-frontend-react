@@ -1217,12 +1217,12 @@ export default function CandidatesPage() {
                             Click to view job details
                           </button>
                         </div>
-                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                          selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                            selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.job.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
+                          selectedCandidate.job.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
+                            selectedCandidate.job.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
                               'bg-gray-100 text-gray-800 border-gray-200'
                           }`}>
-                          {selectedCandidate.currentStatus?.status || 'DRAFT'}
+                          {selectedCandidate.job.currentStatus?.status || 'DRAFT'}
                         </Badge>
                       </div>
                     </div>
@@ -1350,11 +1350,19 @@ export default function CandidatesPage() {
                             </p>
                           </div>
                           {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
-                          <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                            selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                              selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                'bg-gray-100 text-gray-800 border-gray-200'
-                            }`}>
+                          <Badge
+                            className={`px-3 py-1 text-xs font-medium border
+                                 ${job.currentStatus === 'APPLIED'
+                                ? 'bg-green-100 text-green-800 border-green-200'
+                                : job.currentStatus === 'TEST SENT'
+                                  ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                  : job.currentStatus === 'OFFER ACCEPTED'
+                                    ? 'bg-green-100 text-green-800 border-blue-200'
+                                    : job.currentStatus === 'TEST COMPLETED'
+                                      ? 'bg-green-100 text-green-800 border-blue-200'
+                                      : 'bg-gray-100 text-gray-800 border-gray-200'
+                              }`}
+                          >
                             {job.currentStatus || 'In process'}
                           </Badge>
                         </div>
@@ -1446,7 +1454,7 @@ export default function CandidatesPage() {
                 </div>
               )}
 
-              
+
 
               {/* Actions */}
               {candidateActiveTab !== 'skills' && (
