@@ -119,6 +119,7 @@
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -146,4 +147,12 @@ input[type="number"],
 input[type="email"],
 input[type="password"] {
   box-shadow: 0px 2px 4px rgba(0, 0, 0, 0.08) !important;
+}
+
+[data-radix-scroll-area-viewport] {
+  scrollbar-gutter: stable;
+}
+
+html {
+  scrollbar-gutter: stable;
 }
