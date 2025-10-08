@@ -79,6 +79,7 @@ interface CandidateData {
   email?: string;
   status?: string;
   phone?: string;
+  appliedJobId?: string;
 }
 
 export default function DashboardPage() {
@@ -211,11 +212,6 @@ export default function DashboardPage() {
           fill: COLORS[index % COLORS.length],
         })
       ) || [
-        { name: "Software Engineer", value: 25, fill: "#38b2ac" },
-        { name: "Product Manager", value: 18, fill: "#9f7aea" },
-        { name: "Data Analyst", value: 15, fill: "#ed8936" },
-        { name: "UX Designer", value: 12, fill: "#f56565" },
-        { name: "Marketing Specialist", value: 10, fill: "#4299e1" },
       ],
     // Use real job openings distribution data from API
     jobOpenings: jobOpeningsDistribution.length > 0 ? jobOpeningsDistribution.map((item: any, index: number) => ({
@@ -715,14 +711,14 @@ export default function DashboardPage() {
                         )}
                       </p>
                       <div className="flex items-center gap-2 mt-2 flex-wrap">
-                        <Badge 
-                          variant='default' 
+                        <Badge
+                          variant='default'
                           className="text-xs"
                         >
                           {job.status || "Unknown"}
                         </Badge>
-                        <Badge 
-                          variant='outline' 
+                        <Badge
+                          variant='outline'
                           className="text-xs"
                         >
                           {job.isTestRequired && 'Test Required'}
@@ -770,7 +766,9 @@ export default function DashboardPage() {
               <div className="space-y-4">
                 {recentCandidates.map((candidate: CandidateData) => (
                   <div
-                    key={candidate.candidateId}
+                    // key={candidate.candidateId}
+                    key={`${candidate.candidateId}-${candidate.appliedJobId}`}
+
                     className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200"
                   >
                     <Avatar>
@@ -787,13 +785,11 @@ export default function DashboardPage() {
                       </p>
                       <div className="flex items-center space-x-2 mt-2">
                         <Badge
-                          variant={
-                            candidate.status === "Test Sent"
-                              ? "default"
-                              : candidate.status === "Applied"
-                                ? "secondary"
-                                : "outline"
-                          }
+                          className={`px-3 py-1 text-xs font-medium border
+                                                    ${candidate.status === "OFFER ACCEPTED"
+                              ? 'bg-green-100 text-green-800 border-blue-200'
+                              : 'bg-gray-100 text-gray-800 border-gray-200'
+                            }`}
                         >
                           {candidate.status || "Unknown"}
                         </Badge>
