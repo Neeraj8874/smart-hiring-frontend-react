@@ -193,12 +193,12 @@ export default function DashboardPage() {
 
   // Use real hiring trends data from API
   const hiringTrendsData = hiringTrends.length > 0 ? hiringTrends : [
-    { month: "Jan", applications: 65, hires: 12 },
-    { month: "Feb", applications: 78, hires: 15 },
-    { month: "Mar", applications: 92, hires: 18 },
-    { month: "Apr", applications: 85, hires: 16 },
-    { month: "May", applications: 103, hires: 22 },
-    { month: "Jun", applications: 95, hires: 19 },
+    // { month: "Jan", applications: 65, hires: 12 },
+    // { month: "Feb", applications: 78, hires: 15 },
+    // { month: "Mar", applications: 92, hires: 18 },
+    // { month: "Apr", applications: 85, hires: 16 },
+    // { month: "May", applications: 103, hires: 22 },
+    // { month: "Jun", applications: 95, hires: 19 },
   ];
 
   // Chart data for the new charts
@@ -223,10 +223,10 @@ export default function DashboardPage() {
       value: item.totalJob,
       fill: COLORS[index % COLORS.length],
     })) : [
-      { name: "Onsite", value: 20, fill: "#38b2ac" },
-      { name: "Remote", value: 20, fill: "#9f7aea" },
-      { name: "Offsite", value: 30, fill: "#ed8936" },
-      { name: "Hybrid", value: 30, fill: "#f56565" },
+      // { name: "Onsite", value: 20, fill: "#38b2ac" },
+      // { name: "Remote", value: 20, fill: "#9f7aea" },
+      // { name: "Offsite", value: 30, fill: "#ed8936" },
+      // { name: "Hybrid", value: 30, fill: "#f56565" },
     ],
   };
 
