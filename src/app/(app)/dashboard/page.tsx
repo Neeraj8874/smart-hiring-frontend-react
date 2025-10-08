@@ -79,6 +79,7 @@ interface CandidateData {
   email?: string;
   status?: string;
   phone?: string;
+  appliedJobId?: string;
 }
 
 export default function DashboardPage() {
@@ -765,7 +766,9 @@ export default function DashboardPage() {
               <div className="space-y-4">
                 {recentCandidates.map((candidate: CandidateData) => (
                   <div
-                    key={candidate.candidateId}
+                    // key={candidate.candidateId}
+                    key={`${candidate.candidateId}-${candidate.appliedJobId}`}
+
                     className="flex items-center space-x-4 p-4 border border-border rounded-lg hover:bg-accent/50 transition-colors duration-200"
                   >
                     <Avatar>
