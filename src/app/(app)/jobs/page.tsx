@@ -358,7 +358,7 @@ export default function JobsPage() {
     enabled: !!candidateJobId && !!candidateId, // ✅ only run when both exist
   });
 
-  const { data: candidateHistoryResponse } = useQuery({
+  const { data: candidateHistoryResponse, refetch: refetchHistory } = useQuery({
     queryKey: ["history", candidateId],
     queryFn: () =>
       candidatesAPI.getCandidateHistory({
@@ -1563,6 +1563,7 @@ export default function JobsPage() {
                                             candidateIds: Array.from(selectedCandidates)
                                           }]);
                                           setSelectedCandidates(new Set());
+                                          refetchCandidates();
                                           notify("Test Link Send successFully", "success")
                                         } catch (error) {
                                           notify("Test Link Send failed", "error")
@@ -1663,7 +1664,11 @@ export default function JobsPage() {
                                                     ? 'bg-green-100 text-green-800 border-green-200'
                                                     : candidate.status === 'TEST_SENT'
                                                       ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                                      : 'bg-gray-100 text-gray-800 border-gray-200'
+                                                      : candidate.status === 'OFFER_ACCEPTED'
+                                                        ? 'bg-green-100 text-green-800 border-blue-200'
+                                                        : candidate.status === 'TEST_COMPLETED'
+                                                          ? 'bg-green-100 text-green-800 border-blue-200'
+                                                          : 'bg-gray-100 text-gray-800 border-gray-200'
                                                   }`}
                                               >
                                                 {formatStatus(candidate.status || '')}
@@ -1928,8 +1933,9 @@ export default function JobsPage() {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
             notify("Offer letter uploaded successfully!", "success");
+            refetchCandidates();
+            refetchHistory();
             try {
-              // Direct refetch approach
               await refetch();
               notify("job data refreshed!", "success");
             } catch (error) {
@@ -2209,12 +2215,18 @@ export default function JobsPage() {
                                 {formatDate(job.candidateJobUpdatedAt)}
                               </p>
                             </div>
-                            {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
-                            <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                              selectedCandidate.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                                selectedCandidate.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
-                                  'bg-gray-100 text-gray-800 border-gray-200'
-                              }`}>
+
+                            <Badge
+                              className={`px-3 py-1 text-xs font-medium border
+                                                    ${job.currentStatus === 'APPLIED'
+                                  ? 'bg-green-100 text-green-800 border-green-200'
+                                  : job.currentStatus === 'TEST SENT'
+                                    ? 'bg-blue-100 text-blue-800 border-blue-200'
+                                    : job.currentStatus === 'OFFER ACCEPTED'
+                                      ? 'bg-green-100 text-green-800 border-blue-200'
+                                      : 'bg-gray-100 text-gray-800 border-gray-200'
+                                }`}
+                            >
                               {job.currentStatus || 'In process'}
                             </Badge>
                           </div>
