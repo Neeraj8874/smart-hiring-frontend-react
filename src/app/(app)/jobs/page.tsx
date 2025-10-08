@@ -558,7 +558,7 @@ export default function JobsPage() {
       }];
 
       await candidatesAPI.sendTestLinks(payload);
-
+      refetchCandidates();
       setShowIndividualTestConfirmation(false);
       setSelectedCandidateForTest(null);
       setSelectedJobForTest(null);
@@ -1562,8 +1562,9 @@ export default function JobsPage() {
                                             userId: user.id, // Replace with actual user ID
                                             candidateIds: Array.from(selectedCandidates)
                                           }]);
-                                          setSelectedCandidates(new Set());
                                           refetchCandidates();
+                                          refetchHistory();
+                                          setSelectedCandidates(new Set());
                                           notify("Test Link Send successFully", "success")
                                         } catch (error) {
                                           notify("Test Link Send failed", "error")
@@ -1930,11 +1931,12 @@ export default function JobsPage() {
             setSelectedCandidateForOffer(null);
           }}
           onSuccess={async () => {
+            refetchHistory();
+            refetchCandidates();
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
             notify("Offer letter uploaded successfully!", "success");
-            refetchCandidates();
-            refetchHistory();
+            
             try {
               await refetch();
               notify("job data refreshed!", "success");
