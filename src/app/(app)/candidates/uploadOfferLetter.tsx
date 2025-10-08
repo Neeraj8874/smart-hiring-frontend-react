@@ -112,9 +112,30 @@ export default function OfferLetterUploader({
     }
   }, [handleClose, isUploading]);
 
-  const onDrop = useCallback((acceptedFiles: File[]) => {
+  const onDrop = useCallback((acceptedFiles: File[], rejectedFiles: any[]) => {
+    // Check for rejected files (wrong type or size)
+    if (rejectedFiles.length > 0) {
+      const rejection = rejectedFiles[0];
+      if (rejection.errors?.some((e: any) => e.code === 'file-invalid-type')) {
+        notify("Only PDF files are supported. Please upload a PDF file.", "error");
+      } else if (rejection.errors?.some((e: any) => e.code === 'file-too-large')) {
+        notify("File size exceeds 25MB. Please upload a smaller file.", "error");
+      } else {
+        notify("Invalid file. Please upload a PDF file.", "error");
+      }
+      return;
+    }
+
     if (acceptedFiles.length === 0) return;
-    const file = acceptedFiles[0]; // only one offer letter
+
+    const file = acceptedFiles[0];
+
+    // Additional validation to ensure it's a PDF
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      notify("Only PDF files are supported. Please upload a PDF file.", "error");
+      return;
+    }
+
     setUploadFile({
       file,
       id: Math.random().toString(36).substr(2, 9),
@@ -122,16 +143,12 @@ export default function OfferLetterUploader({
       progress: 0,
     });
     setUploadResult(null);
-  }, []);
+  }, [notify]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
       "application/pdf": [".pdf"],
-      "application/msword": [".doc"],
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [
-        ".docx",
-      ],
     },
     maxSize: MAX_FILE_SIZE,
     multiple: false, // Only one offer letter per candidate
@@ -258,16 +275,16 @@ export default function OfferLetterUploader({
               <Upload className="h-10 w-10 text-gray-400 mx-auto mb-3" />
               <p className="font-medium mb-2">
                 {isDragActive
-                  ? "Drop offer letter here"
+                  ? "Drop PDF file here"
                   : !uploadFile
-                    ? "Drag & drop offer letter here"
-                    : "Replace offer letter"}
+                    ? "Drag & drop PDF offer letter here"
+                    : "Replace PDF file"}
               </p>
               <p className="text-sm text-muted-foreground mb-3">
-                {!uploadFile ? "or click to select file" : "or click to replace file"}
+                {!uploadFile ? "or click to select PDF file" : "or click to replace PDF file"}
               </p>
               <div className="text-xs text-muted-foreground space-y-1">
-                <p>Supported formats: PDF, DOC, DOCX</p>
+                <p>Supported format: PDF only</p>
                 <p>Maximum file size: 25MB</p>
               </div>
             </div>
