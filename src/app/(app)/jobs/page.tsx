@@ -1660,21 +1660,6 @@ export default function JobsPage() {
                                             </div>
                                             <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
-                                              {/* <Badge
-                                                className={`px-3 py-1 text-xs font-medium border
-                                                    ${candidate.status === 'APPLIED'
-                                                    ? 'bg-green-100 text-green-800 border-green-200'
-                                                    : candidate.status === 'TEST_SENT'
-                                                      ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                                      : candidate.status === 'OFFER_ACCEPTED'
-                                                        ? 'bg-green-100 text-green-800 border-blue-200'
-                                                        : candidate.status === 'TEST_COMPLETED'
-                                                          ? 'bg-green-100 text-green-800 border-blue-200'
-                                                          : 'bg-gray-100 text-gray-800 border-gray-200'
-                                                  }`}
-                                              >
-                                                {formatStatus(candidate.status || '')}
-                                              </Badge> */}
                                               <Badge
                                                 className={`px-3 py-1 text-xs font-medium border ${statusColors[
                                                   candidate.status || ""
