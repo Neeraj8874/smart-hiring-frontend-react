@@ -2178,14 +2178,14 @@ export default function JobsPage() {
                       // Get color based on performance
                       const getPerformanceColor = (perf: any) => {
                         if (perf === "Pass") return "text-green-600";
-                        if (perf === "Fail") return "text-red-600";
+                        if (perf === "Fail" || perf === "Failed") return "text-red-600";
                         if (perf === "Review Needed") return "text-yellow-600";
                         return "text-gray-500";
                       };
 
                       const getProgressBarColor = (perf: any) => {
-                        if (perf === "Pass") return "bg-green-600";
-                        if (perf === "Fail") return "bg-red-600";
+                        if (perf === "Pass" || perf === "passed") return "bg-green-600";
+                        if (perf === "Fail" || perf === "Failed") return "bg-red-600";
                         if (perf === "Review Needed") return "bg-yellow-600";
                         return "bg-gray-400";
                       };
