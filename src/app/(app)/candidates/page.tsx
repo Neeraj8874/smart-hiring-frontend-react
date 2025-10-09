@@ -261,6 +261,7 @@ export default function CandidatesPage() {
 
   const handleViewCandidate = (candidate: any) => {
     setSelectedCandidate(candidate);
+    setCandidateActiveTab('overview')
     setOpenDialog(true);
   };
 
@@ -1295,88 +1296,109 @@ export default function CandidatesPage() {
 
               {candidateActiveTab === "testResults" && testResult && (
                 <div className="mb-6">
-                  {/* Heading */}
-                  <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                    Test Results
-                    <span
-                      className={`font-semibold ${testResult.performance === "Pass"
-                        ? "text-green-600"
-                        : testResult.performance === "Fail"
-                          ? "text-red-600"
-                          : "text-gray-500"
-                        }`}
-                    >
-                      - {testResult.performance}
-                    </span>
-                  </h3>
+                  {(() => {
+                    // Calculate performance if undefined
+                    let performance = testResult.performance;
+                    let percentage = 0;
 
-                  <div className="space-y-3">
-                    {/* Score Card */}
-                    <div className="bg-gray-50 rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-medium">
-                          {testResult.name || "Technical Assessment"}
-                        </h4>
+                    if (testResult.status === "Completed" && testResult.score !== undefined && testResult.maxScore !== undefined) {
+                      percentage = (testResult.score / testResult.maxScore) * 100;
 
-                        {/* Score with % */}
-                        <div className="flex items-center gap-2">
-                          <Star className="h-4 w-4 text-yellow-500" />
-                          <span
-                            className={`font-semibold ${testResult.performance === "Pass"
-                              ? "text-green-600"
-                              : testResult.performance === "Fail"
-                                ? "text-red-600"
-                                : "text-gray-500"
-                              }`}
-                          >
-                            {testResult.status === "Completed"
-                              ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
-                              : "N/A"}
+                      // Auto-evaluate performance if not defined or is "Undefined"
+                      if (!performance || performance === "Undefined") {
+                        if (percentage >= 60) {
+                          performance = "Pass";
+                        } else if (percentage < 50) {
+                          performance = "Fail";
+                        } else {
+                          performance = "Review Needed";
+                        }
+                      }
+                    }
+
+                    // Get color based on performance
+                    const getPerformanceColor = (perf: any) => {
+                      if (perf === "Pass") return "text-green-600";
+                      if (perf === "Fail" || perf === "Failed") return "text-red-600";
+                      if (perf === "Review Needed") return "text-yellow-600";
+                      return "text-gray-500";
+                    };
+
+                    const getProgressBarColor = (perf: any) => {
+                      if (perf === "Pass" || perf === "passed") return "bg-green-600";
+                      if (perf === "Fail" || perf === "Failed") return "bg-red-600";
+                      if (perf === "Review Needed") return "bg-yellow-600";
+                      return "bg-gray-400";
+                    };
+
+                    return (
+                      <>
+                        {/* Heading */}
+                        <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                          Test Results
+                          <span className={`font-semibold ${getPerformanceColor(performance)}`}>
+                            - {performance || "Pending"}
                           </span>
+                        </h3>
+
+                        <div className="space-y-3">
+                          {/* Score Card */}
+                          <div className="bg-gray-50 rounded-lg p-4">
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="font-medium">
+                                {testResult.name || "Technical Assessment"}
+                              </h4>
+
+                              {/* Score with % */}
+                              <div className="flex items-center gap-2">
+                                <Star className="h-4 w-4 text-yellow-500" />
+                                <span className={`font-semibold ${getPerformanceColor(performance)}`}>
+                                  {testResult.status === "Completed"
+                                    ? `${percentage.toFixed(0)}%`
+                                    : "N/A"}
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Status */}
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                              <Clock className="h-3 w-3" />
+                              {testResult.status === "Completed"
+                                ? `Completed - 100%`
+                                : "Test has not started"}
+                            </div>
+
+                            {/* Progress Bar */}
+                            <div className="w-full bg-gray-200 rounded-full h-2 relative">
+                              <div
+                                className={`h-2 rounded-full ${getProgressBarColor(performance)}`}
+                                style={{
+                                  width:
+                                    testResult.status === "Completed"
+                                      ? `${percentage.toFixed(0)}%`
+                                      : "0%",
+                                }}
+                              />
+                            </div>
+                          </div>
+
+                          {/* Report Links */}
+                          <div className="flex gap-4 mt-3 text-sm">
+                            {testResult.pdfReport && (
+                              <a
+                                href={testResult.pdfReport}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="m1-4 text-teal-600 hover:underline"
+                              >
+                                Download Report
+                              </a>
+                            )}
+                          </div>
                         </div>
-                      </div>
-
-                      {/* Status */}
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                        <Clock className="h-3 w-3" />
-                        {testResult.status === "Completed"
-                          ? `Completed - 100%`
-                          : "Test has not started"}
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="w-full bg-gray-200 rounded-full h-2 relative">
-                        <div
-                          className={`h-2 rounded-full ${testResult.performance === "Pass"
-                            ? "bg-green-600"
-                            : testResult.performance === "Fail"
-                              ? "bg-red-600"
-                              : "bg-yellow-400"
-                            }`}
-                          style={{
-                            width:
-                              testResult.status === "Completed"
-                                ? `100%`
-                                : "0%",
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Report Links */}
-                    <div className="flex gap-4 mt-3 text-sm">
-                      {testResult.pdfReport && (
-                        <a
-                          href={testResult.pdfReport}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="ml-4 text-teal-600 hover:underline"
-                        >
-                          Download Report
-                        </a>
-                      )}
-                    </div>
-                  </div>
+                      </>
+                    );
+                  })()}
                 </div>
               )}
 
