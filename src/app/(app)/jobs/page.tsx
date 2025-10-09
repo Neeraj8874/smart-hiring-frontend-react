@@ -105,6 +105,7 @@ import { useNotify } from "@/components/ui/NotificationProvider";
 import { useUser } from "@/lib/user-context";
 import React from "react";
 import ConfirmationMessageToast from "@/components/ui/confirmationMessageToast";
+import { statusColors } from "@/lib/theme-utils";
 
 
 const JOB_STATUSES = [
@@ -187,6 +188,7 @@ export default function JobsPage() {
   const [selectedCandidateForTest, setSelectedCandidateForTest] = useState<any>(null);
   const [selectedJobForTest, setSelectedJobForTest] = useState<Job | null>(null);
   const [isSendingIndividualTest, setIsSendingIndividualTest] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const queryClient = useQueryClient();
 
   // Debounce search input
@@ -206,6 +208,10 @@ export default function JobsPage() {
     employmentTypeFilter, testRequiredFilter,
     createdAfter, createdBefore, updatedAfter, updatedBefore, sortBy, sortOrder,
   ]);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   // Fetch jobs data with pagination
   const { data: jobsResponse, isLoading, error, refetch } = useQuery({
@@ -294,7 +300,6 @@ export default function JobsPage() {
   });
 
 
-
   // Fetch candidates for the selected job (non-blocking)
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
     queryKey: ["candidates", selectedJob?.id],
@@ -303,6 +308,25 @@ export default function JobsPage() {
     // Make this non-blocking so drawer opens immediately
     staleTime: 5 * 60 * 1000, // 5 minutes
     refetchOnWindowFocus: false,
+  });
+
+  const selectedCandidateJobId = selectedCandidate?.candidateJobId || selectedCandidate?.id;
+
+  // Fetch candidate analysis data - only when drawer is open (client-side only)
+  const { data: candidateAnalysisResponse, isLoading: isAnalysisLoading, refetch: refetchAnalysis } = useQuery({
+    queryKey: ["candidateAnalysis", selectedCandidateJobId, selectedCandidate?.job?.id],
+    queryFn: async () => {
+      const jobId = selectedCandidate?.job?.id;
+      if (!jobId || !selectedCandidateJobId) return null;
+
+      const response = await candidatesAPI.getCandidatesWithAnalysis(jobId);
+      const candidateData = response.data.candidates.find(
+        (c: any) => c.candidateJobId === selectedCandidateJobId
+      );
+      return candidateData || null;
+    },
+    enabled: isMounted && !!selectedCandidate && !!selectedCandidate?.job?.id && !!selectedCandidateJobId,
+    staleTime: 30000, // Cache for 30 seconds to reduce API calls
   });
 
   const getCandidateName = (candidate: any) => {
@@ -348,6 +372,7 @@ export default function JobsPage() {
   const candidateJobId = getCandidateJobId(selectedCandidate);
   const candidateId = getCandidateId(selectedCandidate);
 
+
   const { data: testResultResponse } = useQuery({
     queryKey: ["testResult", candidateJobId, candidateId],
     queryFn: () =>
@@ -369,6 +394,7 @@ export default function JobsPage() {
 
   const testResult = (testResultResponse as any)?.data?.result || [];
   const candidateHistory = (candidateHistoryResponse as any)?.data || [];
+  const candidateAnalysis = candidateAnalysisResponse || null;
 
   // Helper function to get data from API responses
   const getDataFromResponse = (response: unknown): unknown[] => {
@@ -509,11 +535,18 @@ export default function JobsPage() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
+    if (!dateString) return 'N/A';
+    try {
+      const date = new Date(dateString);
+      // Static month names to avoid hydration issues
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const year = date.getFullYear();
+      const month = monthNames[date.getMonth()];
+      const day = date.getDate();
+      return `${month} ${day}, ${year}`;
+    } catch (error) {
+      return 'Invalid Date';
+    }
   };
 
   const handleCloseJob = async () => {
@@ -1660,16 +1693,9 @@ export default function JobsPage() {
                                             <div className="mb-2 sm:mb-0 min-w-0">
                                               <div className="sm:hidden text-sm font-medium text-muted-foreground mb-1">Status:</div>
                                               <Badge
-                                                className={`px-3 py-1 text-xs font-medium border
-                                                    ${candidate.status === 'APPLIED'
-                                                    ? 'bg-green-100 text-green-800 border-green-200'
-                                                    : candidate.status === 'TEST_SENT'
-                                                      ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                                      : candidate.status === 'OFFER_ACCEPTED'
-                                                        ? 'bg-green-100 text-green-800 border-blue-200'
-                                                        : candidate.status === 'TEST_COMPLETED'
-                                                          ? 'bg-green-100 text-green-800 border-blue-200'
-                                                          : 'bg-gray-100 text-gray-800 border-gray-200'
+                                                className={`px-3 py-1 text-xs font-medium border ${statusColors[
+                                                  candidate.status || ""
+                                                ] || "bg-gray-100 text-gray-800 border-gray-200"
                                                   }`}
                                               >
                                                 {formatStatus(candidate.status || '')}
@@ -1936,7 +1962,6 @@ export default function JobsPage() {
             setShowOfferLetterUploader(false);
             setSelectedCandidateForOffer(null);
             notify("Offer letter uploaded successfully!", "success");
-            
             try {
               await refetch();
               notify("job data refreshed!", "success");
@@ -2062,7 +2087,20 @@ export default function JobsPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <Star className="h-4 w-4 text-[#0d9488]" />
-                          <span className="text-sm">AI Match Score: N/A</span>
+                          {!isMounted ? (
+                            <span className="text-sm text-muted-foreground">AI Match Score: Loading...</span>
+                          ) : isAnalysisLoading ? (
+                            <span className="text-sm text-muted-foreground">Loading AI match score...</span>
+                          ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.matchScore !== null ? (
+                            <span className={`text-sm font-semibold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                              candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
+                                'text-red-600'
+                              }`}>
+                              AI Match Score: {candidateAnalysis.matchScore}%
+                            </span>
+                          ) : (
+                            <span className="text-sm text-muted-foreground">AI Match Score: Not available</span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2117,88 +2155,109 @@ export default function JobsPage() {
 
                 {candidateActiveTab === "testResults" && testResult && (
                   <div className="mb-6">
-                    {/* Heading */}
-                    <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
-                      Test Results
-                      <span
-                        className={`font-semibold ${testResult.performance === "Pass"
-                          ? "text-green-600"
-                          : testResult.performance === "Fail"
-                            ? "text-red-600"
-                            : "text-gray-500"
-                          }`}
-                      >
-                        - {testResult.performance}
-                      </span>
-                    </h3>
+                    {(() => {
+                      // Calculate performance if undefined
+                      let performance = testResult.performance;
+                      let percentage = 0;
 
-                    <div className="space-y-3">
-                      {/* Score Card */}
-                      <div className="bg-gray-50 rounded-lg p-4">
-                        <div className="flex items-center justify-between mb-2">
-                          <h4 className="font-medium">
-                            {testResult.name || "Technical Assessment"}
-                          </h4>
+                      if (testResult.status === "Completed" && testResult.score !== undefined && testResult.maxScore !== undefined) {
+                        percentage = (testResult.score / testResult.maxScore) * 100;
 
-                          {/* Score with % */}
-                          <div className="flex items-center gap-2">
-                            <Star className="h-4 w-4 text-yellow-500" />
-                            <span
-                              className={`font-semibold ${testResult.performance === "Pass"
-                                ? "text-green-600"
-                                : testResult.performance === "Fail"
-                                  ? "text-red-600"
-                                  : "text-gray-500"
-                                }`}
-                            >
-                              {testResult.status === "Completed"
-                                ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
-                                : "N/A"}
+                        // Auto-evaluate performance if not defined or is "Undefined"
+                        if (!performance || performance === "Undefined") {
+                          if (percentage >= 60) {
+                            performance = "Pass";
+                          } else if (percentage < 50) {
+                            performance = "Fail";
+                          } else {
+                            performance = "Review Needed";
+                          }
+                        }
+                      }
+
+                      // Get color based on performance
+                      const getPerformanceColor = (perf: any) => {
+                        if (perf === "Pass") return "text-green-600";
+                        if (perf === "Fail") return "text-red-600";
+                        if (perf === "Review Needed") return "text-yellow-600";
+                        return "text-gray-500";
+                      };
+
+                      const getProgressBarColor = (perf: any) => {
+                        if (perf === "Pass") return "bg-green-600";
+                        if (perf === "Fail") return "bg-red-600";
+                        if (perf === "Review Needed") return "bg-yellow-600";
+                        return "bg-gray-400";
+                      };
+
+                      return (
+                        <>
+                          {/* Heading */}
+                          <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+                            Test Results
+                            <span className={`font-semibold ${getPerformanceColor(performance)}`}>
+                              - {performance || "Pending"}
                             </span>
+                          </h3>
+
+                          <div className="space-y-3">
+                            {/* Score Card */}
+                            <div className="bg-gray-50 rounded-lg p-4">
+                              <div className="flex items-center justify-between mb-2">
+                                <h4 className="font-medium">
+                                  {testResult.name || "Technical Assessment"}
+                                </h4>
+
+                                {/* Score with % */}
+                                <div className="flex items-center gap-2">
+                                  <Star className="h-4 w-4 text-yellow-500" />
+                                  <span className={`font-semibold ${getPerformanceColor(performance)}`}>
+                                    {testResult.status === "Completed"
+                                      ? `${percentage.toFixed(0)}%`
+                                      : "N/A"}
+                                  </span>
+                                </div>
+                              </div>
+
+                              {/* Status */}
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                                <Clock className="h-3 w-3" />
+                                {testResult.status === "Completed"
+                                  ? `Completed - 100%`
+                                  : "Test has not started"}
+                              </div>
+
+                              {/* Progress Bar */}
+                              <div className="w-full bg-gray-200 rounded-full h-2 relative">
+                                <div
+                                  className={`h-2 rounded-full ${getProgressBarColor(performance)}`}
+                                  style={{
+                                    width:
+                                      testResult.status === "Completed"
+                                        ? `${percentage.toFixed(0)}%`
+                                        : "0%",
+                                  }}
+                                />
+                              </div>
+                            </div>
+
+                            {/* Report Links */}
+                            <div className="flex gap-4 mt-3 text-sm">
+                              {testResult.pdfReport && (
+                                <a
+                                  href={testResult.pdfReport}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="m1-4 text-teal-600 hover:underline"
+                                >
+                                  Download Report
+                                </a>
+                              )}
+                            </div>
                           </div>
-                        </div>
-
-                        {/* Status */}
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-                          <Clock className="h-3 w-3" />
-                          {testResult.status === "Completed"
-                            ? `Completed - 100%`
-                            : "Test has not started"}
-                        </div>
-
-                        {/* Progress Bar */}
-                        <div className="w-full bg-gray-200 rounded-full h-2 relative">
-                          <div
-                            className={`h-2 rounded-full ${testResult.performance === "Pass"
-                              ? "bg-green-600"
-                              : testResult.performance === "Fail"
-                                ? "bg-red-600"
-                                : "bg-gray-400"
-                              }`}
-                            style={{
-                              width:
-                                testResult.status === "Completed"
-                                  ? `${((testResult.score / testResult.maxScore) * 100).toFixed(0)}%`
-                                  : "0%",
-                            }}
-                          />
-                        </div>
-                      </div>
-
-                      {/* Report Links */}
-                      <div className="flex gap-4 mt-3 text-sm">
-                        {testResult.pdfReport && (
-                          <a
-                            href={testResult.pdfReport}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="m1-4 text-teal-600 hover:underline"
-                          >
-                            Download Report
-                          </a>
-                        )}
-                      </div>
-                    </div>
+                        </>
+                      );
+                    })()}
                   </div>
                 )}
 
@@ -2206,8 +2265,8 @@ export default function JobsPage() {
                   <div className="mb-6">
                     <h3 className="text-lg font-semibold mb-3">Application History</h3>
                     <div className="space-y-4 divide-y divide-gray-200">
-                      {candidateHistory?.jobs?.map((job: any) => (
-                        <div className="bg-gray-50 rounded-lg p-4">
+                      {candidateHistory?.jobs?.map((job: any, index: number) => (
+                        <div key={job.candidateJobId || job.id || `job-${index}`} className="bg-gray-50 rounded-lg p-4">
                           <div className="flex items-center justify-between">
                             <div>
                               <h4 className="font-medium">{job.jobRole}</h4>
@@ -2219,18 +2278,14 @@ export default function JobsPage() {
                             </div>
 
                             <Badge
-                              className={`px-3 py-1 text-xs font-medium border
-                                                    ${job.currentStatus === 'APPLIED'
-                                  ? 'bg-green-100 text-green-800 border-green-200'
-                                  : job.currentStatus === 'TEST SENT'
-                                    ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                    : job.currentStatus === 'OFFER ACCEPTED'
-                                      ? 'bg-green-100 text-green-800 border-blue-200'
-                                      : 'bg-gray-100 text-gray-800 border-gray-200'
+                              className={`px-3 py-1 text-xs font-medium border ${statusColors[
+                                job.currentStatus.replace(/\s+/g, "_").toUpperCase()
+                              ] || "bg-gray-100 text-gray-800 border-gray-200"
                                 }`}
                             >
-                              {job.currentStatus || 'In process'}
+                              {job.currentStatus}
                             </Badge>
+
                           </div>
                         </div>
                       ))}
@@ -2239,83 +2294,313 @@ export default function JobsPage() {
                 )}
                 {candidateActiveTab === 'recommendation' && (
                   <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-3">AI Generated Recommendations</h3>
-                    <div className="space-y-4">
-                      {candidateHistory?.recommendations?.map((recommendation: any, index: number) => (
-                        <div key={index} className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <h4 className="font-medium text-gray-900">{recommendation.title || 'Career Recommendation'}</h4>
-                                <Badge className="bg-blue-100 text-blue-800 border-blue-200">
-                                  AI Generated
-                                </Badge>
-                              </div>
-                              <p className="text-sm text-gray-700 mb-2">{recommendation.description}</p>
-                              {recommendation.matchScore && (
-                                <div className="flex items-center gap-2 text-sm">
-                                  <span className="text-muted-foreground">Match Score:</span>
-                                  <span className="font-semibold text-blue-600">{recommendation.matchScore}%</span>
-                                </div>
-                              )}
-                              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-2">
-                                <Clock className="h-3 w-3" />
-                                {formatDate(recommendation.generatedAt)}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                      {(!candidateHistory?.recommendations || candidateHistory.recommendations.length === 0) && (
-                        <div className="text-center py-8 text-muted-foreground">
-                          <p>No AI recommendations available yet</p>
-                        </div>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-lg font-semibold">AI Generated Recommendations</h3>
+                      {isMounted && candidateAnalysis && !candidateAnalysis.hasAnalysis && (
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            try {
+                              await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                              refetchAnalysis();
+                            } catch (error) {
+                              console.error('Error triggering analysis:', error);
+                            }
+                          }}
+                          className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        >
+                          <RefreshCw className="h-3 w-3 mr-2" />
+                          Generate Analysis
+                        </Button>
                       )}
                     </div>
+
+                    {!isMounted ? (
+                      <div className="flex justify-center items-center py-12">
+                        <div className="text-center">
+                          <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                          <p className="text-muted-foreground">Initializing...</p>
+                        </div>
+                      </div>
+                    ) : isAnalysisLoading ? (
+                      <div className="flex justify-center items-center py-12">
+                        <div className="text-center">
+                          <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                          <p className="text-muted-foreground">Loading AI analysis...</p>
+                        </div>
+                      </div>
+                    ) : candidateAnalysis?.hasAnalysis ? (
+                      <div className="space-y-4">
+                        {/* Match Score Card */}
+                        {candidateAnalysis.matchScore !== null && (
+                          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
+                            <div className="flex items-center justify-between mb-2">
+                              <h4 className="font-medium text-gray-900">Overall Match Score</h4>
+                              <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                                AI Generated
+                              </Badge>
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className={`text-4xl font-bold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                                candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
+                                  'text-red-600'
+                                }`}>
+                                {candidateAnalysis.matchScore}%
+                              </div>
+                              <div className="flex-1">
+                                <div className="w-full bg-gray-200 rounded-full h-3">
+                                  <div
+                                    className={`h-3 rounded-full ${candidateAnalysis.matchScore >= 90 ? 'bg-green-600' :
+                                      candidateAnalysis.matchScore >= 70 ? 'bg-yellow-600' :
+                                        'bg-red-600'
+                                      }`}
+                                    style={{ width: `${candidateAnalysis.matchScore}%` }}
+                                  />
+                                </div>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                  Based on Experience (50%), Skills (30%), Education (20%)
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Strengths */}
+                        {candidateAnalysis.strengths && candidateAnalysis.strengths.length > 0 && (
+                          <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
+                            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                              <Star className="h-4 w-4 text-green-600" />
+                              Key Strengths
+                            </h4>
+                            <ul className="space-y-2">
+                              {candidateAnalysis.strengths.map((strength: string, index: number) => (
+                                <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                  <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                                  <span>{strength}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Match Reasons */}
+                        {candidateAnalysis.matchReasons && candidateAnalysis.matchReasons.length > 0 && (
+                          <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
+                            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                              <TrendingUp className="h-4 w-4 text-blue-600" />
+                              Why This Candidate is a Good Fit
+                            </h4>
+                            <ul className="space-y-2">
+                              {candidateAnalysis.matchReasons.map((reason: string, index: number) => (
+                                <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                  <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                                  <span>{reason}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Missing Skills */}
+                        {candidateAnalysis.missingSkills && candidateAnalysis.missingSkills.length > 0 && (
+                          <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-4 border border-orange-100">
+                            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                              <AlertCircle className="h-4 w-4 text-orange-600" />
+                              Skills/Experience Gaps
+                            </h4>
+                            <ul className="space-y-2">
+                              {candidateAnalysis.missingSkills.map((skill: string, index: number) => (
+                                <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                  <Minus className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+                                  <span>{skill}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+
+                        {/* Talent Acquisition Notes */}
+                        {candidateAnalysis.talentAcqNotes && (
+                          <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-100">
+                            <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                              <Briefcase className="h-4 w-4 text-purple-600" />
+                              Recruiter Recommendations
+                            </h4>
+                            <p className="text-sm text-gray-700">{candidateAnalysis.talentAcqNotes}</p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                        <AlertCircle className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+                        <h4 className="font-medium text-gray-900 mb-2">No AI Analysis Available</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          This candidate hasn't been analyzed yet. AI analysis is automatically triggered when resumes are uploaded.
+                        </p>
+                        <Button
+                          onClick={async () => {
+                            if (!isMounted) return;
+                            try {
+                              await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                              refetchAnalysis();
+                            } catch (error) {
+                              console.error('Error triggering analysis:', error);
+                            }
+                          }}
+                          disabled={!isMounted}
+                          className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        >
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Generate Analysis Now
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
 
                 {candidateActiveTab === 'on-boarding' && (
                   <div className="mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Recommended onBoarding Strategy</h3>
-                    <div className="space-y-4">
-                      {candidateHistory?.onboardingStrategies?.map((strategy: any, index: number) => (
-                        <div key={index} className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
-                          <div className="flex items-start justify-between mb-3">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <h4 className="font-medium text-gray-900">{strategy.phase || `Phase ${index + 1}`}</h4>
-                                <Badge className="bg-green-100 text-green-800 border-green-200">
-                                  {strategy.duration || 'Recommended'}
-                                </Badge>
-                              </div>
-                              <p className="text-sm text-gray-700 mb-3">{strategy.description}</p>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-lg font-semibold">Recommended Onboarding Strategy</h3>
+                      {isMounted && candidateAnalysis && !candidateAnalysis.hasAnalysis && (
+                        <Button
+                          size="sm"
+                          onClick={async () => {
+                            try {
+                              await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                              refetchAnalysis();
+                            } catch (error) {
+                              console.error('Error triggering analysis:', error);
+                            }
+                          }}
+                          className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        >
+                          <RefreshCw className="h-3 w-3 mr-2" />
+                          Generate Plan
+                        </Button>
+                      )}
+                    </div>
 
-                              {strategy.steps && strategy.steps.length > 0 && (
-                                <div className="space-y-2">
-                                  <p className="text-xs font-medium text-gray-600 mb-1">Key Steps:</p>
-                                  <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
-                                    {strategy.steps.map((step: string, stepIndex: number) => (
-                                      <li key={stepIndex}>{step}</li>
-                                    ))}
-                                  </ul>
-                                </div>
-                              )}
+                    {!isMounted ? (
+                      <div className="flex justify-center items-center py-12">
+                        <div className="text-center">
+                          <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                          <p className="text-muted-foreground">Initializing...</p>
+                        </div>
+                      </div>
+                    ) : isAnalysisLoading ? (
+                      <div className="flex justify-center items-center py-12">
+                        <div className="text-center">
+                          <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                          <p className="text-muted-foreground">Loading onboarding plan...</p>
+                        </div>
+                      </div>
+                    ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.onboardingPlan ? (
+                      <div className="space-y-4">
+                        <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-6 border border-green-100">
+                          <div className="flex items-center gap-2 mb-4">
+                            <Badge className="bg-green-100 text-green-800 border-green-200">
+                              AI Generated 30-60-90 Day Plan
+                            </Badge>
+                          </div>
+                          <div className="prose prose-sm max-w-none">
+                            {candidateAnalysis.onboardingPlan.split('\n').map((paragraph: string, index: number) => {
+                              // Check if it's a heading (starts with numbers or contains "Day" or "Days")
+                              const isHeading = /^(30|60|90|First 30|Next 30|Final 30|Days? \d+)/.test(paragraph.trim());
+                              if (isHeading) {
+                                return (
+                                  <div key={index} className="mt-4 mb-2">
+                                    <h4 className="font-semibold text-gray-900 flex items-center gap-2">
+                                      <Clock className="h-4 w-4 text-green-600" />
+                                      {paragraph}
+                                    </h4>
+                                  </div>
+                                );
+                              } else if (paragraph.trim().startsWith('-') || paragraph.trim().startsWith('•')) {
+                                // Bullet point
+                                return (
+                                  <div key={index} className="flex items-start gap-2 mb-2">
+                                    <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                                    <p className="text-sm text-gray-700">{paragraph.replace(/^[-•]\s*/, '')}</p>
+                                  </div>
+                                );
+                              } else if (paragraph.trim()) {
+                                // Regular paragraph
+                                return (
+                                  <p key={index} className="text-sm text-gray-700 mb-2">
+                                    {paragraph}
+                                  </p>
+                                );
+                              }
+                              return null;
+                            })}
+                          </div>
 
-                              <p className="text-xs text-muted-foreground flex items-center gap-1 mt-3">
+                          <div className="mt-6 pt-4 border-t border-green-200">
+                            <div className="flex items-center gap-4 text-xs text-gray-600">
+                              <div className="flex items-center gap-1">
                                 <Clock className="h-3 w-3" />
-                                {formatDate(strategy.createdAt)}
-                              </p>
+                                <span>30-60-90 Day Roadmap</span>
+                              </div>
+                              <div className="flex items-center gap-1">
+                                <Star className="h-3 w-3" />
+                                <span>Tailored to Candidate Profile</span>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      ))}
-                      {(!candidateHistory?.onboardingStrategies || candidateHistory.onboardingStrategies.length === 0) && (
-                        <div className="text-center py-8 text-muted-foreground">
-                          <p>No onBoarding strategies available yet</p>
+
+                        {/* Additional Tips Section */}
+                        <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                          <h4 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 text-blue-600" />
+                            Onboarding Best Practices
+                          </h4>
+                          <ul className="space-y-2 text-sm text-gray-700">
+                            <li className="flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                              <span>Schedule regular check-ins throughout the onboarding period</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                              <span>Assign a mentor or buddy for guidance and support</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                              <span>Provide clear goals and expectations for each phase</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                              <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                              <span>Gather feedback to continuously improve the onboarding experience</span>
+                            </li>
+                          </ul>
                         </div>
-                      )}
-                    </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                        <Clock className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+                        <h4 className="font-medium text-gray-900 mb-2">No Onboarding Plan Available</h4>
+                        <p className="text-sm text-muted-foreground mb-4">
+                          This candidate hasn't been analyzed yet. AI analysis includes a customized 30-60-90 day onboarding plan.
+                        </p>
+                        <Button
+                          onClick={async () => {
+                            if (!isMounted) return;
+                            try {
+                              await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                              refetchAnalysis();
+                            } catch (error) {
+                              console.error('Error triggering analysis:', error);
+                            }
+                          }}
+                          disabled={!isMounted}
+                          className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        >
+                          <RefreshCw className="h-4 w-4 mr-2" />
+                          Generate Onboarding Plan
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 )}
 

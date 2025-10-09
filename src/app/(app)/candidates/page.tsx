@@ -99,6 +99,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { redirect } from "next/dist/server/api-utils";
 import { useRouter } from "next/navigation";
+import { statusColors } from "@/lib/theme-utils";
 
 
 const CANDIDATE_STATUSES = [
@@ -483,7 +484,6 @@ export default function CandidatesPage() {
     queryFn: async () => {
       const jobId = selectedCandidate?.job?.id;
       if (!jobId || !selectedCandidateJobId) return null;
-      
       const response = await candidatesAPI.getCandidatesWithAnalysis(jobId);
       const candidateData = response.data.candidates.find(
         (c: any) => c.candidateJobId === selectedCandidateJobId
@@ -1214,11 +1214,10 @@ export default function CandidatesPage() {
                         ) : isAnalysisLoading ? (
                           <span className="text-sm text-muted-foreground">Loading AI match score...</span>
                         ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.matchScore !== null ? (
-                          <span className={`text-sm font-semibold ${
-                            candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                          <span className={`text-sm font-semibold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
                             candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
-                            'text-red-600'
-                          }`}>
+                              'text-red-600'
+                            }`}>
                             AI Match Score: {candidateAnalysis.matchScore}%
                           </span>
                         ) : (
@@ -1269,7 +1268,7 @@ export default function CandidatesPage() {
                             selectedCandidate.job.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
                               'bg-gray-100 text-gray-800 border-gray-200'
                           }`}>
-                          {selectedCandidate.job.currentStatus?.status || 'DRAFT'}
+                          {selectedCandidate.job.currentStatus?.status || 'Unknown'}
                         </Badge>
                       </div>
                     </div>
@@ -1396,21 +1395,13 @@ export default function CandidatesPage() {
                               {formatDate(job.candidateJobUpdatedAt)}
                             </p>
                           </div>
-                          {/* <Badge className="bg-blue-100 text-blue-800 border-blue-200">Applied</Badge> */}
                           <Badge
-                            className={`px-3 py-1 text-xs font-medium border
-                                 ${job.currentStatus === 'APPLIED'
-                                ? 'bg-green-100 text-green-800 border-green-200'
-                                : job.currentStatus === 'TEST SENT'
-                                  ? 'bg-blue-100 text-blue-800 border-blue-200'
-                                  : job.currentStatus === 'OFFER ACCEPTED'
-                                    ? 'bg-green-100 text-green-800 border-blue-200'
-                                    : job.currentStatus === 'TEST COMPLETED'
-                                      ? 'bg-green-100 text-green-800 border-blue-200'
-                                      : 'bg-gray-100 text-gray-800 border-gray-200'
+                            className={`px-3 py-1 text-xs font-medium border ${statusColors[
+                              job.currentStatus.replace(/\s+/g, "_").toUpperCase() || ""
+                            ] || "bg-gray-100 text-gray-800 border-gray-200"
                               }`}
                           >
-                            {job.currentStatus || 'In process'}
+                            {job.currentStatus || 'Unknown'}
                           </Badge>
                         </div>
                       </div>
@@ -1468,21 +1459,19 @@ export default function CandidatesPage() {
                             </Badge>
                           </div>
                           <div className="flex items-center gap-4">
-                            <div className={`text-4xl font-bold ${
-                              candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                            <div className={`text-4xl font-bold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
                               candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
-                              'text-red-600'
-                            }`}>
+                                'text-red-600'
+                              }`}>
                               {candidateAnalysis.matchScore}%
                             </div>
                             <div className="flex-1">
                               <div className="w-full bg-gray-200 rounded-full h-3">
                                 <div
-                                  className={`h-3 rounded-full ${
-                                    candidateAnalysis.matchScore >= 90 ? 'bg-green-600' :
+                                  className={`h-3 rounded-full ${candidateAnalysis.matchScore >= 90 ? 'bg-green-600' :
                                     candidateAnalysis.matchScore >= 70 ? 'bg-yellow-600' :
-                                    'bg-red-600'
-                                  }`}
+                                      'bg-red-600'
+                                    }`}
                                   style={{ width: `${candidateAnalysis.matchScore}%` }}
                                 />
                               </div>
@@ -1632,12 +1621,10 @@ export default function CandidatesPage() {
                             AI Generated 30-60-90 Day Plan
                           </Badge>
                         </div>
-                        
                         <div className="prose prose-sm max-w-none">
                           {candidateAnalysis.onboardingPlan.split('\n').map((paragraph: string, index: number) => {
                             // Check if it's a heading (starts with numbers or contains "Day" or "Days")
                             const isHeading = /^(30|60|90|First 30|Next 30|Final 30|Days? \d+)/.test(paragraph.trim());
-                            
                             if (isHeading) {
                               return (
                                 <div key={index} className="mt-4 mb-2">
