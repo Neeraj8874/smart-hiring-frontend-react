@@ -1579,6 +1579,105 @@ export const candidatesAPI = {
     return api.post('/api/candidates/candidate-job-history', {
       candidate_id: data.candidateId,
     })
+  },
+
+  // Get candidates with analysis for a specific job
+  getCandidatesWithAnalysis: async (jobId: string, params?: {
+    sortBy?: string;
+    order?: 'asc' | 'desc';
+    minScore?: number;
+    maxScore?: number;
+  }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.sortBy) queryParams.append('sortBy', params.sortBy);
+    if (params?.order) queryParams.append('order', params.order);
+    if (params?.minScore !== undefined) queryParams.append('minScore', params.minScore.toString());
+    if (params?.maxScore !== undefined) queryParams.append('maxScore', params.maxScore.toString());
+    
+    const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
+    
+    return api.get<{
+      success: boolean;
+      data: {
+        total: number;
+        candidates: Array<{
+          candidateJobId: string;
+          candidate: {
+            id: string;
+            firstName: string;
+            lastName: string;
+            email: string;
+            phone: string | null;
+          };
+          matchScore: number | null;
+          strengths: string[] | null;
+          matchReasons: string[] | null;
+          missingSkills: string[] | null;
+          talentAcqNotes: string | null;
+          onboardingPlan: string | null;
+          hasAnalysis: boolean;
+          currentStatus: string;
+          resumeUrl: string | null;
+        }>;
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/${jobId}/candidates-with-analysis${query}`);
+  },
+
+  // Manually trigger analysis for a single candidate
+  analyzeSingleCandidate: async (candidateJobId: string) => {
+    return api.post<{
+      success: boolean;
+      data: {
+        candidateJobId: string;
+        analysis: {
+          id: string;
+          candidateJobId: string;
+          matchScore: number;
+          matchReasons: string[];
+          missingSkills: string[];
+          strengths: string[];
+          onboardingPlan: string;
+          talentAcqNotes: string;
+          analyzedAt: string;
+          updatedAt: string;
+        };
+        candidate: {
+          id: string;
+          name: string;
+          email: string;
+        };
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/candidate-jobs/${candidateJobId}/analyze`);
+  },
+
+  // Batch analyze candidates for a job
+  batchAnalyzeCandidates: async (jobId: string, candidateJobIds?: string[]) => {
+    return api.post<{
+      success: boolean;
+      data: {
+        total: number;
+        analyzed: number;
+        failed: number;
+        results: Array<{
+          candidateJobId: string;
+          analysis?: {
+            matchScore: number;
+            matchReasons: string[];
+            missingSkills: string[];
+            strengths: string[];
+            onboardingPlan: string;
+            talentAcqNotes: string;
+          };
+          error?: string;
+        }>;
+      };
+      message: string;
+      error: Record<string, unknown>;
+    }>(`/api/jobs/${jobId}/analyze-candidates`, candidateJobIds ? { candidateJobIds } : {});
   }
 };
 
