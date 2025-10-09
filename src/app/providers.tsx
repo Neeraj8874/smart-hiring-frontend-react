@@ -1,15 +1,20 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactNode, useState } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { CssBaseline, ThemeProvider as MuiThemeProvider, createTheme } from "@mui/material";
+import { ThemeProvider as MuiThemeProvider, createTheme } from "@mui/material";
 import { ThemeProvider, useTheme } from "@/lib/theme";
 import { UserProvider } from "@/lib/user-context";
 import { ConfigProvider } from "@/lib/config-context";
 
 function MuiThemeWrapper({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   
   const theme = createTheme({
     palette: {
@@ -34,9 +39,13 @@ function MuiThemeWrapper({ children }: { children: ReactNode }) {
     },
   });
 
+  // Don't render MUI theme provider until mounted to avoid Emotion CSS hydration issues
+  if (!mounted) {
+    return <>{children}</>;
+  }
+
   return (
     <MuiThemeProvider theme={theme}>
-      <CssBaseline />
       {children}
     </MuiThemeProvider>
   );

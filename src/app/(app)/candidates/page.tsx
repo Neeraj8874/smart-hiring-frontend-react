@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
+import dynamic from "next/dynamic";
 import {
   Card,
   CardContent,
@@ -161,8 +162,14 @@ export default function CandidatesPage() {
   const [selectedCandidates, setSelectedCandidates] = useState<Set<string>>(new Set());
   const [isSendingEmails, setIsSendingEmails] = useState(false);
   const [candidateActiveTab, setCandidateActiveTab] = useState<'overview' | 'skills' | 'testResults' | 'history' | 'recommendation' | 'on-boarding'>('overview');
+  const [isMounted, setIsMounted] = useState(false);
 
   const router = useRouter();
+
+  // Client-side mount detection to prevent hydration errors
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   // Fetch candidates data with pagination and filters
   const { data: candidatesResponse, isLoading, error, refetch } = useQuery({
     queryKey: [
@@ -371,7 +378,7 @@ export default function CandidatesPage() {
   };
   const getCandidateEducation = (candidate: any) => {
     const candidateData = candidate.job || candidate;
-    return candidateData.qualifications[0].name || '';
+    return candidateData?.qualifications?.[0]?.name || '';
   };
 
 
@@ -432,16 +439,24 @@ export default function CandidatesPage() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
+    if (!dateString) return 'N/A';
+    try {
+      const date = new Date(dateString);
+      // Static month names to avoid hydration issues
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const year = date.getFullYear();
+      const month = monthNames[date.getMonth()];
+      const day = date.getDate();
+      return `${month} ${day}, ${year}`;
+    } catch (error) {
+      return 'Invalid Date';
+    }
   };
 
 
   const candidateJobId = getCandidateJobId(selectedCandidate);
   const candidateId = getCandidateId(selectedCandidate);
+  const selectedCandidateJobId = selectedCandidate?.candidateJobId || selectedCandidate?.id;
 
   const { data: testResultResponse } = useQuery({
     queryKey: ["testResult", candidateJobId, candidateId],
@@ -462,11 +477,29 @@ export default function CandidatesPage() {
     enabled: !!candidateId,
   });
 
+  // Fetch candidate analysis data - only when drawer is open (client-side only)
+  const { data: candidateAnalysisResponse, isLoading: isAnalysisLoading, refetch: refetchAnalysis } = useQuery({
+    queryKey: ["candidateAnalysis", selectedCandidateJobId, selectedCandidate?.job?.id],
+    queryFn: async () => {
+      const jobId = selectedCandidate?.job?.id;
+      if (!jobId || !selectedCandidateJobId) return null;
+      
+      const response = await candidatesAPI.getCandidatesWithAnalysis(jobId);
+      const candidateData = response.data.candidates.find(
+        (c: any) => c.candidateJobId === selectedCandidateJobId
+      );
+      return candidateData || null;
+    },
+    enabled: isMounted && !!selectedCandidate && !!selectedCandidate?.job?.id && !!selectedCandidateJobId && openDialog,
+    staleTime: 30000, // Cache for 30 seconds to reduce API calls
+  });
+
   const testResult = (testResultResponse as any)?.data?.result || [];
   const candidateHistory = (candidateHistoryResponse as any)?.data || [];
+  const candidateAnalysis = candidateAnalysisResponse || null;
 
   return (
-    <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6">
+    <div className="container mx-auto p-3 sm:p-4 md:p-6 space-y-4 md:space-y-6" suppressHydrationWarning>
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -1060,10 +1093,10 @@ export default function CandidatesPage() {
 
       {/* Candidate Details Drawer */}
       <Sheet open={openDialog} onOpenChange={setOpenDialog}>
-        <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[53vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[53vw] overflow-y-auto">
+        <SheetContent className="w-full sm:w-[65vw] md:w-[55vw] lg:w-[50vw] xl:w-[53vw] !max-w-[700px] !sm:max-w-[65vw] !md:max-w-[55vw] !lg:max-w-[50vw] !xl:max-w-[53vw] overflow-y-auto" suppressHydrationWarning>
           <SheetTitle className="sr-only">Candidate Details</SheetTitle>
           {selectedCandidate && (
-            <div className="p-6">
+            <div className="p-6" suppressHydrationWarning>
               {/* Header */}
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
@@ -1176,7 +1209,21 @@ export default function CandidatesPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Star className="h-4 w-4 text-[#0d9488]" />
-                        <span className="text-sm">AI Match Score: N/A</span>
+                        {!isMounted ? (
+                          <span className="text-sm text-muted-foreground">AI Match Score: Loading...</span>
+                        ) : isAnalysisLoading ? (
+                          <span className="text-sm text-muted-foreground">Loading AI match score...</span>
+                        ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.matchScore !== null ? (
+                          <span className={`text-sm font-semibold ${
+                            candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                            candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
+                            'text-red-600'
+                          }`}>
+                            AI Match Score: {candidateAnalysis.matchScore}%
+                          </span>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">AI Match Score: Not available</span>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1338,8 +1385,8 @@ export default function CandidatesPage() {
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold mb-3">Application History</h3>
                   <div className="space-y-4 divide-y divide-gray-200">
-                    {candidateHistory?.jobs?.map((job: any) => (
-                      <div className="bg-gray-50 rounded-lg p-4">
+                    {candidateHistory?.jobs?.map((job: any, index: number) => (
+                      <div key={job.candidateJobId || job.id || `job-${index}`} className="bg-gray-50 rounded-lg p-4">
                         <div className="flex items-center justify-between">
                           <div>
                             <h4 className="font-medium">{job.jobRole}</h4>
@@ -1374,83 +1421,317 @@ export default function CandidatesPage() {
 
               {candidateActiveTab === 'recommendation' && (
                 <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">AI Generated Recommendations</h3>
-                  <div className="space-y-4">
-                    {candidateHistory?.recommendations?.map((recommendation: any, index: number) => (
-                      <div key={index} className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
-                        <div className="flex items-start justify-between">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              <h4 className="font-medium text-gray-900">{recommendation.title || 'Career Recommendation'}</h4>
-                              <Badge className="bg-blue-100 text-blue-800 border-blue-200">
-                                AI Generated
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-gray-700 mb-2">{recommendation.description}</p>
-                            {recommendation.matchScore && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <span className="text-muted-foreground">Match Score:</span>
-                                <span className="font-semibold text-blue-600">{recommendation.matchScore}%</span>
-                              </div>
-                            )}
-                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-2">
-                              <Clock className="h-3 w-3" />
-                              {formatDate(recommendation.generatedAt)}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                    {(!candidateHistory?.recommendations || candidateHistory.recommendations.length === 0) && (
-                      <div className="text-center py-8 text-muted-foreground">
-                        <p>No AI recommendations available yet</p>
-                      </div>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-lg font-semibold">AI Generated Recommendations</h3>
+                    {isMounted && candidateAnalysis && !candidateAnalysis.hasAnalysis && (
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                            refetchAnalysis();
+                          } catch (error) {
+                            console.error('Error triggering analysis:', error);
+                          }
+                        }}
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                      >
+                        <RefreshCw className="h-3 w-3 mr-2" />
+                        Generate Analysis
+                      </Button>
                     )}
                   </div>
+
+                  {!isMounted ? (
+                    <div className="flex justify-center items-center py-12">
+                      <div className="text-center">
+                        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                        <p className="text-muted-foreground">Initializing...</p>
+                      </div>
+                    </div>
+                  ) : isAnalysisLoading ? (
+                    <div className="flex justify-center items-center py-12">
+                      <div className="text-center">
+                        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                        <p className="text-muted-foreground">Loading AI analysis...</p>
+                      </div>
+                    </div>
+                  ) : candidateAnalysis?.hasAnalysis ? (
+                    <div className="space-y-4">
+                      {/* Match Score Card */}
+                      {candidateAnalysis.matchScore !== null && (
+                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="font-medium text-gray-900">Overall Match Score</h4>
+                            <Badge className="bg-blue-100 text-blue-800 border-blue-200">
+                              AI Generated
+                            </Badge>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className={`text-4xl font-bold ${
+                              candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
+                              candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
+                              'text-red-600'
+                            }`}>
+                              {candidateAnalysis.matchScore}%
+                            </div>
+                            <div className="flex-1">
+                              <div className="w-full bg-gray-200 rounded-full h-3">
+                                <div
+                                  className={`h-3 rounded-full ${
+                                    candidateAnalysis.matchScore >= 90 ? 'bg-green-600' :
+                                    candidateAnalysis.matchScore >= 70 ? 'bg-yellow-600' :
+                                    'bg-red-600'
+                                  }`}
+                                  style={{ width: `${candidateAnalysis.matchScore}%` }}
+                                />
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Based on Experience (50%), Skills (30%), Education (20%)
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Strengths */}
+                      {candidateAnalysis.strengths && candidateAnalysis.strengths.length > 0 && (
+                        <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
+                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                            <Star className="h-4 w-4 text-green-600" />
+                            Key Strengths
+                          </h4>
+                          <ul className="space-y-2">
+                            {candidateAnalysis.strengths.map((strength: string, index: number) => (
+                              <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                                <span>{strength}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Match Reasons */}
+                      {candidateAnalysis.matchReasons && candidateAnalysis.matchReasons.length > 0 && (
+                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
+                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                            <TrendingUp className="h-4 w-4 text-blue-600" />
+                            Why This Candidate is a Good Fit
+                          </h4>
+                          <ul className="space-y-2">
+                            {candidateAnalysis.matchReasons.map((reason: string, index: number) => (
+                              <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                                <span>{reason}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Missing Skills */}
+                      {candidateAnalysis.missingSkills && candidateAnalysis.missingSkills.length > 0 && (
+                        <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-4 border border-orange-100">
+                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                            <AlertCircle className="h-4 w-4 text-orange-600" />
+                            Skills/Experience Gaps
+                          </h4>
+                          <ul className="space-y-2">
+                            {candidateAnalysis.missingSkills.map((skill: string, index: number) => (
+                              <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
+                                <Minus className="h-4 w-4 text-orange-600 mt-0.5 flex-shrink-0" />
+                                <span>{skill}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      {/* Talent Acquisition Notes */}
+                      {candidateAnalysis.talentAcqNotes && (
+                        <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-100">
+                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                            <Briefcase className="h-4 w-4 text-purple-600" />
+                            Recruiter Recommendations
+                          </h4>
+                          <p className="text-sm text-gray-700">{candidateAnalysis.talentAcqNotes}</p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                      <AlertCircle className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+                      <h4 className="font-medium text-gray-900 mb-2">No AI Analysis Available</h4>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        This candidate hasn't been analyzed yet. AI analysis is automatically triggered when resumes are uploaded.
+                      </p>
+                      <Button
+                        onClick={async () => {
+                          if (!isMounted) return;
+                          try {
+                            await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                            refetchAnalysis();
+                          } catch (error) {
+                            console.error('Error triggering analysis:', error);
+                          }
+                        }}
+                        disabled={!isMounted}
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Generate Analysis Now
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 
               {candidateActiveTab === 'on-boarding' && (
                 <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Recommended onBoarding Strategy</h3>
-                  <div className="space-y-4">
-                    {candidateHistory?.onboardingStrategies?.map((strategy: any, index: number) => (
-                      <div key={index} className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-2">
-                              <h4 className="font-medium text-gray-900">{strategy.phase || `Phase ${index + 1}`}</h4>
-                              <Badge className="bg-green-100 text-green-800 border-green-200">
-                                {strategy.duration || 'Recommended'}
-                              </Badge>
-                            </div>
-                            <p className="text-sm text-gray-700 mb-3">{strategy.description}</p>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="text-lg font-semibold">Recommended Onboarding Strategy</h3>
+                    {isMounted && candidateAnalysis && !candidateAnalysis.hasAnalysis && (
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          try {
+                            await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                            refetchAnalysis();
+                          } catch (error) {
+                            console.error('Error triggering analysis:', error);
+                          }
+                        }}
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                      >
+                        <RefreshCw className="h-3 w-3 mr-2" />
+                        Generate Plan
+                      </Button>
+                    )}
+                  </div>
 
-                            {strategy.steps && strategy.steps.length > 0 && (
-                              <div className="space-y-2">
-                                <p className="text-xs font-medium text-gray-600 mb-1">Key Steps:</p>
-                                <ul className="list-disc list-inside space-y-1 text-sm text-gray-600">
-                                  {strategy.steps.map((step: string, stepIndex: number) => (
-                                    <li key={stepIndex}>{step}</li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
+                  {!isMounted ? (
+                    <div className="flex justify-center items-center py-12">
+                      <div className="text-center">
+                        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                        <p className="text-muted-foreground">Initializing...</p>
+                      </div>
+                    </div>
+                  ) : isAnalysisLoading ? (
+                    <div className="flex justify-center items-center py-12">
+                      <div className="text-center">
+                        <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-2 text-[#0d9488]" />
+                        <p className="text-muted-foreground">Loading onboarding plan...</p>
+                      </div>
+                    </div>
+                  ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.onboardingPlan ? (
+                    <div className="space-y-4">
+                      <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-6 border border-green-100">
+                        <div className="flex items-center gap-2 mb-4">
+                          <Badge className="bg-green-100 text-green-800 border-green-200">
+                            AI Generated 30-60-90 Day Plan
+                          </Badge>
+                        </div>
+                        
+                        <div className="prose prose-sm max-w-none">
+                          {candidateAnalysis.onboardingPlan.split('\n').map((paragraph: string, index: number) => {
+                            // Check if it's a heading (starts with numbers or contains "Day" or "Days")
+                            const isHeading = /^(30|60|90|First 30|Next 30|Final 30|Days? \d+)/.test(paragraph.trim());
+                            
+                            if (isHeading) {
+                              return (
+                                <div key={index} className="mt-4 mb-2">
+                                  <h4 className="font-semibold text-gray-900 flex items-center gap-2">
+                                    <Clock className="h-4 w-4 text-green-600" />
+                                    {paragraph}
+                                  </h4>
+                                </div>
+                              );
+                            } else if (paragraph.trim().startsWith('-') || paragraph.trim().startsWith('•')) {
+                              // Bullet point
+                              return (
+                                <div key={index} className="flex items-start gap-2 mb-2">
+                                  <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                                  <p className="text-sm text-gray-700">{paragraph.replace(/^[-•]\s*/, '')}</p>
+                                </div>
+                              );
+                            } else if (paragraph.trim()) {
+                              // Regular paragraph
+                              return (
+                                <p key={index} className="text-sm text-gray-700 mb-2">
+                                  {paragraph}
+                                </p>
+                              );
+                            }
+                            return null;
+                          })}
+                        </div>
 
-                            <p className="text-xs text-muted-foreground flex items-center gap-1 mt-3">
+                        <div className="mt-6 pt-4 border-t border-green-200">
+                          <div className="flex items-center gap-4 text-xs text-gray-600">
+                            <div className="flex items-center gap-1">
                               <Clock className="h-3 w-3" />
-                              {formatDate(strategy.createdAt)}
-                            </p>
+                              <span>30-60-90 Day Roadmap</span>
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <Star className="h-3 w-3" />
+                              <span>Tailored to Candidate Profile</span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    ))}
-                    {(!candidateHistory?.onboardingStrategies || candidateHistory.onboardingStrategies.length === 0) && (
-                      <div className="text-center py-8 text-muted-foreground">
-                        <p>No onBoarding strategies available yet</p>
+
+                      {/* Additional Tips Section */}
+                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
+                        <h4 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                          <AlertCircle className="h-4 w-4 text-blue-600" />
+                          Onboarding Best Practices
+                        </h4>
+                        <ul className="space-y-2 text-sm text-gray-700">
+                          <li className="flex items-start gap-2">
+                            <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                            <span>Schedule regular check-ins throughout the onboarding period</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                            <span>Assign a mentor or buddy for guidance and support</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                            <span>Provide clear goals and expectations for each phase</span>
+                          </li>
+                          <li className="flex items-start gap-2">
+                            <CheckCircle className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+                            <span>Gather feedback to continuously improve the onboarding experience</span>
+                          </li>
+                        </ul>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                      <Clock className="h-12 w-12 mx-auto mb-3 text-gray-400" />
+                      <h4 className="font-medium text-gray-900 mb-2">No Onboarding Plan Available</h4>
+                      <p className="text-sm text-muted-foreground mb-4">
+                        This candidate hasn't been analyzed yet. AI analysis includes a customized 30-60-90 day onboarding plan.
+                      </p>
+                      <Button
+                        onClick={async () => {
+                          if (!isMounted) return;
+                          try {
+                            await candidatesAPI.analyzeSingleCandidate(selectedCandidateJobId);
+                            refetchAnalysis();
+                          } catch (error) {
+                            console.error('Error triggering analysis:', error);
+                          }
+                        }}
+                        disabled={!isMounted}
+                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                      >
+                        <RefreshCw className="h-4 w-4 mr-2" />
+                        Generate Onboarding Plan
+                      </Button>
+                    </div>
+                  )}
                 </div>
               )}
 
