@@ -72,3 +72,18 @@ export function createThemeStyles(styles: Record<string, string>) {
   // This function should be used within a React component that has access to useTheme
   return styles.default || '';
 }
+
+export const statusColors: Record<string, string> = {
+  APPLIED: "bg-purple-100 text-purple-800 border-purple-200",
+  TEST_SENT: "bg-blue-100 text-blue-800 border-blue-200",
+  TEST_COMPLETED: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  TEST_PASSED: "bg-green-100 text-green-800 border-green-200",
+  TEST_FAILED: "bg-red-100 text-red-800 border-red-200",
+  HIRED: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  OFFER_SENT: "bg-orange-100 text-orange-800 border-orange-200",
+  OFFER_ACCEPTED: "bg-green-100 text-green-800 border-green-200",
+  OFFER_DECLINED: "bg-red-100 text-red-800 border-red-200",
+  REJECTED: "bg-gray-200 text-gray-800 border-gray-300",
+  ON_HOLD: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  CLOSED: "bg-slate-100 text-slate-800 border-slate-200",
+};
