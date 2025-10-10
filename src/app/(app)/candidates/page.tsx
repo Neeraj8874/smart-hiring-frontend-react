@@ -1144,9 +1144,6 @@ export default function CandidatesPage() {
                     onClick={() => setCandidateActiveTab('testResults')}
                   >
                     Test Results
-                    {/* <Badge className="ml-2 h-5 w-5 rounded-full p-0 text-xs bg-[#0d9488] text-white">
-                      {testResult ? 1 : 0}
-                    </Badge> */}
                   </button>
                   <button
                     className={`px-4 py-3 text-sm font-medium relative ${candidateActiveTab === 'history'
@@ -1182,23 +1179,43 @@ export default function CandidatesPage() {
               {candidateActiveTab === 'overview' && (
                 <>
                   {/* Contact Information */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Contact Information</h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Email</label>
-                        <p className="text-sm">{getCandidateEmail(selectedCandidate) || 'Not provided'}</p>
+                  <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-xl p-5 shadow-sm mb-6">
+                    <h3 className="text-lg font-semibold text-teal-900 mb-4 flex items-center gap-2">
+                      Contact Information
+                    </h3>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      {/* Email */}
+                      <div className="flex items-start gap-3">
+                        <div className="bg-teal-100 p-2 rounded-md">
+                          <Mail className="h-5 w-5 text-[#0d9488]" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-teal-800 font-medium uppercase tracking-wide">Email</p>
+                          <p className="text-sm text-gray-800">
+                            {getCandidateEmail(selectedCandidate) || 'Not provided'}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <label className="text-sm font-medium text-muted-foreground">Phone</label>
-                        <p className="text-sm">{getCandidatePhone(selectedCandidate)}</p>
+
+                      {/* Phone */}
+                      <div className="flex items-start gap-3">
+                        <div className="bg-teal-100 p-2 rounded-md">
+                          <Phone className="h-5 w-5 text-[#0d9488]" />
+                        </div>
+                        <div>
+                          <p className="text-xs text-teal-800 font-medium uppercase tracking-wide">Phone</p>
+                          <p className="text-sm text-gray-800">
+                            {getCandidatePhone(selectedCandidate) || 'Not provided'}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Professional Summary */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Professional Summary</h3>
+                  <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-5 shadow-sm mb-6">
+                    <h3 className="text-lg font-semibold text-blue-900 mb-4">Professional Summary</h3>
                     <div className="space-y-3">
                       <div className="flex items-center gap-2">
                         <Briefcase className="h-4 w-4 text-[#0d9488]" />
@@ -1215,9 +1232,9 @@ export default function CandidatesPage() {
                         ) : isAnalysisLoading ? (
                           <span className="text-sm text-muted-foreground">Loading AI match score...</span>
                         ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.matchScore !== null ? (
-                          <span className={`text-sm font-semibold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
-                            candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
-                              'text-red-600'
+                          <span className={`text-sm font-semibold ${candidateAnalysis.matchScore >= 90 ? 'text-teal-600' :
+                            candidateAnalysis.matchScore >= 70 ? 'text-blue-600' :
+                              'text-orange-600'
                             }`}>
                             AI Match Score: {candidateAnalysis.matchScore}%
                           </span>
@@ -1229,44 +1246,40 @@ export default function CandidatesPage() {
                   </div>
 
                   {/* Current Application */}
-                  <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                    <h3 className="text-lg font-semibold mb-3">Current Application</h3>
-                    <div className="border border-blue-200 rounded-lg p-3 bg-blue-50">
+                  <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-100 rounded-xl p-5 shadow-sm mb-6">
+                    <h3 className="text-lg font-semibold text-teal-900 mb-4">Current Application</h3>
+                    <div className="border border-teal-200 rounded-lg p-4 bg-white/70">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-medium text-blue-900">{getJobTitle(selectedCandidate)}</p>
-                          <p className="text-sm text-blue-700 flex items-center gap-1">
+                          <p className="font-medium text-teal-900">{getJobTitle(selectedCandidate)}</p>
+                          <p className="text-sm text-teal-700 flex items-center gap-1 mt-1">
                             <Clock className="h-3 w-3" />
                             Applied on {formatDate(selectedCandidate.appliedAt)}
                           </p>
                           <button
-                            className="text-xs text-blue-600 hover:text-blue-800 transition-colors duration-200 mt-1"
+                            className="text-xs text-[#0d9488] hover:text-teal-700 transition-colors duration-200 mt-2 font-medium"
                             onClick={async () => {
                               const jobId = selectedCandidate.job?.id;
                               if (jobId) {
                                 try {
-                                  // Close the candidate details drawer first for smoother transition
                                   setOpenDialog(false);
-                                  // Small delay to allow drawer to close smoothly
                                   await new Promise(resolve => setTimeout(resolve, 150));
                                   router.push(`/jobs?jobId=${jobId}`);
                                 } catch (error) {
                                   console.error('Error navigating to job details:', error);
-                                  // Reopen drawer if navigation fails
                                   setOpenDialog(true);
                                 }
                               } else {
-                                // If no job ID, just close the candidate drawer
                                 setOpenDialog(false);
                               }
                             }}
                           >
-                            Click to view job details
+                            Click to view job details →
                           </button>
                         </div>
-                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.job.currentStatus?.status === 'OPEN' ? 'bg-green-100 text-green-800 border-green-200' :
-                          selectedCandidate.job.currentStatus?.status === 'DRAFT' ? 'bg-yellow-100 text-yellow-800 border-yellow-200' :
-                            selectedCandidate.job.currentStatus?.status === 'CLOSED' ? 'bg-red-100 text-red-800 border-red-200' :
+                        <Badge className={`px-2 py-1 text-xs font-medium ${selectedCandidate.job.currentStatus?.status === 'OPEN' ? 'bg-teal-100 text-teal-800 border-teal-200' :
+                          selectedCandidate.job.currentStatus?.status === 'DRAFT' ? 'bg-blue-100 text-blue-800 border-blue-200' :
+                            selectedCandidate.job.currentStatus?.status === 'CLOSED' ? 'bg-gray-100 text-gray-800 border-gray-200' :
                               'bg-gray-100 text-gray-800 border-gray-200'
                           }`}>
                           {selectedCandidate.job.currentStatus?.status || 'Unknown'}
@@ -1280,10 +1293,10 @@ export default function CandidatesPage() {
               {candidateActiveTab === 'skills' && (
                 <div className="mb-6">
                   <h3 className="text-lg font-semibold mb-3">Skills</h3>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-xl p-5 border border-teal-100 shadow-sm">
                     {selectedCandidate.resumes && selectedCandidate.resumes.length > 0 && selectedCandidate.resumes[0]?.parsedData?.skills ? (
                       selectedCandidate.resumes[0].parsedData.skills.map((skill: string, index: number) => (
-                        <Badge key={index} variant="outline" className="bg-[#0d9488] text-white border-[#0d9488]">
+                        <Badge key={index} variant="outline" className="bg-[#0d9488] text-white border-[#0d9488] hover:bg-teal-600">
                           {skill}
                         </Badge>
                       ))
@@ -1297,14 +1310,12 @@ export default function CandidatesPage() {
               {candidateActiveTab === "testResults" && testResult && (
                 <div className="mb-6">
                   {(() => {
-                    // Calculate performance if undefined
                     let performance = testResult.performance;
                     let percentage = 0;
 
                     if (testResult.status === "Completed" && testResult.score !== undefined && testResult.maxScore !== undefined) {
                       percentage = (testResult.score / testResult.maxScore) * 100;
 
-                      // Auto-evaluate performance if not defined or is "Undefined"
                       if (!performance || performance === "Undefined") {
                         if (percentage >= 60) {
                           performance = "Pass";
@@ -1316,24 +1327,22 @@ export default function CandidatesPage() {
                       }
                     }
 
-                    // Get color based on performance
                     const getPerformanceColor = (perf: any) => {
-                      if (perf === "Pass") return "text-green-600";
-                      if (perf === "Fail" || perf === "Failed") return "text-red-600";
-                      if (perf === "Review Needed") return "text-yellow-600";
+                      if (perf === "Pass") return "text-teal-600";
+                      if (perf === "Fail" || perf === "Failed") return "text-orange-600";
+                      if (perf === "Review Needed") return "text-blue-600";
                       return "text-gray-500";
                     };
 
                     const getProgressBarColor = (perf: any) => {
-                      if (perf === "Pass" || perf === "passed") return "bg-green-600";
-                      if (perf === "Fail" || perf === "Failed") return "bg-red-600";
-                      if (perf === "Review Needed") return "bg-yellow-600";
+                      if (perf === "Pass" || perf === "passed") return "bg-teal-600";
+                      if (perf === "Fail" || perf === "Failed") return "bg-orange-600";
+                      if (perf === "Review Needed") return "bg-blue-600";
                       return "bg-gray-400";
                     };
 
                     return (
                       <>
-                        {/* Heading */}
                         <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
                           Test Results
                           <span className={`font-semibold ${getPerformanceColor(performance)}`}>
@@ -1342,16 +1351,14 @@ export default function CandidatesPage() {
                         </h3>
 
                         <div className="space-y-3">
-                          {/* Score Card */}
-                          <div className="bg-gray-50 rounded-lg p-4">
+                          <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-5 shadow-sm">
                             <div className="flex items-center justify-between mb-2">
-                              <h4 className="font-medium">
+                              <h4 className="font-medium text-blue-900">
                                 {testResult.name || "Technical Assessment"}
                               </h4>
 
-                              {/* Score with % */}
                               <div className="flex items-center gap-2">
-                                <Star className="h-4 w-4 text-yellow-500" />
+                                <Star className="h-4 w-4 text-[#0d9488]" />
                                 <span className={`font-semibold ${getPerformanceColor(performance)}`}>
                                   {testResult.status === "Completed"
                                     ? `${percentage.toFixed(0)}%`
@@ -1360,15 +1367,13 @@ export default function CandidatesPage() {
                               </div>
                             </div>
 
-                            {/* Status */}
-                            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                            <div className="flex items-center gap-2 text-sm text-blue-700 mb-3">
                               <Clock className="h-3 w-3" />
                               {testResult.status === "Completed"
                                 ? `Completed - 100%`
                                 : "Test has not started"}
                             </div>
 
-                            {/* Progress Bar */}
                             <div className="w-full bg-gray-200 rounded-full h-2 relative">
                               <div
                                 className={`h-2 rounded-full ${getProgressBarColor(performance)}`}
@@ -1382,19 +1387,18 @@ export default function CandidatesPage() {
                             </div>
                           </div>
 
-                          {/* Report Links */}
-                          <div className="flex gap-4 mt-3 text-sm">
-                            {testResult.pdfReport && (
+                          {testResult.pdfReport && (
+                            <div className="flex gap-4 mt-3 text-sm">
                               <a
                                 href={testResult.pdfReport}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="m1-4 text-teal-600 hover:underline"
+                                className="text-[#0d9488] hover:text-teal-700 font-medium"
                               >
-                                Download Report
+                                Download Report →
                               </a>
-                            )}
-                          </div>
+                            </div>
+                          )}
                         </div>
                       </>
                     );
@@ -1404,15 +1408,15 @@ export default function CandidatesPage() {
 
               {candidateActiveTab === 'history' && (
                 <div className="mb-6">
-                  <h3 className="text-lg font-semibold mb-3">Application History</h3>
-                  <div className="space-y-4 divide-y divide-gray-200">
+                  <h3 className="text-lg font-semibold mb-4">Application History</h3>
+                  <div className="space-y-4">
                     {candidateHistory?.jobs?.map((job: any, index: number) => (
-                      <div key={job.candidateJobId || job.id || `job-${index}`} className="bg-gray-50 rounded-lg p-4">
+                      <div key={job.candidateJobId || job.id || `job-${index}`} className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-xl p-5 shadow-sm">
                         <div className="flex items-center justify-between">
                           <div>
-                            <h4 className="font-medium">{job.jobRole}</h4>
-                            <p className="text-sm text-muted-foreground">Stage: {job.stage}</p>
-                            <p className="text-sm text-muted-foreground flex items-center gap-1">
+                            <h4 className="font-medium text-teal-900">{job.jobRole}</h4>
+                            <p className="text-sm text-teal-700 mt-1">Stage: {job.stage}</p>
+                            <p className="text-sm text-teal-600 flex items-center gap-1 mt-1">
                               <Clock className="h-3 w-3" />
                               {formatDate(job.candidateJobUpdatedAt)}
                             </p>
@@ -1447,7 +1451,7 @@ export default function CandidatesPage() {
                             console.error('Error triggering analysis:', error);
                           }
                         }}
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        className="bg-[#0d9488] hover:bg-teal-600"
                       >
                         <RefreshCw className="h-3 w-3 mr-2" />
                         Generate Analysis
@@ -1473,31 +1477,31 @@ export default function CandidatesPage() {
                     <div className="space-y-4">
                       {/* Match Score Card */}
                       {candidateAnalysis.matchScore !== null && (
-                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
-                          <div className="flex items-center justify-between mb-2">
-                            <h4 className="font-medium text-gray-900">Overall Match Score</h4>
+                        <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-5 shadow-sm">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="font-medium text-blue-900">Overall Match Score</h4>
                             <Badge className="bg-blue-100 text-blue-800 border-blue-200">
                               AI Generated
                             </Badge>
                           </div>
                           <div className="flex items-center gap-4">
-                            <div className={`text-4xl font-bold ${candidateAnalysis.matchScore >= 90 ? 'text-green-600' :
-                              candidateAnalysis.matchScore >= 70 ? 'text-yellow-600' :
-                                'text-red-600'
+                            <div className={`text-4xl font-bold ${candidateAnalysis.matchScore >= 90 ? 'text-teal-600' :
+                              candidateAnalysis.matchScore >= 70 ? 'text-blue-600' :
+                                'text-orange-600'
                               }`}>
                               {candidateAnalysis.matchScore}%
                             </div>
                             <div className="flex-1">
                               <div className="w-full bg-gray-200 rounded-full h-3">
                                 <div
-                                  className={`h-3 rounded-full ${candidateAnalysis.matchScore >= 90 ? 'bg-green-600' :
-                                    candidateAnalysis.matchScore >= 70 ? 'bg-yellow-600' :
-                                      'bg-red-600'
+                                  className={`h-3 rounded-full ${candidateAnalysis.matchScore >= 90 ? 'bg-teal-600' :
+                                    candidateAnalysis.matchScore >= 70 ? 'bg-blue-600' :
+                                      'bg-orange-600'
                                     }`}
                                   style={{ width: `${candidateAnalysis.matchScore}%` }}
                                 />
                               </div>
-                              <p className="text-xs text-muted-foreground mt-1">
+                              <p className="text-xs text-blue-700 mt-1">
                                 Based on Experience (50%), Skills (30%), Education (20%)
                               </p>
                             </div>
@@ -1507,15 +1511,15 @@ export default function CandidatesPage() {
 
                       {/* Strengths */}
                       {candidateAnalysis.strengths && candidateAnalysis.strengths.length > 0 && (
-                        <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 border border-green-100">
-                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                            <Star className="h-4 w-4 text-green-600" />
+                        <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-xl p-5 shadow-sm">
+                          <h4 className="font-medium text-teal-900 mb-3 flex items-center gap-2">
+                            <Star className="h-4 w-4 text-[#0d9488]" />
                             Key Strengths
                           </h4>
                           <ul className="space-y-2">
                             {candidateAnalysis.strengths.map((strength: string, index: number) => (
                               <li key={index} className="flex items-start gap-2 text-sm text-gray-700">
-                                <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
+                                <CheckCircle className="h-4 w-4 text-[#0d9488] mt-0.5 flex-shrink-0" />
                                 <span>{strength}</span>
                               </li>
                             ))}
@@ -1525,8 +1529,8 @@ export default function CandidatesPage() {
 
                       {/* Match Reasons */}
                       {candidateAnalysis.matchReasons && candidateAnalysis.matchReasons.length > 0 && (
-                        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-100">
-                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                        <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-5 shadow-sm">
+                          <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
                             <TrendingUp className="h-4 w-4 text-blue-600" />
                             Why This Candidate is a Good Fit
                           </h4>
@@ -1543,8 +1547,8 @@ export default function CandidatesPage() {
 
                       {/* Missing Skills */}
                       {candidateAnalysis.missingSkills && candidateAnalysis.missingSkills.length > 0 && (
-                        <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-4 border border-orange-100">
-                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
+                        <div className="bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-100 rounded-xl p-5 shadow-sm">
+                          <h4 className="font-medium text-orange-900 mb-3 flex items-center gap-2">
                             <AlertCircle className="h-4 w-4 text-orange-600" />
                             Skills/Experience Gaps
                           </h4>
@@ -1561,9 +1565,9 @@ export default function CandidatesPage() {
 
                       {/* Talent Acquisition Notes */}
                       {candidateAnalysis.talentAcqNotes && (
-                        <div className="bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg p-4 border border-purple-100">
-                          <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                            <Briefcase className="h-4 w-4 text-purple-600" />
+                        <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border border-teal-100 rounded-xl p-5 shadow-sm">
+                          <h4 className="font-medium text-teal-900 mb-3 flex items-center gap-2">
+                            <Briefcase className="h-4 w-4 text-[#0d9488]" />
                             Recruiter Recommendations
                           </h4>
                           <p className="text-sm text-gray-700">{candidateAnalysis.talentAcqNotes}</p>
@@ -1571,7 +1575,7 @@ export default function CandidatesPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="text-center py-12 bg-gradient-to-r from-gray-50 to-slate-50 rounded-xl border border-gray-200">
                       <AlertCircle className="h-12 w-12 mx-auto mb-3 text-gray-400" />
                       <h4 className="font-medium text-gray-900 mb-2">No AI Analysis Available</h4>
                       <p className="text-sm text-muted-foreground mb-4">
@@ -1588,7 +1592,7 @@ export default function CandidatesPage() {
                           }
                         }}
                         disabled={!isMounted}
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        className="bg-[#0d9488] hover:bg-teal-600"
                       >
                         <RefreshCw className="h-4 w-4 mr-2" />
                         Generate Analysis Now
@@ -1613,7 +1617,7 @@ export default function CandidatesPage() {
                             console.error('Error triggering analysis:', error);
                           }
                         }}
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        className="bg-[#0d9488] hover:bg-teal-600"
                       >
                         <RefreshCw className="h-3 w-3 mr-2" />
                         Generate Plan
@@ -1637,47 +1641,113 @@ export default function CandidatesPage() {
                     </div>
                   ) : candidateAnalysis?.hasAnalysis && candidateAnalysis?.onboardingPlan ? (
                     <div className="space-y-4">
-                      <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-6 border border-green-100">
+                      <div className="bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-xl p-6 shadow-sm">
                         <div className="flex items-center gap-2 mb-4">
-                          <Badge className="bg-green-100 text-green-800 border-green-200">
+                          <Badge className="bg-teal-100 text-teal-800 border-teal-200">
                             AI Generated 30-60-90 Day Plan
                           </Badge>
                         </div>
-                        <div className="prose prose-sm max-w-none">
-                          {candidateAnalysis.onboardingPlan.split('\n').map((paragraph: string, index: number) => {
-                            // Check if it's a heading (starts with numbers or contains "Day" or "Days")
-                            const isHeading = /^(30|60|90|First 30|Next 30|Final 30|Days? \d+)/.test(paragraph.trim());
-                            if (isHeading) {
-                              return (
-                                <div key={index} className="mt-4 mb-2">
-                                  <h4 className="font-semibold text-gray-900 flex items-center gap-2">
-                                    <Clock className="h-4 w-4 text-green-600" />
-                                    {paragraph}
-                                  </h4>
-                                </div>
-                              );
-                            } else if (paragraph.trim().startsWith('-') || paragraph.trim().startsWith('•')) {
-                              // Bullet point
-                              return (
-                                <div key={index} className="flex items-start gap-2 mb-2">
-                                  <CheckCircle className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
-                                  <p className="text-sm text-gray-700">{paragraph.replace(/^[-•]\s*/, '')}</p>
-                                </div>
-                              );
-                            } else if (paragraph.trim()) {
-                              // Regular paragraph
-                              return (
-                                <p key={index} className="text-sm text-gray-700 mb-2">
-                                  {paragraph}
-                                </p>
-                              );
+                        <div className="space-y-2">
+                          {(() => {
+                            const planText = candidateAnalysis.onboardingPlan;
+                            const sections = [];
+                            const periods = ['30 Days', '60 Days', '90 Days'];
+
+                            periods.forEach((period, periodIndex) => {
+                              const periodRegex = new RegExp(`${period}[:：]\\s*([^]*?)(?=${periods[periodIndex + 1]}|$)`, 'i');
+                              const match = planText.match(periodRegex);
+
+                              if (match) {
+                                const content = match[1].trim();
+                                const bullets = content.split(/[.!?]+/).filter(sentence => sentence.trim().length > 0);
+
+                                sections.push(
+                                  <div key={periodIndex} className="bg-white rounded-lg p-4 border border-teal-200">
+                                    <h4 className="font-semibold text-teal-900 flex items-center gap-2 mb-3">
+                                      <Clock className="h-4 w-4 text-[#0d9488]" />
+                                      {period}
+                                    </h4>
+                                    <ul className="space-y-2">
+                                      {bullets.map((bullet, bulletIndex) => (
+                                        <li key={bulletIndex} className="flex items-start gap-2">
+                                          <CheckCircle className="h-4 w-4 text-[#0d9488] mt-0.5 flex-shrink-0" />
+                                          <span className="text-sm text-gray-700">{bullet.trim()}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                );
+                              }
+                            });
+
+                            if (sections.length === 0) {
+                              const lines = planText.split('\n').filter(line => line.trim());
+                              const currentSection: { title: string; bullets: string[] } = { title: '', bullets: [] };
+
+                              lines.forEach((line, index) => {
+                                const trimmedLine = line.trim();
+
+                                if (/^(30|60|90|First 30|Next 30|Final 30|Days? \d+)/i.test(trimmedLine)) {
+                                  if (currentSection.title && currentSection.bullets.length > 0) {
+                                    sections.push(
+                                      <div key={sections.length} className="bg-white rounded-lg p-4 border border-teal-200">
+                                        <h4 className="font-semibold text-teal-900 flex items-center gap-2 mb-3">
+                                          <Clock className="h-4 w-4 text-[#0d9488]" />
+                                          {currentSection.title}
+                                        </h4>
+                                        <ul className="space-y-2">
+                                          {currentSection.bullets.map((bullet, bulletIndex) => (
+                                            <li key={bulletIndex} className="flex items-start gap-2">
+                                              <CheckCircle className="h-4 w-4 text-[#0d9488] mt-0.5 flex-shrink-0" />
+                                              <span className="text-sm text-gray-700">{bullet}</span>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      </div>
+                                    );
+                                  }
+
+                                  currentSection.title = trimmedLine;
+                                  currentSection.bullets = [];
+                                } else if (trimmedLine.startsWith('-') || trimmedLine.startsWith('•')) {
+                                  currentSection.bullets.push(trimmedLine.replace(/^[-•]\s*/, ''));
+                                } else if (trimmedLine && currentSection.title) {
+                                  currentSection.bullets.push(trimmedLine);
+                                }
+                              });
+
+                              if (currentSection.title && currentSection.bullets.length > 0) {
+                                sections.push(
+                                  <div key={sections.length} className="bg-white rounded-lg p-4 border border-teal-200">
+                                    <h4 className="font-semibold text-teal-900 flex items-center gap-2 mb-3">
+                                      <Clock className="h-4 w-4 text-[#0d9488]" />
+                                      {currentSection.title}
+                                    </h4>
+                                    <ul className="space-y-2">
+                                      {currentSection.bullets.map((bullet, bulletIndex) => (
+                                        <li key={bulletIndex} className="flex items-start gap-2">
+                                          <CheckCircle className="h-4 w-4 text-[#0d9488] mt-0.5 flex-shrink-0" />
+                                          <span className="text-sm text-gray-700">{bullet}</span>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                );
+                              }
                             }
-                            return null;
-                          })}
+
+                            return sections.length > 0 ? sections : (
+                              <div className="bg-white rounded-lg p-4 border border-teal-200">
+                                <div className="text-sm text-gray-700 whitespace-pre-line">
+                                  {planText}
+                                </div>
+                              </div>
+                            );
+                          })()}
                         </div>
 
-                        <div className="mt-6 pt-4 border-t border-green-200">
-                          <div className="flex items-center gap-4 text-xs text-gray-600">
+                        <div className="mt-6 pt-4 border-t border-teal-200">
+                          <div className="flex items-center gap-4 text-xs text-teal-700">
                             <div className="flex items-center gap-1">
                               <Clock className="h-3 w-3" />
                               <span>30-60-90 Day Roadmap</span>
@@ -1691,8 +1761,8 @@ export default function CandidatesPage() {
                       </div>
 
                       {/* Additional Tips Section */}
-                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-100">
-                        <h4 className="font-medium text-gray-900 mb-2 flex items-center gap-2">
+                      <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-5 shadow-sm">
+                        <h4 className="font-medium text-blue-900 mb-3 flex items-center gap-2">
                           <AlertCircle className="h-4 w-4 text-blue-600" />
                           Onboarding Best Practices
                         </h4>
@@ -1717,7 +1787,7 @@ export default function CandidatesPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="text-center py-12 bg-gray-50 rounded-lg border border-gray-200">
+                    <div className="text-center py-12 bg-gradient-to-r from-gray-50 to-slate-50 rounded-xl border border-gray-200">
                       <Clock className="h-12 w-12 mx-auto mb-3 text-gray-400" />
                       <h4 className="font-medium text-gray-900 mb-2">No Onboarding Plan Available</h4>
                       <p className="text-sm text-muted-foreground mb-4">
@@ -1734,7 +1804,7 @@ export default function CandidatesPage() {
                           }
                         }}
                         disabled={!isMounted}
-                        className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                        className="bg-[#0d9488] hover:bg-teal-600"
                       >
                         <RefreshCw className="h-4 w-4 mr-2" />
                         Generate Onboarding Plan
@@ -1744,17 +1814,15 @@ export default function CandidatesPage() {
                 </div>
               )}
 
-
-
               {/* Actions */}
               {candidateActiveTab !== 'skills' && (
                 <div className="flex gap-3 pt-4 border-t">
-                  <Button className="bg-[#0d9488] hover:bg-[#0d9488]/90"
+                  <Button className="bg-[#0d9488] hover:bg-teal-600"
                     disabled>
                     <Send className="h-4 w-4 mr-2" />
                     Send Message
                   </Button>
-                  <Button variant="outline" disabled>
+                  <Button variant="outline" className="border-[#0d9488] text-[#0d9488] hover:bg-teal-50" disabled>
                     <Clock className="h-4 w-4 mr-2" />
                     Schedule Interview
                   </Button>
