@@ -606,7 +606,7 @@ export default function DashboardPage() {
                         const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
 
                         // Safety check for undefined values
-                        if (midAngle === undefined) return null;
+                        if (midAngle === undefined || typeof outerRadius !== 'number') return null;
 
                         const RADIAN = Math.PI / 180;
                         const radius = outerRadius + (isMobile ? 25 : 35);
