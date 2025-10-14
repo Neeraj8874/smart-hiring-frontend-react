@@ -602,7 +602,7 @@ export default function DashboardPage() {
                       cy="50%"
                       outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
-                      label={(props) => {
+                      label={(props: any) => {
                         const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
 
                         // Safety check for undefined values
