@@ -604,44 +604,39 @@ export default function DashboardPage() {
                       outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
                       label={(props: PieLabelRenderProps) => {
-                        const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
+                        // Assign midAngle and outerRadius to local variables
+                        const midAngle = props.midAngle;
+                        const outerRadius = props.outerRadius;
 
-                        // Ensure necessary values are defined
-                        if (
-                          midAngle === null || // <- check for null
-                          midAngle === undefined ||
-                          outerRadius === undefined ||
-                          typeof outerRadius !== "number"
-                        )
-                          return null;
+                        if (midAngle == null || outerRadius == null) return null; // handles null and undefined
 
                         const RADIAN = Math.PI / 180;
-                        const radius = outerRadius + (isMobile ? 25 : 35);
+                        const radius = Number(outerRadius) + (isMobile ? 25 : 35);
 
-                        const x = Number(cx) + radius * Math.cos(-midAngle * RADIAN);
-                        const y = Number(cy) + radius * Math.sin(-midAngle * RADIAN);
+                        const x = Number(props.cx) + radius * Math.cos(-midAngle * RADIAN);
+                        const y = Number(props.cy) + radius * Math.sin(-midAngle * RADIAN);
 
-                        const percentage = ((percent ?? 0) * 100).toFixed(1);
+                        const percentage = ((props.percent ?? 0) * 100).toFixed(1);
                         if (parseFloat(percentage) < 5) return null;
 
                         return (
                           <text
                             x={x}
                             y={y}
-                            textAnchor={x > Number(cx) ? "start" : "end"}
+                            textAnchor={x > Number(props.cx) ? "start" : "end"}
                             dominantBaseline="central"
                             style={{ fontSize: isMobile ? "11px" : "13px", fontWeight: "600" }}
                           >
-                            <tspan x={x} dy="0" fill={fill}>
+                            <tspan x={x} dy="0" fill={props.fill}>
                               {percentage}%
                             </tspan>
                             <tspan
                               x={x}
                               dy="14"
-                              fill={fill}
+                              fill={props.fill}
                               style={{ fontSize: isMobile ? "10px" : "12px", fontWeight: "500" }}
                             >
-                              {name}
+                              {props.name}
                             </tspan>
                           </text>
                         );
