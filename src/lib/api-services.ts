@@ -1496,8 +1496,11 @@ export const candidatesAPI = {
     return api.post(`/api/candidates/upload/offerLetter/${candidateId}/${jobId}`, formData);
   },
 
-  getByJobId: async (jobId: string) => {
-    return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}`);
+  getByJobId: (jobId: string, params?: { page?: number; limit?: number }) => {
+    const queryParams = new URLSearchParams();
+    if (params?.page) queryParams.append('page', params.page.toString());
+    if (params?.limit) queryParams.append('limit', params.limit.toString());
+    return api.get<CandidatesResponse>(`/api/candidates/job/${jobId}?${queryParams.toString()}`);
   },
 
   getAll: async (params?: { sortBy?: string; order?: 'asc' | 'desc' }) => {
@@ -1593,7 +1596,7 @@ export const candidatesAPI = {
     if (params?.order) queryParams.append('order', params.order);
     if (params?.minScore !== undefined) queryParams.append('minScore', params.minScore.toString());
     if (params?.maxScore !== undefined) queryParams.append('maxScore', params.maxScore.toString());
-    
+
     const query = queryParams.toString() ? `?${queryParams.toString()}` : '';
     
     return api.get<{

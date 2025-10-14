@@ -301,13 +301,22 @@ export default function JobsPage() {
 
 
   // Fetch candidates for the selected job (non-blocking)
+  // Add state for pagination
+  const [candidatesPage, setCandidatesPage] = useState(1);
+  const [candidatesLimit, setCandidatesLimit] = useState(50);
+
+  // Update the query to include pagination
   const { data: candidatesResponse, isLoading: candidatesLoading, error: candidatesError, refetch: refetchCandidates } = useQuery<CandidatesResponse>({
-    queryKey: ["candidates", selectedJob?.id],
-    queryFn: () => candidatesAPI.getByJobId(selectedJob!.id),
+    queryKey: ["candidates", selectedJob?.id, candidatesPage, candidatesLimit],
+    queryFn: () => candidatesAPI.getByJobId(selectedJob!.id, {
+      page: candidatesPage,
+      limit: candidatesLimit,
+    }),
     enabled: !!selectedJob,
-    // Make this non-blocking so drawer opens immediately
-    staleTime: 5 * 60 * 1000, // 5 minutes
+    staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
+    retry: 3,
+    retryDelay: 1000,
   });
 
   const selectedCandidateJobId = selectedCandidate?.candidateJobId || selectedCandidate?.id;
