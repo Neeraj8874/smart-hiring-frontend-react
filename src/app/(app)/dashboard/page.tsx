@@ -605,7 +605,10 @@ export default function DashboardPage() {
                       dataKey="value"
                       label={(props: PieLabelRenderProps) => {
                         const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
+
+                        // Ensure necessary values are defined
                         if (
+                          midAngle === null || // <- check for null
                           midAngle === undefined ||
                           outerRadius === undefined ||
                           typeof outerRadius !== "number"
