@@ -602,15 +602,45 @@ export default function DashboardPage() {
                       cy="50%"
                       outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
-                      label={({ name, percent }: { name?: string; percent?: number }) => {
+                      label={(props) => {
+                        const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
+
+                        // Safety check for undefined values
+                        if (midAngle === undefined) return null;
+
+                        const RADIAN = Math.PI / 180;
+                        const radius = outerRadius + (isMobile ? 25 : 35);
+                        const x = cx + radius * Math.cos(-midAngle * RADIAN);
+                        const y = cy + radius * Math.sin(-midAngle * RADIAN);
                         const percentage = ((percent ?? 0) * 100).toFixed(1);
-                        // Show shorter labels on mobile or hide labels if too small
-                        if (isMobile) {
-                          return parseFloat(percentage) > 5 ? `${percentage}%` : '';
-                        }
-                        return `${name}: ${percentage}%`;
+
+                        // Only show label if percentage is significant
+                        if (parseFloat(percentage) < 5) return null;
+
+                        return (
+                          <text
+                            x={x}
+                            y={y}
+                            textAnchor={x > cx ? 'start' : 'end'}
+                            dominantBaseline="central"
+                            style={{ fontSize: isMobile ? '11px' : '13px', fontWeight: '600' }}
+                          >
+                            <tspan x={x} dy="0" fill={fill}>{percentage}%</tspan>
+                            <tspan
+                              x={x}
+                              dy="14"
+                              fill={fill}
+                              style={{ fontSize: isMobile ? '10px' : '12px', fontWeight: '500' }}
+                            >
+                              {name}
+                            </tspan>
+                          </text>
+                        );
                       }}
-                      labelLine={false}
+                      labelLine={{
+                        stroke: '#9ca3af',
+                        strokeWidth: 1
+                      }}
                     >
                       {chartData.jobOpenings.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={entry.fill} />
@@ -632,7 +662,6 @@ export default function DashboardPage() {
                       height={isMobile ? 60 : 36}
                       formatter={(value, entry) => {
                         const count = entry?.payload?.value || 0;
-                        // Show shorter format on mobile
                         return isMobile
                           ? `${value}: ${count}`
                           : `${value}: ${count} positions`;
