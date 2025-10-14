@@ -42,6 +42,7 @@ import {
   Line,
   Tooltip,
   Legend,
+  PieLabelRenderProps,
 } from "recharts";
 import { jobsMetaAPI, dashboardAPI } from "@/lib/api-services";
 
@@ -602,50 +603,57 @@ export default function DashboardPage() {
                       cy="50%"
                       outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
-                      label={(props: any) => {
+                      label={(props: PieLabelRenderProps) => {
                         const { cx, cy, midAngle, outerRadius, name, percent, fill } = props;
-
-                        // Safety check for undefined values
-                        if (midAngle === undefined || typeof outerRadius !== 'number') return null;
+                        if (
+                          midAngle === undefined ||
+                          outerRadius === undefined ||
+                          typeof outerRadius !== "number"
+                        )
+                          return null;
 
                         const RADIAN = Math.PI / 180;
                         const radius = outerRadius + (isMobile ? 25 : 35);
-                        const x = cx + radius * Math.cos(-midAngle * RADIAN);
-                        const y = cy + radius * Math.sin(-midAngle * RADIAN);
-                        const percentage = ((percent ?? 0) * 100).toFixed(1);
 
-                        // Only show label if percentage is significant
+                        const x = Number(cx) + radius * Math.cos(-midAngle * RADIAN);
+                        const y = Number(cy) + radius * Math.sin(-midAngle * RADIAN);
+
+                        const percentage = ((percent ?? 0) * 100).toFixed(1);
                         if (parseFloat(percentage) < 5) return null;
 
                         return (
                           <text
                             x={x}
                             y={y}
-                            textAnchor={x > cx ? 'start' : 'end'}
+                            textAnchor={x > Number(cx) ? "start" : "end"}
                             dominantBaseline="central"
-                            style={{ fontSize: isMobile ? '11px' : '13px', fontWeight: '600' }}
+                            style={{ fontSize: isMobile ? "11px" : "13px", fontWeight: "600" }}
                           >
-                            <tspan x={x} dy="0" fill={fill}>{percentage}%</tspan>
+                            <tspan x={x} dy="0" fill={fill}>
+                              {percentage}%
+                            </tspan>
                             <tspan
                               x={x}
                               dy="14"
                               fill={fill}
-                              style={{ fontSize: isMobile ? '10px' : '12px', fontWeight: '500' }}
+                              style={{ fontSize: isMobile ? "10px" : "12px", fontWeight: "500" }}
                             >
                               {name}
                             </tspan>
                           </text>
                         );
                       }}
+
                       labelLine={{
-                        stroke: '#9ca3af',
-                        strokeWidth: 1
+                        stroke: "#9ca3af",
+                        strokeWidth: 1,
                       }}
                     >
                       {chartData.jobOpenings.map((entry: any, index: number) => (
                         <Cell key={`cell-${index}`} fill={entry.fill} />
                       ))}
                     </Pie>
+
 
                     <Tooltip
                       formatter={(value) => [`${value} positions`, "Count"]}
