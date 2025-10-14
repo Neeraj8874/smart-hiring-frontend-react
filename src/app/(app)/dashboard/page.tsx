@@ -603,40 +603,53 @@ export default function DashboardPage() {
                       cy="50%"
                       outerRadius={isMobile ? 60 : 90}
                       dataKey="value"
-                      label={(props: PieLabelRenderProps) => {
-                        // Assign midAngle and outerRadius to local variables
+                      label={(props: any) => {
+                        const cx = props.cx;
+                        const cy = props.cy;
                         const midAngle = props.midAngle;
                         const outerRadius = props.outerRadius;
+                        const name = props.name;
+                        const percent = props.percent;
+                        const fill = props.fill;
 
-                        if (midAngle == null || outerRadius == null) return null; // handles null and undefined
+                        // Comprehensive safety checks - TypeScript will now understand these are checked
+                        if (
+                          cx == null ||
+                          cy == null ||
+                          midAngle == null ||
+                          outerRadius == null ||
+                          percent == null ||
+                          !name ||
+                          !fill
+                        ) {
+                          return null;
+                        }
 
                         const RADIAN = Math.PI / 180;
                         const radius = Number(outerRadius) + (isMobile ? 25 : 35);
+                        const x = Number(cx) + radius * Math.cos(-Number(midAngle) * RADIAN);
+                        const y = Number(cy) + radius * Math.sin(-Number(midAngle) * RADIAN);
+                        const percentage = (Number(percent) * 100).toFixed(1);
 
-                        const x = Number(props.cx) + radius * Math.cos(-midAngle * RADIAN);
-                        const y = Number(props.cy) + radius * Math.sin(-midAngle * RADIAN);
-
-                        const percentage = ((props.percent ?? 0) * 100).toFixed(1);
+                        // Only show label if percentage is significant
                         if (parseFloat(percentage) < 5) return null;
 
                         return (
                           <text
                             x={x}
                             y={y}
-                            textAnchor={x > Number(props.cx) ? "start" : "end"}
+                            textAnchor={x > Number(cx) ? 'start' : 'end'}
                             dominantBaseline="central"
-                            style={{ fontSize: isMobile ? "11px" : "13px", fontWeight: "600" }}
+                            style={{ fontSize: isMobile ? '11px' : '13px', fontWeight: '600' }}
                           >
-                            <tspan x={x} dy="0" fill={props.fill}>
-                              {percentage}%
-                            </tspan>
+                            <tspan x={x} dy="0" fill={fill}>{percentage}%</tspan>
                             <tspan
                               x={x}
                               dy="14"
-                              fill={props.fill}
-                              style={{ fontSize: isMobile ? "10px" : "12px", fontWeight: "500" }}
+                              fill={fill}
+                              style={{ fontSize: isMobile ? '10px' : '12px', fontWeight: '500' }}
                             >
-                              {props.name}
+                              {name}
                             </tspan>
                           </text>
                         );
