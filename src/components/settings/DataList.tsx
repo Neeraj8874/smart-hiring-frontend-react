@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { 
+import {
   Edit,
   Trash2,
   ChevronLeft,
@@ -23,7 +23,7 @@ const apiMapping: Record<string, () => Promise<any>> = {
   'roles': () => adminAPI.getRoles(),
   'permissions': () => adminAPI.getPermissions(),
   'resources': () => adminAPI.getResources(),
-  
+
   // Meta Data APIs
   'job-roles': () => jobsMetaAPI.getJobRoles(),
   'customers': () => jobsMetaAPI.getCustomers(),
@@ -50,10 +50,10 @@ interface DataListProps {
   onAssignPermissions?: (role: any) => void;
 }
 
-export default function DataList({ 
-  section, 
-  sectionTitle, 
-  onEditItem, 
+export default function DataList({
+  section,
+  sectionTitle,
+  onEditItem,
   onDeleteItem,
   onCreateItem,
   onViewAll,
@@ -72,7 +72,7 @@ export default function DataList({
   // Extract items from API response - handle different response structures
   const getItemsFromResponse = (response: any) => {
     if (!response?.data) return [];
-    
+
     // Handle different response structures
     if (response.data.users) return response.data.users; // Users API
     if (response.data.roles) return response.data.roles; // Roles API
@@ -80,16 +80,16 @@ export default function DataList({
     if (response.data.data) return response.data.data; // Resources API
     if (response.data.items) return response.data.items; // Meta data APIs
     if (Array.isArray(response.data)) return response.data; // Direct array response
-    
+
     return [];
   };
 
   const allItems = getItemsFromResponse(data);
-  
+
   // Filter items based on search term
   const filteredItems = allItems.filter((item: any) => {
     if (!searchTerm) return true;
-    
+
     const searchLower = searchTerm.toLowerCase();
     return (
       (item.name && item.name.toLowerCase().includes(searchLower)) ||
@@ -100,7 +100,7 @@ export default function DataList({
       (section === 'projects' && item.customer?.name && item.customer.name.toLowerCase().includes(searchLower))
     );
   });
-  
+
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const endIndex = startIndex + itemsPerPage;
@@ -150,17 +150,17 @@ export default function DataList({
             className="w-full h-8 px-3 pr-10 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
-        <Button 
-          onClick={onCreateItem} 
+        <Button
+          onClick={onCreateItem}
           className="bg-[#2b6cb0] hover:bg-[#2b6cb0]/90 h-8 w-8 p-0 rounded-full group transition-all duration-500 ease-out hover:w-auto hover:px-3 overflow-hidden"
         >
           <span className="group-hover:hidden text-white font-bold transition-opacity duration-300 delay-150 ease-in-out">+</span>
           <span className="hidden group-hover:inline text-white font-medium text-sm whitespace-nowrap transition-opacity duration-300 delay-150 ease-in-out">
-            New {sectionTitle === 'Users' ? 'User' : 
-                  sectionTitle === 'Roles' ? 'Role' :
-                  sectionTitle === 'Permissions' ? 'Permission' :
+            New {sectionTitle === 'Users' ? 'User' :
+              sectionTitle === 'Roles' ? 'Role' :
+                sectionTitle === 'Permissions' ? 'Permission' :
                   sectionTitle === 'Resources' ? 'Resource' :
-                  sectionTitle}
+                    sectionTitle}
           </span>
         </Button>
       </div>
@@ -169,7 +169,7 @@ export default function DataList({
       {currentItems.length === 0 ? (
         <div className="text-center py-8 text-muted-foreground">
           <div className="text-sm">
-            {searchTerm 
+            {searchTerm
               ? `No ${sectionTitle.toLowerCase()} found matching "${searchTerm}"`
               : `No ${sectionTitle.toLowerCase()} found`
             }
@@ -194,15 +194,15 @@ export default function DataList({
                           </div>
                           {(item.email || item.description || (section === 'projects' && item.customer?.name)) && (
                             <div className="text-xs text-muted-foreground truncate">
-                              {section === 'projects' && item.customer?.name 
+                              {section === 'projects' && item.customer?.name
                                 ? `Customer: ${item.customer.name}`
                                 : item.email || item.description
                               }
                             </div>
                           )}
                         </div>
-                        
-                        
+
+
                         {/* Section-specific badges */}
                         {section === 'users' && item.userRoles && item.userRoles.length > 0 && (
                           <div className="flex flex-wrap gap-1">
@@ -218,7 +218,7 @@ export default function DataList({
                             )}
                           </div>
                         )}
-                        
+
                         {section === 'permissions' && item.resource && (
                           <div className="flex flex-wrap gap-1">
                             <Badge variant="outline" className="text-xs">
@@ -226,7 +226,7 @@ export default function DataList({
                             </Badge>
                           </div>
                         )}
-                        
+
                         {section === 'roles' && item.rolePerms && (
                           <div className="flex flex-wrap gap-1">
                             <Badge variant="outline" className="text-xs">
@@ -247,8 +247,8 @@ export default function DataList({
                         className="h-7 px-2 text-xs bg-[#0d9488] text-white hover:bg-[#0d9488]/90 hover:text-white border-[#0d9488]"
                         onClick={() => onAssignPermissions(item)}
                       >
-                        <Key className="h-3 w-3 mr-1" />
-                        Assign Permissions
+                        <Key className="h-3 w-3 " />
+                        Assign
                       </Button>
                     )}
                     <Button

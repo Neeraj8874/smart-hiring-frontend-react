@@ -117,7 +117,7 @@ export default function AssignPermissionsForm({
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent side="right" className="w-full sm:max-w-2xl overflow-hidden flex flex-col p-0">
+      <SheetContent className="w-full sm:max-w-md overflow-y-auto z-100">
         <SheetHeader className="px-6 py-4 border-b">
           <div className="flex items-center justify-between">
             <div className="flex-1">
@@ -128,14 +128,6 @@ export default function AssignPermissionsForm({
                 Select permissions for <span className="font-semibold text-foreground">{role?.name}</span>
               </SheetDescription>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="h-8 w-8"
-            >
-              <X className="h-4 w-4" />
-            </Button>
           </div>
         </SheetHeader>
 
@@ -162,7 +154,7 @@ export default function AssignPermissionsForm({
                   ? "Deselect All"
                   : "Select All"}
               </Button>
-              <Badge variant="secondary">
+              <Badge className="bg-[#0d9488]">
                 {selectedPermissions.length} of {permissions.length} selected
               </Badge>
             </div>
@@ -184,7 +176,7 @@ export default function AssignPermissionsForm({
                   <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-wide">
                     {resourceName}
                   </h3>
-                  <div className="space-y-2 pl-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 pl-2">
                     {perms.map((permission: any) => (
                       <div
                         key={permission.id}
@@ -204,9 +196,6 @@ export default function AssignPermissionsForm({
                             {selectedPermissions.includes(permission.id) && (
                               <CheckCircle className="h-4 w-4 text-green-600" />
                             )}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            Key: <code className="bg-muted px-1 py-0.5 rounded">{permission.key}</code>
                           </div>
                         </Label>
                       </div>
