@@ -11,7 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Loader2,
-  Search
+  Search,
+  Key
 } from "lucide-react";
 import { jobsMetaAPI, adminAPI } from "@/lib/api-services";
 
@@ -46,15 +47,17 @@ interface DataListProps {
   onDeleteItem: (item: any, section: string) => void;
   onCreateItem: () => void;
   onViewAll: () => void;
+  onAssignPermissions?: (role: any) => void;
 }
 
 export default function DataList({ 
   section, 
   sectionTitle, 
   onEditItem, 
-  onDeleteItem, 
+  onDeleteItem,
   onCreateItem,
-  onViewAll
+  onViewAll,
+  onAssignPermissions
 }: DataListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
@@ -237,6 +240,17 @@ export default function DataList({
 
                   {/* Right side - Action Buttons */}
                   <div className="flex items-center justify-end gap-2">
+                    {section === 'roles' && onAssignPermissions && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="h-7 px-2 text-xs bg-[#0d9488] text-white hover:bg-[#0d9488]/90 hover:text-white border-[#0d9488]"
+                        onClick={() => onAssignPermissions(item)}
+                      >
+                        <Key className="h-3 w-3 mr-1" />
+                        Assign Permissions
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"

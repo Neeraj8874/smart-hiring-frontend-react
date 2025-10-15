@@ -1710,6 +1710,31 @@ export const adminAPI = {
     return api.delete(`/api/admin/roles/${id}`);
   },
 
+  assignPermissionsToRole: async (data: { roleId: string; permissionIds: string[] }) => {
+    return api.post<{
+      success: boolean;
+      message: string;
+      data: {
+        roleId: string;
+        roleName: string;
+        totalPermissions: number;
+        added: number;
+        removed: number;
+        unchanged: number;
+        currentPermissions: Array<{
+          id: string;
+          name: string;
+          key: string;
+          resource: {
+            id: string;
+            name: string;
+          };
+        }>;
+      };
+      error: Record<string, unknown>;
+    }>('/api/admin/permissions/roles/assign-permissions', data);
+  },
+
   // Users
   createUser: async (data: { name: string; email: string; password: string; roleIds: string[] }) => {
     return api.post<User>('/api/admin/users', data);

@@ -53,9 +53,10 @@ interface UserManagementProps {
   onEditItem: (item: any, section: string) => void;
   onDeleteItem: (item: any, section: string) => void;
   onCreateItem: (section: string) => void;
+  onAssignPermissions?: (role: any) => void;
 }
 
-export default function UserManagement({ onOpenDrawer, onEditItem, onDeleteItem, onCreateItem }: UserManagementProps) {
+export default function UserManagement({ onOpenDrawer, onEditItem, onDeleteItem, onCreateItem, onAssignPermissions }: UserManagementProps) {
   // Fetch data for all user management sections
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ['users'],
@@ -148,6 +149,7 @@ export default function UserManagement({ onOpenDrawer, onEditItem, onDeleteItem,
                   onDeleteItem={onDeleteItem}
                   onCreateItem={() => onCreateItem(section.id)}
                   onViewAll={() => {}} // No longer used but keeping for compatibility
+                  onAssignPermissions={section.id === 'roles' ? onAssignPermissions : undefined}
                 />
               </CardContent>
             </Card>

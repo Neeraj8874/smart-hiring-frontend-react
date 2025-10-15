@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import UserManagement from "@/components/settings/UserManagement";
 import MetaDataManagement from "@/components/settings/MetaDataManagement";
 import SettingsDrawer, { crudApiMapping } from "@/components/settings/SettingsDrawer";
+import AssignPermissionsForm from "@/components/settings/AssignPermissionsForm";
 import {
   ArrowLeft,
   Settings as SettingsIcon,
@@ -206,6 +207,10 @@ export default function SettingsPage() {
 
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<any>(null);
+  
+  // Assign Permissions Dialog state
+  const [showAssignPermissionsDialog, setShowAssignPermissionsDialog] = useState(false);
+  const [selectedRole, setSelectedRole] = useState<any>(null);
 
   const { notify } = useNotify();
   const queryClient = useQueryClient();
@@ -240,6 +245,16 @@ export default function SettingsPage() {
   const handleCloseDrawer = () => {
     setOpenDrawer(false);
     setSelectedSection('');
+  };
+
+  const handleAssignPermissions = (role: any) => {
+    setSelectedRole(role);
+    setShowAssignPermissionsDialog(true);
+  };
+
+  const handleCloseAssignPermissions = () => {
+    setShowAssignPermissionsDialog(false);
+    setSelectedRole(null);
   };
 
   const handleConfirmationClose = useCallback(() => {
@@ -281,6 +296,7 @@ export default function SettingsPage() {
         setDrawerType('user');
         setOpenDrawer(true);
       }}
+      onAssignPermissions={handleAssignPermissions}
     />
   );
 
@@ -526,6 +542,13 @@ export default function SettingsPage() {
         submitButtonLabel="Delete"
         confirmationMessage={`Are you sure you want to delete this ${sectionInfo[selectedSection]?.title?.replace(/s$/, "") || 'Settings'} item?`}
         heading="Delete Item"
+      />
+
+      {/* Assign Permissions Drawer */}
+      <AssignPermissionsForm
+        isOpen={showAssignPermissionsDialog}
+        onClose={handleCloseAssignPermissions}
+        role={selectedRole}
       />
     </div>
   );
